@@ -253,7 +253,7 @@ const cp=V3(0,1.75,3),look=V3(0,1.7,-8);
 function load(id,time){seed=77;const k=SKY[time];if(sc){W0.g.traverse(e=>{e.geometry?.dispose();if(e.isInstancedMesh)e.dispose?.()});W0.rts.forEach(r=>r.dispose());sun.shadow.map?.dispose()}
  if(W0.sea)W0.g.remove(W0.sea);sc=new T.Scene();W0={id,k,g:new T.Group(),trees:[],solids:[],anim:[],rts:[],sock:null,sea:null,fd:0,sk:null};sc.add(W0.g);
  su.S.value.set(...k.S).normalize();const U=CN.suU,S=su.S.value;U.su.value=k.su;U.nt.value=k.st||0;U.cs.value=lvl?0:1;U.tint.value.set(...(k.st?[.62,.8,1.25]:id==='deserto'?[1.08,1,.88]:[1,1,1]));U.gd.value.set(...{campo:[.1,.13,.05],costa:[.1,.16,.16],monti:[.09,.12,.08],deserto:[.34,.2,.11]}[id]);
- HG[id]=CN.field(id,S,id==='deserto'?mesa:null);CN.resetTrail();fresh=true;
+ HG[id]=CN.field(id,S,id==='deserto'?mesa:null);CN.resetTrail();CN.azzera();fresh=true;
  gu.fd.value=0;gu.lc.value.set(...k.gr);gu.mp.value=['campo','costa','monti','deserto'].indexOf(id);
  rn.toneMapping=T.NoToneMapping;cc.update(rn,CN.skyS);{const d=new Float32Array(4);hzM.uniforms.m.value=cube.texture;CN.pass(hzM,hzT);rn.readRenderTargetPixels(hzT,0,0,1,1,d);rn.setRenderTarget(null);su.hz.value.setRGB(d[0],d[1],d[2])}sc.environment=pm.fromCubemap(cube.texture).texture;rn.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping;rn.toneMappingExposure=k.ex;
  W0.fd=k.fog*({monti:.55,deserto:.8,costa:.75}[id]||1);sc.fog=new T.FogExp2(0,W0.fd);sc.fog.color.copy(su.hz.value);
@@ -270,11 +270,11 @@ let fl0=0,pv=null;const pc=V3(),pq=new T.Quaternion();const hid=(c,d)=>{for(let 
 
 /* ---- ciclo di disegno ---- */
 let W=0,H=0,shk=0,time=0,dpr=1,orb=.6;
-const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][lvl]);if(lvl)dpr=Math.min(dpr,Math.sqrt([0,1.5e6,3.1e6][lvl]/(W*H)));rn.setPixelRatio(dpr);rn.setSize(W,H,false);cam.aspect=W/H;pu.h.value=H*dpr*.5;targets();rn.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping};
+const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][lvl]);if(lvl)dpr=Math.min(dpr,Math.sqrt((rec?1.8e6:[0,1.5e6,3.1e6][lvl])/(W*H)));rn.setPixelRatio(dpr);rn.setSize(W,H,false);cam.aspect=W/H;pu.h.value=H*dpr*.5;targets();rn.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping};
 const ro=new ResizeObserver(size);ro.observe(view);
 const quality=q=>{lvl=q;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][q]);ig.instanceCount=[9000,42000,NB][q];if(sun){const m=q>1?2048:1024;if(sun.shadow.map&&sun.shadow.mapSize.x!==m){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(m,m)}size()};
 quality(2);
-return{get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
+return{get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n;size()},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
  clear(){noDeb();sp.a.fill(0);sp.l.fill(0)},
  project(p){const v=V3(...p),b=v.clone().applyMatrix4(cam.matrixWorldInverse).z>0;v.project(cam);return{x:b?-v.x:v.x,y:b?-v.y:v.y,b}},
  draw(S,I,G,dt){CN.tick();time+=dt;if(!PM||!sc)return;const p=S.p,g=PM.g;PM.an=(PM.an||0)+dt*70*S.pw;pose(PM,p,S.q,S,I.lx,G.led&&G.plane);g.visible=!(S.mode==='crash'&&deb.length&&S.hit?.sf==='acqua');
@@ -316,7 +316,7 @@ return{get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set 
   let out=rtC;if(!jump&&rec<2&&dt>0){const v=CN.vM.uniforms;v.d.value=D;v.k.value=.5;v.mx.value.set(rtC.width/26/Math.max(dpr,1)*1,rtC.height/26/Math.max(dpr,1)*1);for(let i=0;i<5;i++){const M=pg[i],o=v.os.value[i];if(M&&M.pm){o.set(M.g.position.x,M.g.position.y,M.g.position.z,M.b*1.3+.08);v.om.value[i].copy(M.g.matrixWorld).invert().premultiply(M.pm)}else o.w=0}
    tm('Mosso',()=>{CN.pass(CN.vM,rtV);const b=CN.bM.uniforms;b.m.value=rtC.texture;b.v.value=rtV.texture;b.px.value.set(1/rtC.width,1/rtC.height);CN.pass(CN.bM,rtD)});out=rtD}
   pv=vp;pc.copy(cam.position);pq.copy(cam.quaternion);fresh=false;for(const M of pg){M.pm=(M.pm||new T.Matrix4()).copy(M.g.matrixWorld);M.pp=(M.pp||V3()).copy(M.g.position);M.pq=(M.pq||new T.Quaternion()).copy(M.g.quaternion)}
-  tm('Bagliori',()=>{let src=out;bl.forEach((b,i)=>{dnM.uniforms.m.value=src.texture;dnM.uniforms.px.value.set(1/src.width,1/src.height);dnM.uniforms.th.value=i?0:(W0.k.st?1.1:2.1)/W0.k.ex;pass(dnM,b);src=b});for(let i=bl.length-1;i>0;i--){upM.uniforms.m.value=bl[i].texture;upM.uniforms.px.value.set(1/bl[i].width,1/bl[i].height);upM.uniforms.k.value=.85;pass(upM,bl[i-1])}});
+  tm('Bagliori',()=>{let src=out;bl.forEach((b,i)=>{dnM.uniforms.m.value=src.texture;dnM.uniforms.px.value.set(1/src.width,1/src.height);dnM.uniforms.th.value=i?0:(W0.k.st?1.1:4.2)/W0.k.ex;pass(dnM,b);src=b});for(let i=bl.length-1;i>0;i--){upM.uniforms.m.value=bl[i].texture;upM.uniforms.px.value.set(1/bl[i].width,1/bl[i].height);upM.uniforms.k.value=.85;pass(upM,bl[i-1])}});
   const sv=SUN.clone().multiplyScalar(900).add(cam.position),bh=sv.clone().applyMatrix4(cam.matrixWorldInverse).z>0;sv.project(cam);const sx2=sv.x*.5+.5,sy=sv.y*.5+.5,vis=bh?0:cl((1.35-Math.max(Math.abs(sv.x),Math.abs(sv.y)))*3,0,1);
   fl0+=((vis>.6&&Math.max(Math.abs(sv.x),Math.abs(sv.y))<1&&!hid(cam.position,SUN)&&!W0.k.st?1:0)-fl0)*(1-Math.exp(-dt*9));
   const u=oM.uniforms;u.m.value=out.texture;u.b.value=bl[0]?.texture;u.ex.value=W0.k.ex;u.kb.value=W0.k.st?.16:.09;u.as.value=W/H;u.t.value=time%7;u.nt.value=W0.k.st?3:0;u.s.value.set(sx2,sy,fl0);u.tc.value.set(...W0.sk);rn.setRenderTarget(null);rn.setViewport(0,0,W,H);tm('Colore, grana e bordi',()=>pass(oM,null));rn.autoClear=ac}
