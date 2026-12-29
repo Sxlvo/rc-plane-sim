@@ -1,13 +1,17 @@
-/* Fisica del volo: aereo da 75 g, apertura 32 cm. Assi: x destra, y su, -z avanti. */
+/* Fisica del volo (nomi e descrizioni degli aerei stanno in i18n.js). Assi: x destra, y su, -z avanti. */
 const Sim=(()=>{
 /* m massa, rs ½ρS, c0/ca portanza, st stallo, d0/dk resistenza, t spinta N, vp velocità dell'elica, vr velocità di riferimento,
    e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo, hp resistenza ai colpi, gun [canne, danno, colpi al secondo, distanza fra le canne] */
 const PL={
-f22:{n:'F22S',d:'Light and twitchy: only 75 g',v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,gun:[2,2.6,11,.055],b:0.32,tq:0,tc:1.1},
-tr:{n:'Trainer',d:'Slow and stable. The easiest to fly',v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2.2,b:1.3,tq:1.1,tc:0.5},
-ac:{n:'Aerobatic',d:'Powerful and precise, climbs straight up',v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.3,b:1.1,tq:3.2,tc:0},
-al:{n:'Glider',d:'Glides for ages, turns calmly',v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,gun:[1,5,8,.05],dih:1.8,b:2,tq:0.7,tc:0.4},
-av:{n:'Flying wing',d:'Very fast, made for races',v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,hp:80,gun:[2,2.2,11,.05],dih:.5,b:1,tq:1.6,tc:0}};
+f22:{v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,gun:[2,2.6,11,.055],b:0.32,tq:0,tc:1.1},
+tr:{v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2.2,b:1.3,tq:1.1,tc:0.5},
+ac:{v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.3,b:1.1,tq:3.2,tc:0},
+al:{v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,gun:[1,5,8,.05],dih:1.8,b:2,tq:0.7,tc:0.4},
+av:{v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,hp:80,gun:[2,2.2,11,.05],dih:.5,b:1,tq:1.6,tc:0},
+cs:{v:.42,g:.35,f:.95,m:.55,rs:.135,c0:.3,ca:3.8,st:.37,d0:.05,dk:.13,t:3.9,vp:19,vr:8.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2,b:1.31,tq:1.2,tc:.45},
+cb:{v:.25,g:.4,f:.95,m:.38,rs:.176,c0:.34,ca:3.9,st:.38,d0:.06,dk:.13,t:2.5,vp:14,vr:6.3,e:.8,a:.55,y:1,h:.2,gear:1,bat:.6,hp:110,gun:[1,4.5,9,.05],dih:1.9,b:1.42,tq:1,tc:.4},
+ex:{v:.75,g:1,f:.3,m:.55,rs:.122,c0:.04,ca:3.9,st:.37,d0:.045,dk:.15,t:9,vp:25,vr:10,e:1.4,a:1.6,y:1.8,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.2,b:1.04,tq:3.3,tc:0},
+mu:{v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp:30,vr:11,e:.95,a:1.05,y:1,h:.2,gear:1,bat:1.1,hp:140,gun:[2,2.6,13,.5],dih:.9,b:1.2,tq:3,tc:.3}};
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo e tipo di superficie */
 const world={th:[],h:()=>0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
@@ -142,17 +146,5 @@ function stepR(s,i,dt){
   rest(s,i,g,r,f,dt)}
  else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true;s.rest=0;s.air=0}
  return s}
-/* percorsi: [x, y, z, direzione, raggio, forma] ; direzione 0 = lontano dal pilota, positiva a sinistra */
-const pi=Math.PI,arc=(cx,cz,R,s,a,y,r,f)=>a.map((t,i)=>[cx+s*R*Math.cos(t),y[i%y.length],cz-R*Math.sin(t),s*t,r,f[i%f.length]]);
-const COURSES=[
-{n:'Easy',d:'8 wide rings in one lap to the left',g:arc(-40,-46,40,1,[0,.785,1.57,2.356,3.14,3.93,4.71,5.5,6.283],[7,8,10,9,8,9,10,8],4.6,['o'])},
-{n:'Slalom',d:'A figure of eight through rings and frames',g:[[0,7,-50,0,3.6,'q'],...arc(-29,-50,29,1,[1.57,3.14,4.71],[9,7,8],3.4,['o','q']),[0,7,-50,0,3.6,'q'],...arc(29,-50,29,-1,[1.57,3.14,4.71],[8,10,8],3.4,['q','o']),[0,7,-50,0,3.6,'q']]},
-{n:'Expert',d:'Narrow frames, dives and climbs',g:[[0,4,-30,0,2.8,'q'],[-7,7,-56,.5,2.7,'o'],[-26,12,-78,1.1,2.7,'o'],[-52,15,-76,1.95,2.8,'q'],[-66,9,-50,2.95,2.7,'o'],[-50,5,-24,4.0,2.7,'q'],[-20,3.4,-14,4.71,2.6,'q'],[14,5,-20,5.25,2.7,'o'],[37,10,-42,5.9,2.7,'o'],[42,14,-68,.25,2.8,'q'],[26,9,-94,1.2,2.7,'o'],[-6,4,-98,1.7,2.8,'q']]}];
-/* attraversamento di una porta: 1 passata, -1 urto, 0 niente */
-function gate(g,a,b){const c=Math.cos(g[3]),s=Math.sin(g[3]),L=p=>{const x=p[0]-g[0],z=p[2]-g[2];return[x*c-z*s,p[1]-g[1],x*s+z*c]};
- const A=L(a),B=L(b);if(A[2]*B[2]>0&&Math.abs(B[2])>.25)return 0;
- const t=A[2]===B[2]?0:cl(A[2]/(A[2]-B[2]),0,1),x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t,d=g[5]==='o'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
- if(Math.abs(d-g[4])<.28)return-1;return A[2]>0&&B[2]<=0&&d<g[4]?1:0}
-const len=g=>g.reduce((a,p,i)=>i?a+Math.hypot(p[0]-g[i-1][0],p[1]-g[i-1][1],p[2]-g[i-1][2])*1.12:0,0);
-return{PL,setPlane,plane:()=>P,world,COURSES,gate,len,fresh,launch,relaunch,step,rot,cl,RW,onRw}})();
+return{PL,setPlane,plane:()=>P,world,fresh,launch,relaunch,step,rot,cl,RW,onRw}})();
 if(typeof module!=='undefined')module.exports=Sim;

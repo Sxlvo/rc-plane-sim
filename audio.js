@@ -3,7 +3,7 @@
 const Snd=(()=>{
 let ac=null,out,mus,vol=.7,ev=.7,B={},eng={},amb=null,ambK='',acc=0,nextA=3,want=1;
 /* f: tono a tutto gas, n: motori, g: volume, h: aria mossa dall'elica, c: chiarezza */
-const SP={f22:{f:247,n:2,g:.62,h:.5,c:5.2},tr:{f:117,n:1,g:.8,h:.4,c:6},ac:{f:139,n:1,g:.95,h:.5,c:6},al:{f:110,n:1,g:.5,h:.35,c:5},av:{f:196,n:1,g:.72,h:.55,c:5.5}};
+const SP={f22:{f:247,n:2,g:.62,h:.5,c:5.2},tr:{f:117,n:1,g:.8,h:.4,c:6},ac:{f:139,n:1,g:.95,h:.5,c:6},al:{f:110,n:1,g:.5,h:.35,c:5},av:{f:196,n:1,g:.72,h:.55,c:5.5},cs:{f:104,n:1,g:.82,h:.42,c:5.6},cb:{f:86,n:1,g:.78,h:.5,c:5},ex:{f:131,n:1,g:.98,h:.52,c:6},mu:{f:74,n:1,g:1.05,h:.62,c:6.4}};
 const R=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const G=(v,to)=>{const g=ac.createGain();g.gain.value=v;g.connect(to);return g};
 /* prepara un suono: f(t, i) restituisce il campione, poi il volume viene portato a pk */

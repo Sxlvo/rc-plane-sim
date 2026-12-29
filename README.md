@@ -4,26 +4,28 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 
 **Play:** https://sxlvo.github.io/rc-plane-sim/
 
-- 5 planes, 5 maps (air show in a village, airfield, coast, mountains, desert), by day, at sunset and at night
-- a guided flying lesson and three timed gate races
+- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; 5 maps (air show in a village, airfield, coast, mountains, desert), by day, at sunset and at night
+- a guided flying lesson
+- English and Italian, chosen from your browser and switchable at any time
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
 - explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
-- guns, health and dogfights with friends, with a minimap and on-screen markers
+- guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
 - a chase camera you can drag and zoom
-- an onboard view from inside each plane's cockpit, seen through its own tinted canopy, with working dials
+- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The screen overlay disappears and every instrument is a working dial or display in the panel
 - tight gaps to fly through: barns, a pipe, rock arches, viaducts, open hangars, a bell tower. Collisions follow the real shape of every object, and the full map marks the gaps in orange
-- a quiet score for gaps, low passes, close calls, rolls, loops, inverted flight, landings and gates (switch it off in Settings)
-- an artificial horizon and a spirit level to keep the wings straight
-- a full map with places, friends and gates
+- a quiet score for gaps, low passes, close calls, rolls, loops, inverted flight and landings (switch it off in Settings)
+- airspeed, altitude, climb, attitude, heading, throttle and battery instruments around the edges of the screen
+- a full map with places and friends
 - automatic graphics quality that keeps the flight smooth on slower devices
 - video recording at a steady 30 frames per second
-- online flying with friends, up to 4 pilots, with races
+- online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
+- settings kept in your browser, and only there
 - on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
 - terrain eroded by 2 million water drops, a 72-wave sea, a Rayleigh and Mie sky, and clouds you can fly through
 
 ## Controls
 
-You start on the runway. Press **Esc** at any time for the menu: planes, maps, races, friends, controls and settings.
+Press **Esc** at any time for the menu: planes, map and weather, multiplayer, lesson and settings.
 
 | Key | Action |
 | --- | --- |
@@ -40,36 +42,51 @@ You start on the runway. Press **Esc** at any time for the menu: planes, maps, r
 | R | restart |
 | Esc | menu |
 
-Every key and controller button can be changed in the menu, under **Controls**.
+Every key and controller button can be changed under **Settings**, **Controls**.
 
 ## Fly with a friend
 
-1. Press Esc, open **Friends** and create a room.
+1. Open **Multiplayer** and create a room.
 2. Copy the invite link and send it.
 3. Your friend opens it, types a name and presses **Join**.
 
-The room's creator picks the map, time, wind, flight model and race, and can switch the guns off. Guns are always off in races. Picking a race starts it for everyone after a countdown.
+The room's creator picks the map, time, wind and flight model, and can switch the guns off.
 
-Browsers connect to each other with WebRTC, so plane positions don't go through a game server. They find each other through the free public [PeerJS](https://peerjs.com) server, which can sometimes be unavailable. With a direct connection the other pilots can technically see your IP address, so only share the link with people you know. Some company and mobile networks block direct connections.
+### How it connects
+
+There is no peer-to-peer connection and no WebRTC, so pilots never learn each other's IP address. Everyone opens a secure WebSocket (WSS) to the same public MQTT relay and talks through it.
+
+- The 8-character room code is turned into an AES-GCM key and a random-looking channel name with PBKDF2. The code itself is never sent to the relay, which only carries encrypted bytes. Like any website, the relay does see the address of whoever connects to it.
+- Every packet is authenticated, checked for type and range, protected against replay and rate limited. Malformed packets are dropped.
+- Anyone who has the code can join and could send false positions or hits, so share the link only with people you want to fly with.
+- The relays are free public ones, with no uptime promise. To use your own, put its `wss://` address in `config.js` and in the `connect-src` rule at the top of `index.html`.
 
 ## Files
 
 | File | Contents |
 | --- | --- |
-| `sim.js` | flight physics, planes, courses |
+| `config.js` | relay addresses |
+| `i18n.js` | every text, in English and Italian |
+| `store.js` | saved settings, validated when read |
+| `sim.js` | flight physics and plane data |
+| `instruments.js` | dials, on screen and in the cockpit |
+| `cockpit.js` | cockpit interiors |
 | `planes.js` | 3D plane models |
 | `terra.js` | precomputed height map and 3D cloud noise |
 | `cinema.js` | sky, terrain materials, sea, air, clouds, motion blur |
 | `life.js` | people, trees, houses, stands |
 | `scene.js` | worlds, objects, effects, final image |
 | `audio.js` | sounds, generated on the fly |
-| `net.js` | rooms and pilot-to-pilot connection |
+| `relay.js` | small MQTT client over WSS |
+| `net.js` | rooms, encryption, packet checks |
 | `game.js` | controls, instructor, interface |
+
+The page runs under a strict Content Security Policy: only its own scripts, styles and fonts, and no connection other than the relays.
 
 There is no build step: serve the folder, for example with `python3 -m http.server`. Code comments are in Italian.
 
 Add `#perf` to the address to see what each effect costs the graphics card. The terrain generator is in `strumenti/`.
 
-Libraries included in `lib/`, both MIT licensed: [three.js](https://threejs.org) r128 and [PeerJS](https://github.com/peers/peerjs) 1.5.4.
+Included: [three.js](https://threejs.org) r128 (MIT) in `lib/`, and the Barlow and Saira fonts (SIL Open Font License) in `fonts/`.
 
 The F22S uses the weight and size from its manual; motor power, stall, spin and battery life are estimates, so the real plane will feel different. This is a hobby project, not connected to the manufacturer.

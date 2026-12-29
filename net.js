@@ -1,46 +1,75 @@
-/* Volo in compagnia: collegamento diretto fra browser (WebRTC, libreria PeerJS). Chi crea la stanza fa da centro, fino a 4 piloti. */
+/* Volo in compagnia, fino a 4 piloti. Tutto passa dal relay (relay.js), cifrato fra i giocatori con AES-GCM:
+   dal codice della stanza si ricavano la chiave e il nome del canale, che il relay vede solo come un numero a caso.
+   Chi crea la stanza tiene l'elenco dei piloti e sceglie il mondo. Ogni pacchetto è controllato prima di usarlo. */
 const Net=(()=>{
-const PRE='simulatore-f22s-2-',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAX=4,num=Number.isFinite,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-let peer=null,role='',code='',me=0,name='Pilot',links=new Map(),pals=new Map(),up=null,W=null,on={},tm=null,gen=0;
-const say=(t,bad)=>on.status?.(t,bad);
-const nm=s=>String(s??'').replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14)||'Pilot';
-/* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, porte, tempo finale */
-const KEYS=['f22','tr','ac','al','av'];
-function state(d){if(!Array.isArray(d)||d.length!==20||!d.every(num))return null;const q=d.slice(3,7),m=Math.hypot(...q);if(m<.5||m>1.5)return null;
- return{p:d.slice(0,3).map(v=>cl(v,-2300,2300)),q:q.map(v=>v/m),v:d.slice(7,10).map(v=>cl(v,-80,80)),pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&255,pl:KEYS[d[15]]||'f22',gi:cl(d[16]|0,0,99),ft:cl(d[17],0,9999),hp:cl(d[18],0,100),ko:cl(d[19]|0,0,999)}}
-const pack=o=>[...o.p.map(v=>+v.toFixed(2)),...o.q.map(v=>+v.toFixed(4)),...o.v.map(v=>+v.toFixed(2)),+o.pw.toFixed(2),+o.el.toFixed(2),+o.ail.toFixed(2),+o.lx.toFixed(2),o.fl,Math.max(0,KEYS.indexOf(o.pl)),o.gi|0,+(o.ft||0).toFixed(2),Math.round(o.hp??100),o.ko|0];
-const add=(i,n)=>{pals.set(i,{id:i,n:nm(n),s:null,at:performance.now()});on.pals?.()},del=i=>{const p=pals.get(i);if(p){pals.delete(i);on.pals?.();on.left?.(p.n)}};
-const tx=(c,m)=>{try{if(c?.open)c.send(m)}catch{}},all=(m,but)=>{for(const[i,l]of links)if(i!==but)tx(l.c,m)};
-const got=(i,d)=>{const s=state(d),p=pals.get(i);if(s&&p){p.s=s;p.at=performance.now()}};
-const world=w=>w&&typeof w==='object'?{m:String(w.m),t:String(w.t),w:cl(+w.w||0,0,7),e:w.e?1:0,g:w.g===0?0:1}:null;
-function quit(msg,bad){gen++;clearInterval(tm);const p=peer;peer=null;links.clear();pals.clear();up=null;role='';code='';me=0;setTimeout(()=>{try{p?.destroy()}catch{}},120);on.pals?.();on.state?.();if(msg)say(msg,bad)}
-function beat(){clearInterval(tm);tm=setInterval(()=>{const n=performance.now();if(role==='host'){all({t:'p'});for(const[i,l]of links)if(n-l.at>15000){try{l.c.close()}catch{}links.delete(i);del(i);all({t:'x',i})}}else if(up){tx(up,{t:'p'});if(n-up.at>15000)quit('Lost the connection to the room\'s creator.',1)}},2000)}
-const make=id=>{const cfg=window.F22NET||{};return id?new Peer(id,cfg):new Peer(cfg)};
-const err=e=>({'peer-unavailable':'Room not found. Check the code or ask for a new link.','unavailable-id':'','browser-incompatible':'This browser doesn\'t support direct connections.','network':'The matchmaking server isn\'t answering. Try again in a moment.','server-error':'The matchmaking server isn\'t answering. Try again in a moment.','webrtc':'Your network blocks direct connections. Try another network or your phone.'})[e?.type]??'Couldn\'t connect. Try again.';
-function host(n,w,tries=0){quit();name=nm(n);W=w;const g=++gen;code=[...crypto.getRandomValues(new Uint8Array(5))].map(b=>AB[b%AB.length]).join('');say('Creating the room…');
- try{peer=make(PRE+code)}catch{say('This browser doesn\'t support direct connections.',1);return}
- peer.on('open',()=>{if(g!==gen)return;role='host';me=0;beat();on.state?.();say('Room ready. Send the link to your friends.')});
- peer.on('error',e=>{if(g!==gen)return;if(e.type==='unavailable-id'&&tries<4)return host(n,w,tries+1);if(role==='host'&&e.type!=='browser-incompatible'){if(e.type!=='network'&&e.type!=='peer-unavailable')say(err(e),1);return}quit(err(e),1)});
- peer.on('disconnected',()=>{if(g===gen&&role==='host')setTimeout(()=>{try{if(g===gen&&peer&&!peer.destroyed)peer.reconnect()}catch{}},1500)});
- peer.on('connection',c=>{let i=0,cnt=0,sec=0;c.on('data',m=>{if(g!==gen||!m||typeof m!=='object')return;const now=performance.now();if(now-sec>1000){sec=now;cnt=0}if(++cnt>80)return;
-   if(m.t==='hi'&&!i){for(let k=1;k<MAX;k++)if(!links.has(k)){i=k;break}if(!i){tx(c,{t:'full'});setTimeout(()=>c.close(),400);return}links.set(i,{c,at:now});tx(c,{t:'wel',i,w:W,ps:[[0,name],...[...pals].map(([k,p])=>[k,p.n])]});add(i,m.n);all({t:'j',i,n:pals.get(i).n},i);on.join?.(pals.get(i).n);return}
-   const l=links.get(i);if(!i||!l||l.c!==c)return;l.at=now;if(m.t==='s'){got(i,m.d);const p=pals.get(i);if(p?.s)all({t:'s',i,d:pack(p.s)},i)}else if(m.t==='h'&&num(m.to)&&num(m.d)){const to=m.to|0,d=cl(m.d,1,40);if(to===i)return;if(to===0)on.hit?.(i,d);else tx(links.get(to)?.c,{t:'h',i,d})}else if(m.t==='k'&&num(m.by)){const by=cl(m.by|0,0,3);all({t:'k',i,by},i);on.kill?.(i,by)}else if(m.t==='q'&&num(m.k)){all({t:'q',i,k:m.k|0},i);on.quick?.(pals.get(i)?.n,m.k|0)}});
-  const bye=()=>{if(g===gen&&i&&links.get(i)?.c===c){links.delete(i);del(i);all({t:'x',i})}};c.on('close',bye);c.on('error',bye)})}
-function join(cd,n){cd=String(cd).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(cd.length!==5){say('The code has 5 characters.',1);return}quit();name=nm(n);const g=++gen;say('Looking for room '+cd+'…');
- try{peer=make()}catch{say('This browser doesn\'t support direct connections.',1);return}
- const late=setTimeout(()=>{if(g===gen&&role!=='guest')quit('The direct connection isn\'t working, probably because of the network. Try another one, such as a phone hotspot.',1)},20000);
- peer.on('error',e=>{if(g!==gen||role==='guest')return;clearTimeout(late);quit(err(e),1)});
- peer.on('open',()=>{if(g!==gen)return;const c=peer.connect(PRE+cd,{serialization:'json',reliable:true});c.at=performance.now();c.on('open',()=>tx(c,{t:'hi',n:name}));
-  c.on('data',m=>{if(g!==gen||!m||typeof m!=='object')return;c.at=performance.now();
-   if(m.t==='full'){clearTimeout(late);quit('The room is full: 4 pilots at most.',1)}
-   else if(m.t==='wel'&&!up){clearTimeout(late);up=c;role='guest';code=cd;me=cl(m.i|0,1,3);if(Array.isArray(m.ps))for(const p of m.ps.slice(0,4))if(Array.isArray(p)&&num(p[0]))add(p[0]|0,p[1]);W=world(m.w);beat();on.state?.();on.world?.(W);say('Joined room '+cd+'.')}
-   else if(!up)return;else if(m.t==='s'){got(m.i|0,m.d)}else if(m.t==='j'&&num(m.i)){add(cl(m.i|0,1,3),m.n);on.join?.(nm(m.n))}else if(m.t==='x')del(m.i|0);else if(m.t==='w'){W=world(m.w);on.world?.(W)}else if(m.t==='r'&&num(m.c))on.race?.(cl(m.c|0,-1,2),cl(+m.d||4,1,8));else if(m.t==='h'&&num(m.i)&&num(m.d))on.hit?.(m.i|0,cl(m.d,1,40));else if(m.t==='k'&&num(m.by))on.kill?.(m.i|0,m.by|0);else if(m.t==='q'&&num(m.k))on.quick?.(pals.get(m.i|0)?.n,m.k|0)});
-  c.on('close',()=>{if(g===gen&&role==='guest')quit('The room\'s creator left. You carry on solo.',1)})})}
-return{on,host,join,quit,nm,get role(){return role},get code(){return code},get me(){return me},get pals(){return pals},
- send(o){const d=pack(o);if(role==='host')all({t:'s',i:0,d});else if(up)tx(up,{t:'s',d})},
- world(w){W=w;if(role==='host')all({t:'w',w})},race(c,d){if(role==='host')all({t:'r',c,d})},
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=3,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+const KEYS=['f22','tr','ac','al','av','cs','cb','ex','mu'],MAPSET=['festa','campo','costa','monti','deserto'],TIMESET=['giorno','tramonto','sera'],WINDSET=[0,2,4,6.5];
+let link=null,role='',code='',me=0,myId='',name='',host='',W=null,gen=0,seq=0,key=null,room='',url='',tick=0,ivP=null,ivN=0,chain=Promise.resolve(),retry=0,joinT=0;
+const on={},pals=new Map(),ids=new Map(),gate=new Map(),lastSeq=new Map(),enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
+const say=(k,v,bad)=>on.status?.(k,v,bad),nm=s=>Store.name(s)||I18n.t('mp.pilot');
+/* ---- controlli sui pacchetti ---- */
+/* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, vita, abbattuti */
+function state(d){if(!Array.isArray(d)||d.length!==18||!d.every(num))return null;const m=Math.hypot(d[3],d[4],d[5],d[6]);if(m<.5||m>1.5||!int(d[14])||!KEYS[d[15]])return null;
+ return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&255,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999)}}
+const r2=v=>Math.round(v*100)/100,r4=v=>Math.round(v*1e4)/1e4;
+const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2]),r4(o.q[3]),r2(o.v[0]),r2(o.v[1]),r2(o.v[2]),r2(o.pw),r2(o.el),r2(o.ail),r2(o.lx),o.fl,Math.max(0,KEYS.indexOf(o.pl)),Math.round(o.hp),o.ko];
+const world=w=>w&&typeof w==='object'&&MAPSET.includes(w.m)&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)?{m:w.m,t:w.t,w:w.w,e:w.e?1:0,g:w.g===0?0:1}:null;
+const roster=a=>{if(!Array.isArray(a)||!a.length||a.length>CAP)return null;const o=[],s=new Set();for(const p of a){if(!Array.isArray(p)||!int(p[0])||p[0]<0||p[0]>=CAP||s.has(p[0])||typeof p[1]!=='string'||!/^[0-9a-f]{12}$/.test(p[1])||typeof p[2]!=='string')return null;s.add(p[0]);o.push([p[0],p[1],nm(p[2])])}return o};
+/* secchio che si riempie nel tempo: al massimo n al secondo, con una riserva */
+const bucket=(k,n,cap)=>{let b=gate.get(k);const t=now();if(!b){if(gate.size>40)return false;gate.set(k,b={v:cap,t})}b.v=Math.min(cap,b.v+(t-b.t)*n/1000);b.t=t;if(b.v<1)return false;b.v--;return true};
+/* ---- cifratura ---- */
+async function derive(c){const m=await crypto.subtle.importKey('raw',enc.encode(c),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('rc-plane-sim/'+VER),iterations:150000},m,384));return{key:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),room:[...b.slice(32)].map(v=>v.toString(16).padStart(2,'0')).join('')}}
+const aad=id=>enc.encode(VER+'/'+id);
+async function seal(m,id){const iv=new Uint8Array(12);iv.set(ivP);new DataView(iv.buffer).setUint32(8,++ivN);const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(id)},key,enc.encode(JSON.stringify(m)))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o}
+/* in fila: la cifratura è asincrona e un pacchetto che ne supera un altro verrebbe scartato come replica */
+let line=Promise.resolve();const out=m=>{const g=gen;line=line.then(async()=>{const L=link;if(g!==gen||!L?.open||!key)return;m.i=++seq;const o=await seal(m,myId);if(g===gen&&L===link)L.publish(myId,o)}).catch(()=>{})};
+/* saluto già pronto: si spedisce subito anche mentre la pagina si chiude */
+let bye=null;const goodbye=async()=>{const g=gen,o=await seal({t:'x',i:2**50},myId);if(g===gen)bye=o};
+function got(id,b){if(id===myId||!/^[0-9a-f]{12}$/.test(id)||b.length<30||b.length>900)return;if(!(ids.has(id)||id===host?bucket('r'+id,45,70):bucket('?',12,20)))return;const g=gen;
+ chain=chain.then(async()=>{if(g!==gen||!key)return;let m;try{m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:aad(id)},key,b.subarray(12))))}catch{return}if(g!==gen||!m||typeof m!=='object'||Array.isArray(m)||!int(m.i))return;
+  /* i pacchetti già visti o fuori ordine si scartano */if(m.i<=(lastSeq.get(id)||0))return;if(lastSeq.size>16&&!lastSeq.has(id))lastSeq.clear();lastSeq.set(id,m.i);read(id,m)}).catch(()=>{})}
+/* ---- messaggi ---- */
+const list=()=>[[me,myId,name],...[...pals.values()].map(p=>[p.id,p.k,p.n])],tell=()=>out({t:'r',w:W,ps:list()});
+const add=(i,k,n)=>{pals.set(i,{id:i,k,n,s:null,at:now(),st:0,off:0,rtt:1e9,pk:[]});ids.set(k,i);on.pals?.()},drop=(i,hush)=>{const p=pals.get(i);if(!p)return;pals.delete(i);ids.delete(p.k);on.pals?.();if(!hush)on.left?.(p.n)};
+function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now();
+ if(m.t==='hi'){if(role!=='host'||typeof m.n!=='string'||!bucket('hi',4,6))return;if(p){tell();return}/* stanza piena: lascia il posto chi tace da più di 15 secondi */if(pals.size>=CAP-1)for(const[k,o]of[...pals])if(t-o.at>15000){drop(k);break}for(let k=1;k<CAP;k++)if(!pals.has(k)){add(k,id,nm(m.n));tell();on.join?.(pals.get(k).n);return}out({t:'full',to:id});return}
+ if(m.t==='full'){if(role==='joining'&&m.to===myId)quit('mp.s.full',null,1);return}
+ if(m.t==='r'){if(role==='host'||role==='guest'&&id!==host||!bucket('ro',6,10))return;const L=roster(m.ps),w=world(m.w);if(!L||!w||!L.some(q=>q[1]===id&&q[0]===0))return;const mine=L.find(q=>q[1]===myId);
+  if(role==='joining'){if(!mine)return;role='guest';host=id;me=mine[0];clearInterval(joinT);for(const q of L)if(q[1]!==myId)add(q[0],q[1],q[2]);W=w;on.state?.();on.world?.(W);say('mp.s.joined',{c:code});sync(1);return}
+  if(!mine)return quit('mp.s.dead',null,1);for(const q of L){if(q[1]===myId)continue;const o=pals.get(q[0]);if(o&&o.k===q[1])continue;if(o)drop(q[0],1);add(q[0],q[1],q[2]);on.join?.(q[2]);sync(1)}for(const[k,o]of[...pals])if(!L.some(q=>q[1]===o.k))drop(k);
+  const h=ids.get(host),hp=pals.get(h);if(hp)hp.at=t;if(JSON.stringify(w)!==JSON.stringify(W)){W=w;on.world?.(W)}return}
+ if(!p)return;p.at=t;
+ if(m.t==='s'){if(!bucket('s'+i,28,40)||!num(m.c))return;const s=state(m.d);if(s&&m.c>p.st){s.c=m.c;p.st=m.c;p.s=s}return}
+ /* orologi: chi riceve un ping risponde con il proprio tempo; vale la misura col giro più breve */
+ if(m.t==='p'){if(num(m.c)&&bucket('p'+i,3,6))out({t:'o',to:i,a:m.c,c:r2(t)});return}
+ if(m.t==='o'){if(m.to!==me||!num(m.a)||!num(m.c)||m.a>t||t-m.a>4000)return;const r=t-m.a;p.pk.push([r,m.c-(m.a+t)/2]);if(p.pk.length>8)p.pk.shift();const b=p.pk.reduce((x,y)=>y[0]<x[0]?y:x);p.rtt=b[0];p.off=b[1];p.ok=true;return}
+ if(!bucket('e'+i,8,12))return;
+ if(m.t==='x'){if(id===host&&role==='guest')quit('mp.s.hostleft',null,1);else if(role==='host'){drop(i);tell()}return}
+ if(m.t==='h'){if(m.to===me&&num(m.d))on.hit?.(i,cl(m.d,1,40));return}
+ if(m.t==='k'){if(int(m.by)&&m.by>=0&&m.by<CAP)on.kill?.(i,m.by);return}
+ if(m.t==='q'){if(int(m.k)&&m.k>=0&&m.k<4)on.quick?.(p.n,m.k);return}
+ /* urto in volo: normale e impulso calcolati da chi se ne accorge per primo */
+ if(m.t==='c'){if(m.to===me&&Array.isArray(m.n)&&m.n.length===3&&m.n.every(num)&&num(m.j)&&num(m.v)&&Math.abs(Math.hypot(...m.n)-1)<.02)on.bump?.(i,m.n,cl(m.j,0,60),cl(m.v,0,120))}}
+const sync=n=>{for(let k=0;k<(n?4:1);k++)setTimeout(()=>{if(role&&role!=='joining')out({t:'p',c:r2(now())})},k*280)};
+/* ---- vita della stanza ---- */
+/* silenzio tollerato: una scheda in secondo piano può svegliarsi una volta al minuto, e una mappa può metterci un po' a caricarsi */
+const MUTE=75000;
+function beat(){clearInterval(tick);let k=0;tick=setInterval(()=>{const t=now();k++;if(!link?.open)return;if(k%3===0)sync();if(role==='host'){tell();for(const[i,p]of[...pals])if(t-p.at>MUTE){drop(i);tell()}}else if(role==='guest'){const h=pals.get(ids.get(host));if(!h||t-h.at>MUTE)quit('mp.s.dead',null,1);else out({t:'a'})}},1000)}
+function quit(k,v,bad){const L=link;if(L){if(L.open&&bye)L.publish(myId,bye);L.close()}bye=null;gen++;clearInterval(tick);clearInterval(joinT);link=null;pals.clear();ids.clear();gate.clear();lastSeq.clear();role='';code='';me=0;host='';key=null;W=null;on.pals?.();on.state?.();if(k)say(k,v,bad)}
+/* apre il canale; se cade durante il volo riprova per qualche secondo */
+function dial(g,ok,fail){let up=false;try{link=Relay(url,'rcps'+VER+'/'+room,{open(){if(g!==gen)return;up=true;if(retry){retry=0;say('mp.s.back')}ok()},message(id,b){if(g===gen)got(id,b)},close(){if(g!==gen)return;if(!up&&!retry)return fail();if(retry===0){retry=now();say('mp.s.lost',null,1)}if(now()-retry>20000)return quit('mp.s.dead',null,1);setTimeout(()=>{if(g===gen)dial(g,ok,fail)},900)}})}catch{fail()}}
+const able=()=>{if(window.WebSocket&&window.crypto?.subtle)return true;say('mp.s.old',null,1);return false};
+const start=(n)=>{quit();name=nm(n);myId=[...crypto.getRandomValues(new Uint8Array(6))].map(v=>v.toString(16).padStart(2,'0')).join('');ivP=crypto.getRandomValues(new Uint8Array(8));ivN=0;seq=0;retry=0;return++gen};
+/* il primo carattere del codice dice quale relay usare, così chi entra trova subito quello giusto */
+const relayOf=c=>CONFIG.relays[AB.indexOf(c[0])%CONFIG.relays.length];
+async function make(n,w,from=0){if(!able())return;const g=start(n);W=world(w);say('mp.s.creating');const N=CONFIG.relays.length;const go=async k=>{if(k>=N)return quit('mp.s.relay',null,1);const firsts=[...AB].filter((c,i)=>i%N===k),rnd=a=>{let v;do v=crypto.getRandomValues(new Uint8Array(1))[0];while(v>=256-256%a.length);return a[v%a.length]};code=rnd(firsts);while(code.length<LEN)code+=rnd(AB);url=CONFIG.relays[k];const d=await derive(code);if(g!==gen)return;key=d.key;room=d.room;goodbye();
+  dial(g,()=>{if(role!=='host'){role='host';me=0;host=myId;beat();on.state?.();say('mp.s.ready')}tell()},()=>go(k+1))};go(from)}
+const clean=c=>String(c??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,LEN),valid=c=>c.length===LEN&&[...c].every(x=>AB.includes(x));
+async function join(c,n){c=clean(c);if(!valid(c)){say('mp.s.badcode',null,1);return}if(!able())return;const g=start(n);code=c;say('mp.s.looking',{c});url=relayOf(c);const d=await derive(c);if(g!==gen)return;key=d.key;room=d.room;role='joining';goodbye();
+ dial(g,()=>{if(role!=='joining'){out({t:'a'});return}let k=0;const hi=()=>{if(role!=='joining')return clearInterval(joinT);if(++k>5)return quit('mp.s.none',null,1);out({t:'hi',n:name})};clearInterval(joinT);hi();joinT=setInterval(hi,1500)},()=>quit('mp.s.relay',null,1))}
+const live=()=>role==='host'||role==='guest';
+addEventListener('pagehide',()=>quit());
+return{on,host:make,join,quit,clean,valid,LEN,get role(){return live()?role:''},get code(){return live()?code:''},get me(){return me},get pals(){return pals},
+ send(o){if(live())out({t:'s',c:r2(now()),d:pack(o)})},world(w){W=world(w)||W;if(role==='host')tell()},
  /* colpi a segno: li dichiara chi spara, chi li riceve li verifica e toglie la vita */
- hit(to,d){if(role==='host')tx(links.get(to)?.c,{t:'h',i:0,d});else if(up)tx(up,{t:'h',to,d})},
- kill(by){if(role==='host')all({t:'k',i:0,by});else if(up)tx(up,{t:'k',by})},
- quick(k){if(role==='host')all({t:'q',i:0,k});else if(up)tx(up,{t:'q',k})}}})();
-addEventListener('pagehide',()=>Net.quit());
+ hit(to,d){if(live())out({t:'h',to,d:r2(d)})},kill(by){if(live())out({t:'k',by})},quick(k){if(live()&&bucket('me',1,3)){out({t:'q',k});return true}return false},bump(to,n,j,v){if(live())out({t:'c',to,n:n.map(r4),j:r2(j),v:r2(v)})}}})();
