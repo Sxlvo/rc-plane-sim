@@ -1,42 +1,57 @@
-# Simulatore F22S
+# RC Plane Sim
 
-Simulatore di volo 3D nel browser per aeromodelli radiocomandati, nato per allenarsi prima del primo volo con un ParkTen F22S.
+A 3D radio-control plane simulator that runs in the browser. It started as a way to practise before the first flight of a real ParkTen F22S.
 
-**Gioca:** https://sxlvo.github.io/rc-plane-sim/
+**Play:** https://sxlvo.github.io/rc-plane-sim/
 
-- terreno eroso da 2 milioni di gocce, mare a 72 onde, cielo di Rayleigh e Mie, nuvole attraversabili
-- 5 aerei, 4 mappe (campo, costa, montagne, deserto), giorno, tramonto e sera
-- lezione guidata e tre percorsi a ostacoli a tempo
-- volo online con gli amici, fino a 4 piloti, con sfide sui percorsi
-- controller PS5, tastiera, comandi a schermo o il telecomando vero dell'F22S con un ricevitore USB
+- 5 planes, 4 maps (airfield, coast, mountains, desert), by day, at sunset and at night
+- a guided flying lesson and three timed gate races
+- online flying with friends, up to 4 pilots, with races
+- on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
+- terrain eroded by 2 million water drops, a 72-wave sea, a Rayleigh and Mie sky, and clouds you can fly through
 
-## Volare con un amico
+## Controls
 
-1. Nel menu scrivi il tuo nome e premi **Crea una stanza**.
-2. Premi **Copia il link** e mandalo.
-3. Chi riceve il link scrive il proprio nome e preme **Entra**.
+You start on the runway. Press **Esc** at any time for the menu: planes, maps, races, friends, controls and settings.
 
-Chi crea la stanza sceglie mappa, ora, vento e percorso. Se preme un percorso, la sfida parte per tutti dopo il conto alla rovescia.
-
-I browser si collegano fra loro con WebRTC: la posizione degli aerei non passa da un server di gioco. Per trovarsi usano il server pubblico gratuito di [PeerJS](https://peerjs.com), che può essere a volte irraggiungibile. Con il collegamento diretto gli altri piloti possono tecnicamente vedere il tuo indirizzo IP: condividi il link solo con chi conosci. Alcune reti aziendali o mobili bloccano il collegamento.
-
-## File
-
-| File | Contenuto |
+| Key | Action |
 | --- | --- |
-| `sim.js` | fisica del volo, aerei, percorsi |
-| `planes.js` | modelli 3D degli aerei |
-| `terra.js` | mappa delle altezze già calcolata e rumore 3D delle nuvole |
-| `cinema.js` | cielo, materiali del terreno, mare, aria, nuvole, mosso |
-| `scene.js` | mondi, oggetti, effetti, resa finale |
-| `audio.js` | suoni generati al volo |
-| `net.js` | stanze e collegamento fra piloti |
-| `game.js` | comandi, istruttore, interfaccia |
+| W / S | throttle |
+| ↓ / ↑ | climb / dive |
+| ← / → | turn |
+| Enter | launch, or try again |
+| Space | stunt, then an arrow key |
+| C | camera |
+| R | restart |
+| Esc | menu |
 
-Nessuna compilazione: basta servire la cartella, per esempio con `python3 -m http.server`.
+## Fly with a friend
 
-Aggiungi `#tempi` all'indirizzo per vedere quanto costa ogni effetto alla scheda video. Il generatore del terreno è in `strumenti/`.
+1. Press Esc, open **Friends** and create a room.
+2. Copy the invite link and send it.
+3. Your friend opens it, types a name and presses **Join**.
 
-Librerie incluse in `lib/`, entrambe con licenza MIT: [three.js](https://threejs.org) r128 e [PeerJS](https://github.com/peers/peerjs) 1.5.4.
+The room's creator picks the map, time, wind and race. Picking a race starts it for everyone after a countdown.
 
-Peso e misure dell'F22S sono quelli del manuale; motori, stallo e autonomia sono stime. Progetto amatoriale, non collegato al produttore.
+Browsers connect to each other with WebRTC, so plane positions don't go through a game server. They find each other through the free public [PeerJS](https://peerjs.com) server, which can sometimes be unavailable. With a direct connection the other pilots can technically see your IP address, so only share the link with people you know. Some company and mobile networks block direct connections.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `sim.js` | flight physics, planes, courses |
+| `planes.js` | 3D plane models |
+| `terra.js` | precomputed height map and 3D cloud noise |
+| `cinema.js` | sky, terrain materials, sea, air, clouds, motion blur |
+| `scene.js` | worlds, objects, effects, final image |
+| `audio.js` | sounds, generated on the fly |
+| `net.js` | rooms and pilot-to-pilot connection |
+| `game.js` | controls, instructor, interface |
+
+There is no build step: serve the folder, for example with `python3 -m http.server`. Code comments are in Italian.
+
+Add `#perf` to the address to see what each effect costs the graphics card. The terrain generator is in `strumenti/`.
+
+Libraries included in `lib/`, both MIT licensed: [three.js](https://threejs.org) r128 and [PeerJS](https://github.com/peers/peerjs) 1.5.4.
+
+The F22S uses the weight and size from its manual; motor power, stall and battery life are estimates. This is a hobby project, not connected to the manufacturer.

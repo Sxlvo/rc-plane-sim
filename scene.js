@@ -1,6 +1,6 @@
 /* Scena 3D: mondi, cieli, vegetazione, percorsi a ostacoli ed effetti. Tutto generato qui, senza immagini esterne. */
-const MAPS={campo:{n:'Campo di volo',d:'Prato, bosco e colline'},costa:{n:'Costa',d:'Spiaggia, mare e faro'},monti:{n:'Montagne',d:'Valle, lago e cime innevate'},deserto:{n:'Deserto',d:'Canyon, cactus e rocce'}};
-const TIMES={giorno:{n:'Giorno'},tramonto:{n:'Tramonto'},sera:{n:'Sera'}};
+const MAPS={campo:{n:'Airfield',d:'Grass, woods and hills'},costa:{n:'Coast',d:'Beach, sea and lighthouse'},monti:{n:'Mountains',d:'Fjord, lake and snowy peaks'},deserto:{n:'Desert',d:'Canyons, cacti and rocks'}};
+const TIMES={giorno:{n:'Day'},tramonto:{n:'Sunset'},sera:{n:'Night'}};
 function makeScene(canvas,view,pip){
 const T=THREE,cl=Sim.cl,aa=(()=>{try{return matchMedia('(pointer:coarse)').matches||JSON.parse(localStorage.getItem('f22sim')||'{}').q==='0'}catch{return false}})(),rn=new T.WebGLRenderer({canvas,antialias:aa,powerPreference:'high-performance'});
 T.ShaderChunk.alphatest_fragment='#ifdef ALPHATEST\n{float a0=diffuseColor.a;diffuseColor.a=clamp((a0-ALPHATEST)/max(fwidth(a0),1e-3)+.5,0.,1.);if(diffuseColor.a<.03)discard;}\n#endif';
@@ -266,7 +266,7 @@ function load(id,time){seed=77;const k=SKY[time];if(sc){W0.g.traverse(e=>{e.geom
  if(PM)sc.add(PM.g);buildCourse();cp.set(0,1.75,3)}
 
 /* il sole è coperto da montagne o alberi? */
-let fl0=0,pv=null;const pc=V3(),pq=new T.Quaternion();const hid=(c,d)=>{for(let i=1;i<14;i++){const t=i*i*7,x=c.x+d.x*t,y=c.y+d.y*t,z=c.z+d.z*t;if(HG[W0.id](x,z)>y)return true}for(const[x,z,r]of W0.trees){const a=x-c.x,b=z-c.z,h=Math.hypot(d.x,d.z),t=(a*d.x+b*d.z)/h;if(t>0&&Math.abs(a*d.z-b*d.x)/h<r*.4&&c.y+d.y/h*t<r*2)return true}return false};
+let fl0=0,pv=null;const fr0=[0,0],fr1=[0,0];const pc=V3(),pq=new T.Quaternion();const hid=(c,d)=>{for(let i=1;i<14;i++){const t=i*i*7,x=c.x+d.x*t,y=c.y+d.y*t,z=c.z+d.z*t;if(HG[W0.id](x,z)>y)return true}for(const[x,z,r]of W0.trees){const a=x-c.x,b=z-c.z,h=Math.hypot(d.x,d.z),t=(a*d.x+b*d.z)/h;if(t>0&&Math.abs(a*d.z-b*d.x)/h<r*.4&&c.y+d.y/h*t<r*2)return true}return false};
 
 /* ---- ciclo di disegno ---- */
 let W=0,H=0,shk=0,time=0,dpr=1,orb=.6;
@@ -274,7 +274,7 @@ const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)retu
 const ro=new ResizeObserver(size);ro.observe(view);
 const quality=q=>{lvl=q;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][q]);ig.instanceCount=[9000,42000,NB][q];if(sun){const m=q>1?2048:1024;if(sun.shadow.map&&sun.shadow.mapSize.x!==m){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(m,m)}size()};
 quality(2);
-return{get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n;size()},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
+return{/* pixels covered by panels on the left and at the bottom: the view is centred in what is left */frame(x,y){fr0[0]=x;fr0[1]=y},get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n;size()},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
  clear(){noDeb();sp.a.fill(0);sp.l.fill(0)},
  project(p){const v=V3(...p),b=v.clone().applyMatrix4(cam.matrixWorldInverse).z>0;v.project(cam);return{x:b?-v.x:v.x,y:b?-v.y:v.y,b}},
  draw(S,I,G,dt){CN.tick();time+=dt;if(!PM||!sc)return;const p=S.p,g=PM.g;PM.an=(PM.an||0)+dt*70*S.pw;pose(PM,p,S.q,S,I.lx,G.led&&G.plane);g.visible=!(S.mode==='crash'&&deb.length&&S.hit?.sf==='acqua');
@@ -288,38 +288,38 @@ return{get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set 
  for(const d of deb){const v=d.userData.v,y=Sim.world.h(d.position.x,d.position.z)+.03;v.y-=9.8*dt;d.position.addScaledVector(v,dt);if(d.position.y<y){d.position.y=y;v.set(0,0,0)}else{d.rotation.x+=dt*9;d.rotation.z+=dt*7}}
  /* telecamera: 0 pilota, 1 inseguimento, 2 a bordo */
  const k=1-Math.exp(-dt*(G.cam===1?6:12)),tg=g.position.clone(),flat=W<H;cam.up.set(0,1,0);
- if(G.menu){orb+=dt*.22;const q=({al:3,f22:2}[plK]||2.3)*(flat?1.3:1);cam.fov=38;cp.set(tg.x+Math.sin(orb)*q,tg.y+.42+.12*Math.sin(orb*.7),tg.z+Math.cos(orb)*q);look.copy(tg);const r=V3().subVectors(look,cp).cross(cam.up).normalize();if(flat)look.y-=q*.2;else look.addScaledVector(r,-q*.2)}
+ if(G.menu){orb+=dt*.22;const q=({al:3,f22:2}[plK]||2.3)*(flat?1.3:1);cam.fov=38;cp.set(tg.x+Math.sin(orb)*q,tg.y+.42+.12*Math.sin(orb*.7),tg.z+Math.cos(orb)*q);look.copy(tg);const r=V3().subVectors(look,cp).cross(cam.up).normalize();}
  else if(G.cam===2){const f=Sim.rot(S.q,[0,0,-1]),u=Sim.rot(S.q,[0,1,0]);cp.set(p[0]+f[0]*.1+u[0]*.17,p[1]+f[1]*.1+u[1]*.17,p[2]+f[2]*.1+u[2]*.17);look.set(cp.x+f[0]*9,cp.y+f[1]*9-.4,cp.z+f[2]*9);cam.up.set(...u);cam.fov=flat?88:78}
  else if(G.cam){const f=Sim.rot(S.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,D=plK==='al'?3.1:2.5;cp.lerp(V3(p[0]-f[0]/h*D,Math.max(gy+.45,p[1]+.66-f[1]*1.1),p[2]-f[2]/h*D),k);look.copy(tg);look.y+=.14;cam.fov+=(54+cl(S.V-8,0,14)*1.1-cam.fov)*k}
  else{cp.lerp(V3((G.ox||0)+(S.flown||S.mode==='hand'?0:1.2),1.75,2.2),k);const dx=tg.x-cp.x,dz=tg.z-cp.z,h=Math.hypot(dx,dz),e2=Math.atan2(tg.y-cp.y,h),el=cl(e2*.55,-.35,.8),v=cl(Math.max(Math.abs(e2)*57.3*1.25+9,Math.atan(6.5/(h+1))*114),16,flat?70:56);look.lerp(V3(cp.x+dx,cp.y+Math.max(h,.5)*Math.tan(el),cp.z+dz),k);cam.fov+=(v-cam.fov)*k}
- cam.position.copy(cp);if(shk>.001){shk*=Math.exp(-dt*5);cam.position.x+=(R()-.5)*shk;cam.position.y+=(R()-.5)*shk}cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();W0.sky.position.set(cp.x,0,cp.z);
+ cam.position.copy(cp);if(shk>.001){shk*=Math.exp(-dt*5);cam.position.x+=(R()-.5)*shk;cam.position.y+=(R()-.5)*shk}cam.lookAt(look);for(const i of[0,1])fr1[i]+=(fr0[i]-fr1[i])*Math.min(1,G.pause&&!dt?1:dt*12);if(Math.abs(fr1[0])+Math.abs(fr1[1])>1)cam.setViewOffset(W,H,-fr1[0]/2,fr1[1]/2,W,H);else if(cam.view)cam.clearViewOffset();cam.updateProjectionMatrix();cam.updateMatrixWorld();W0.sky.position.set(cp.x,0,cp.z);
  const fx=look.x-cp.x,fz=look.z-cp.z,fl=Math.hypot(fx,fz)||1,ad=G.menu?2:G.cam?5:cl(40/cam.fov*12,8,20);gu.c.value.set(cp.x+fx/fl*ad,cp.z+fz/fl*ad);grass.visible=cp.y<14;
  rn.setViewport(0,0,W,H);rn.setScissorTest(false);rn.shadowMap.autoUpdate=true;
  const wet=!!W0.sea,ac=rn.autoClear,tm=CN.time,low=wet&&Sim.world.surf(p[0],p[2])==='acqua'&&S.mode==='fly'?cl(1-(p[1]+.5-.2)/2.2,0,1):0;
- if(wet){tm('Onde del mare',()=>CN.seaTick(time,p,S.V,low,G.pause?0:dt));CN.SU.c0.value.set(Math.round(cp.x*2)/2,Math.round(cp.z*2)/2);CN.SU.hasR.value=0}CN.TU.tt.value=time;CN.hole(p,G.pause?0:dt,S.mode==='fly');
+ if(wet){tm('Sea waves',()=>CN.seaTick(time,p,S.V,low,G.pause?0:dt));CN.SU.c0.value.set(Math.round(cp.x*2)/2,Math.round(cp.z*2)/2);CN.SU.hasR.value=0}CN.TU.tt.value=time;CN.hole(p,G.pause?0:dt,S.mode==='fly');
  const fogOn=v=>{sc.fog.density=v?W0.fd:0;gu.fd.value=CN.SU.fd.value=v?W0.fd:0};
  if(post){const hide=[W0.sea,grass,smoke].filter(Boolean),vS=wet&&HG[W0.id]&&(cp.y>0);
   rn.shadowMap.autoUpdate=true;rn.shadowMap.needsUpdate=true;
-  if(vS)tm('Riflesso nell\'acqua',()=>{fogOn(true);const q=Math.min(1,Math.sqrt((lvl>1?520e3:200e3)/(rtM.width*rtM.height)));CN.mirror(sc,cam,hide,Math.round(rtM.width*q),Math.round(rtM.height*q))});
+  if(vS)tm('Water reflection',()=>{fogOn(true);const q=Math.min(1,Math.sqrt((lvl>1?520e3:200e3)/(rtM.width*rtM.height)));CN.mirror(sc,cam,hide,Math.round(rtM.width*q),Math.round(rtM.height*q))});
   fogOn(false);rn.setRenderTarget(null);
   const iv=cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse),vp=iv.clone(),jump=!pv||pc.distanceTo(cam.position)>6||fresh;iv.invert();
   const pg=[PM,...[...mates.values()].filter(e=>e.M&&e.M.g.visible).map(e=>e.M)].slice(0,5);for(const M of pg){M.g.updateMatrixWorld();}
   if(rec>1&&pv&&!jump){/* registrazione: più pose intermedie per fotogramma */
    rtX=rtX||new T.WebGLRenderTarget(rtM.width,rtM.height,{type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false});const c1=cam.position.clone(),q1=cam.quaternion.clone(),s1=pg.map(M=>[M.g.position.clone(),M.g.quaternion.clone()]);
-   for(let i=0;i<rec;i++){const f=.5+.5*(i+.5)/rec;cam.position.lerpVectors(pc,c1,f);T.Quaternion.slerp(pq,q1,cam.quaternion,f);cam.updateMatrixWorld();pg.forEach((M,k)=>{if(M.pp){M.g.position.lerpVectors(M.pp,s1[k][0],f);T.Quaternion.slerp(M.pq,s1[k][1],M.g.quaternion,f)}});tm('Scena e ombre',()=>{rn.setRenderTarget(rtM);rn.render(sc,cam)});CN.acM.uniforms.m.value=rtM.texture;CN.acM.uniforms.k.value=1/rec;rn.autoClear=false;if(!i){rn.setRenderTarget(rtX);rn.setClearColor(0,0);rn.clear()}CN.pass(CN.acM,rtX);rn.autoClear=ac}
+   for(let i=0;i<rec;i++){const f=.5+.5*(i+.5)/rec;cam.position.lerpVectors(pc,c1,f);T.Quaternion.slerp(pq,q1,cam.quaternion,f);cam.updateMatrixWorld();pg.forEach((M,k)=>{if(M.pp){M.g.position.lerpVectors(M.pp,s1[k][0],f);T.Quaternion.slerp(M.pq,s1[k][1],M.g.quaternion,f)}});tm('Scene and shadows',()=>{rn.setRenderTarget(rtM);rn.render(sc,cam)});CN.acM.uniforms.m.value=rtM.texture;CN.acM.uniforms.k.value=1/rec;rn.autoClear=false;if(!i){rn.setRenderTarget(rtX);rn.setClearColor(0,0);rn.clear()}CN.pass(CN.acM,rtX);rn.autoClear=ac}
    cam.position.copy(c1);cam.quaternion.copy(q1);cam.updateMatrixWorld();pg.forEach((M,k)=>{M.g.position.copy(s1[k][0]);M.g.quaternion.copy(s1[k][1])})}
-  else tm('Scena e ombre',()=>{rn.setRenderTarget(rtM);rn.render(sc,cam)});
+  else tm('Scene and shadows',()=>{rn.setRenderTarget(rtM);rn.render(sc,cam)});
   rn.autoClear=false;const A=CN.AU,D=rtM.depthTexture,ho=rtS[1+hi],hn=rtS[2-hi];hi^=1;A.d.value=D;A.iv.value.copy(iv);A.ro.value.copy(cam.position);A.t.value=time;A.fr.value=(A.fr.value+1)%64;
-  tm('Aria, raggi e nuvole',()=>CN.pass(CN.airM,rtS[0]));
-  const q=CN.tM.uniforms;q.c.value=rtS[0].texture;q.h.value=ho.texture;q.d.value=D;if(pv)q.pv.value.copy(pv);q.px.value.set(1/ho.width,1/ho.height);q.k.value=jump?0:.88;tm('Stabilizzazione dell\'aria',()=>CN.pass(CN.tM,hn));
-  const c=CN.cM.uniforms;c.m.value=rec>1&&rtX&&!jump?rtX.texture:rtM.texture;c.a.value=hn.texture;c.d.value=D;c.px.value.set(1/hn.width,1/hn.height);tm('Unione scena e aria',()=>CN.pass(CN.cM,rtC));
+  tm('Air, light shafts and clouds',()=>CN.pass(CN.airM,rtS[0]));
+  const q=CN.tM.uniforms;q.c.value=rtS[0].texture;q.h.value=ho.texture;q.d.value=D;if(pv)q.pv.value.copy(pv);q.px.value.set(1/ho.width,1/ho.height);q.k.value=jump?0:.88;tm('Air smoothing',()=>CN.pass(CN.tM,hn));
+  const c=CN.cM.uniforms;c.m.value=rec>1&&rtX&&!jump?rtX.texture:rtM.texture;c.a.value=hn.texture;c.d.value=D;c.px.value.set(1/hn.width,1/hn.height);tm('Scene and air blend',()=>CN.pass(CN.cM,rtC));
   let out=rtC;if(!jump&&dt>0){const v=CN.vM.uniforms;v.d.value=D;v.k.value=.5/Math.max(rec,1);v.mx.value.set(rtC.width/26/Math.max(dpr,1)*1,rtC.height/26/Math.max(dpr,1)*1);for(let i=0;i<5;i++){const M=pg[i],o=v.os.value[i];if(M&&M.pm){o.set(M.g.position.x,M.g.position.y,M.g.position.z,M.b*1.3+.08);v.om.value[i].copy(M.g.matrixWorld).invert().premultiply(M.pm)}else o.w=0}
-   tm('Mosso',()=>{CN.pass(CN.vM,rtV);const b=CN.bM.uniforms;b.m.value=rtC.texture;b.v.value=rtV.texture;b.px.value.set(1/rtC.width,1/rtC.height);CN.pass(CN.bM,rtD)});out=rtD}
+   tm('Motion blur',()=>{CN.pass(CN.vM,rtV);const b=CN.bM.uniforms;b.m.value=rtC.texture;b.v.value=rtV.texture;b.px.value.set(1/rtC.width,1/rtC.height);CN.pass(CN.bM,rtD)});out=rtD}
   pv=vp;pc.copy(cam.position);pq.copy(cam.quaternion);fresh=false;for(const M of pg){M.pm=(M.pm||new T.Matrix4()).copy(M.g.matrixWorld);M.pp=(M.pp||V3()).copy(M.g.position);M.pq=(M.pq||new T.Quaternion()).copy(M.g.quaternion)}
-  tm('Bagliori',()=>{let src=out;bl.forEach((b,i)=>{dnM.uniforms.m.value=src.texture;dnM.uniforms.px.value.set(1/src.width,1/src.height);dnM.uniforms.th.value=i?0:(W0.k.st?1.1:4.2)/W0.k.ex;pass(dnM,b);src=b});for(let i=bl.length-1;i>0;i--){upM.uniforms.m.value=bl[i].texture;upM.uniforms.px.value.set(1/bl[i].width,1/bl[i].height);upM.uniforms.k.value=.85;pass(upM,bl[i-1])}});
+  tm('Bloom',()=>{let src=out;bl.forEach((b,i)=>{dnM.uniforms.m.value=src.texture;dnM.uniforms.px.value.set(1/src.width,1/src.height);dnM.uniforms.th.value=i?0:(W0.k.st?1.1:4.2)/W0.k.ex;pass(dnM,b);src=b});for(let i=bl.length-1;i>0;i--){upM.uniforms.m.value=bl[i].texture;upM.uniforms.px.value.set(1/bl[i].width,1/bl[i].height);upM.uniforms.k.value=.85;pass(upM,bl[i-1])}});
   const sv=SUN.clone().multiplyScalar(900).add(cam.position),bh=sv.clone().applyMatrix4(cam.matrixWorldInverse).z>0;sv.project(cam);const sx2=sv.x*.5+.5,sy=sv.y*.5+.5,vis=bh?0:cl((1.35-Math.max(Math.abs(sv.x),Math.abs(sv.y)))*3,0,1);
   fl0+=((vis>.6&&Math.max(Math.abs(sv.x),Math.abs(sv.y))<1&&!hid(cam.position,SUN)&&!W0.k.st?1:0)-fl0)*(1-Math.exp(-dt*9));
-  const u=oM.uniforms;u.m.value=out.texture;u.b.value=bl[0]?.texture;u.ex.value=W0.k.ex;u.kb.value=W0.k.st?.16:.09;u.as.value=W/H;u.t.value=time%7;u.nt.value=W0.k.st?3:0;u.s.value.set(sx2,sy,fl0);u.tc.value.set(...W0.sk);rn.setRenderTarget(null);rn.setViewport(0,0,W,H);tm('Colore, grana e bordi',()=>pass(oM,null));rn.autoClear=ac}
+  const u=oM.uniforms;u.m.value=out.texture;u.b.value=bl[0]?.texture;u.ex.value=W0.k.ex;u.kb.value=W0.k.st?.16:.09;u.as.value=W/H;u.t.value=time%7;u.nt.value=W0.k.st?3:0;u.s.value.set(sx2,sy,fl0);u.tc.value.set(...W0.sk);rn.setRenderTarget(null);rn.setViewport(0,0,W,H);tm('Colour, grain and edges',()=>pass(oM,null));rn.autoClear=ac}
  else{fogOn(true);rn.setRenderTarget(null);rn.render(sc,cam)}
  fogOn(true);if(W0.sea)CN.SU.hasR.value=0;
  const far=!G.menu&&!G.cam&&cp.distanceTo(tg)>9;pip.hidden=!far;

@@ -3,11 +3,11 @@ const Sim=(()=>{
 /* m massa, rs ½ρS, c0/ca portanza, st stallo, d0/dk resistenza, t spinta N, vp velocità dell'elica, vr velocità di riferimento,
    e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo */
 const PL={
-f22:{n:'F22S',d:'Leggero e nervoso: pesa solo 75 g.',v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1},
-tr:{n:'Trainer',d:'Ala alta, lento e stabile. Il più facile.',v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,dih:2.2},
-ac:{n:'Acrobatico',d:'Potente e preciso, sale in verticale.',v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,dih:.3},
-al:{n:'Aliante',d:'Plana a lungo, vira con calma.',v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,dih:1.8},
-av:{n:'Ala volante',d:'Velocissima, per i percorsi.',v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,dih:.5}};
+f22:{n:'F22S',d:'Light and twitchy: only 75 g',v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1},
+tr:{n:'Trainer',d:'Slow and stable. The easiest to fly',v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,dih:2.2},
+ac:{n:'Aerobatic',d:'Powerful and precise, climbs straight up',v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,dih:.3},
+al:{n:'Glider',d:'Glides for ages, turns calmly',v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,dih:1.8},
+av:{n:'Flying wing',d:'Very fast, made for races',v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,dih:.5}};
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo e tipo di superficie */
 const world={h:()=>0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
@@ -78,9 +78,9 @@ function step(s,i,dt){
 /* percorsi: [x, y, z, direzione, raggio, forma] ; direzione 0 = lontano dal pilota, positiva a sinistra */
 const pi=Math.PI,arc=(cx,cz,R,s,a,y,r,f)=>a.map((t,i)=>[cx+s*R*Math.cos(t),y[i%y.length],cz-R*Math.sin(t),s*t,r,f[i%f.length]]);
 const COURSES=[
-{n:'Facile',d:'8 anelli larghi in un giro a sinistra',g:arc(-40,-46,40,1,[0,.785,1.57,2.356,3.14,3.93,4.71,5.5,6.283],[7,8,10,9,8,9,10,8],4.6,['o'])},
-{n:'Slalom',d:'Un otto fra anelli e portali',g:[[0,7,-50,0,3.6,'q'],...arc(-29,-50,29,1,[1.57,3.14,4.71],[9,7,8],3.4,['o','q']),[0,7,-50,0,3.6,'q'],...arc(29,-50,29,-1,[1.57,3.14,4.71],[8,10,8],3.4,['q','o']),[0,7,-50,0,3.6,'q']]},
-{n:'Esperto',d:'Portali stretti, picchiate e risalite',g:[[0,4,-30,0,2.8,'q'],[-7,7,-56,.5,2.7,'o'],[-26,12,-78,1.1,2.7,'o'],[-52,15,-76,1.95,2.8,'q'],[-66,9,-50,2.95,2.7,'o'],[-50,5,-24,4.0,2.7,'q'],[-20,3.4,-14,4.71,2.6,'q'],[14,5,-20,5.25,2.7,'o'],[37,10,-42,5.9,2.7,'o'],[42,14,-68,.25,2.8,'q'],[26,9,-94,1.2,2.7,'o'],[-6,4,-98,1.7,2.8,'q']]}];
+{n:'Easy',d:'8 wide rings in one lap to the left',g:arc(-40,-46,40,1,[0,.785,1.57,2.356,3.14,3.93,4.71,5.5,6.283],[7,8,10,9,8,9,10,8],4.6,['o'])},
+{n:'Slalom',d:'A figure of eight through rings and frames',g:[[0,7,-50,0,3.6,'q'],...arc(-29,-50,29,1,[1.57,3.14,4.71],[9,7,8],3.4,['o','q']),[0,7,-50,0,3.6,'q'],...arc(29,-50,29,-1,[1.57,3.14,4.71],[8,10,8],3.4,['q','o']),[0,7,-50,0,3.6,'q']]},
+{n:'Expert',d:'Narrow frames, dives and climbs',g:[[0,4,-30,0,2.8,'q'],[-7,7,-56,.5,2.7,'o'],[-26,12,-78,1.1,2.7,'o'],[-52,15,-76,1.95,2.8,'q'],[-66,9,-50,2.95,2.7,'o'],[-50,5,-24,4.0,2.7,'q'],[-20,3.4,-14,4.71,2.6,'q'],[14,5,-20,5.25,2.7,'o'],[37,10,-42,5.9,2.7,'o'],[42,14,-68,.25,2.8,'q'],[26,9,-94,1.2,2.7,'o'],[-6,4,-98,1.7,2.8,'q']]}];
 /* attraversamento di una porta: 1 passata, -1 urto, 0 niente */
 function gate(g,a,b){const c=Math.cos(g[3]),s=Math.sin(g[3]),L=p=>{const x=p[0]-g[0],z=p[2]-g[2];return[x*c-z*s,p[1]-g[1],x*s+z*c]};
  const A=L(a),B=L(b);if(A[2]*B[2]>0&&Math.abs(B[2])>.25)return 0;
