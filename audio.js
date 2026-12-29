@@ -37,10 +37,12 @@ const bird=()=>{const p=pan(R(-.9,.9)),b=R(2400,4600),n=2+Math.floor(R(0,6)),v=R
 const gull=()=>{const p=pan(R(-.8,.8));let t=ac.currentTime+.05;for(let i=0;i<2+R(0,3);i++){tone('sawtooth',R(900,1050),R(620,700),t,.05,.008,.28,p);tone('sine',1900,1350,t,.05,.01,.26,p);t+=.42}};
 const bell=()=>{const p=pan(R(-.9,.9)),b=R(480,720),t=ac.currentTime+.05;[1,2.41,3.3,4.7].forEach((k,i)=>tone('sine',b*k,b*k*.998,t,.004,.012/(i+1),R(.4,.9),p));p.connect(echo)};
 const cric=()=>{const p=pan(R(-1,1)),f=R(3900,4700),v=R(.004,.009);let t=ac.currentTime+.02;for(let j=0;j<3;j++){for(let i=0;i<3;i++){tone('sine',f,f*.99,t,.008,v,.018,p);t+=.034}t+=.16}};
-function ambient(m,h){for(const a of amb?.L||[]){to(a.g,0,.4);setTimeout(()=>{try{a.s.stop()}catch{}},2500)}amb={m,h,L:[ns('bandpass',260,.6,0,out),ns('bandpass',620,1.6,0,out)]};if(m==='costa')amb.L.push(ns('lowpass',620,.5,0,out),ns('highpass',2600,.4,0,out));to(echo.gain,m==='monti'?.5:m==='deserto'?.32:0,.2)}
-function weather(E,dt){if(ambK!==E.map+E.time){ambK=E.map+E.time;ambient(E.map,E.time)}const t=ac.currentTime,L=amb.L,w=E.wind,gu=.6+.4*Math.sin(t*.7)*Math.sin(t*.23+1),b={campo:.035,costa:.026,monti:.06,deserto:.06}[E.map];
+function ambient(m,h){for(const a of amb?.L||[]){to(a.g,0,.4);setTimeout(()=>{try{a.s.stop()}catch{}},2500)}amb={m,h,L:[ns('bandpass',260,.6,0,out),ns('bandpass',620,1.6,0,out)]};if(m==='festa')amb.L.push(ns('bandpass',430,1.1,0,out),ns('bandpass',980,1.6,0,out));if(m==='costa')amb.L.push(ns('lowpass',620,.5,0,out),ns('highpass',2600,.4,0,out));to(echo.gain,m==='monti'?.5:m==='deserto'?.32:0,.2)}
+function weather(E,dt){if(ambK!==E.map+E.time){ambK=E.map+E.time;ambient(E.map,E.time)}const t=ac.currentTime,L=amb.L,w=E.wind,gu=.6+.4*Math.sin(t*.7)*Math.sin(t*.23+1),b={campo:.035,costa:.026,monti:.06,deserto:.06,festa:.03}[E.map];
  to(L[0].g,(b+w*.016)*gu,.3);to(L[0].b.frequency,220+90*gu+w*22,.4);to(L[1].g,(E.map==='monti'||E.map==='deserto'?.012:.002)+w*.006*gu,.5);to(L[1].b.frequency,520+260*Math.sin(t*.31)+w*30,.6);
  if(E.map==='costa'){const k=Math.pow(.5+.5*Math.sin(t*.62+Math.sin(t*.11)*2),2.2),n=cl(1.25-Math.max(0,55-E.x)/110-Math.max(0,E.y-10)/90,.15,1);to(L[2].g,(.05+.16*k)*n,.15);to(L[3].g,(.004+.045*Math.pow(k,2))*n,.12)}
+ /* brusio della folla: cresce vicino alle tribune */
+ if(E.map==='festa'){const n=cl(1.1-Math.hypot(E.x-54,(E.z||0)+48)/95,.18,1);to(L[2].g,(.055+.025*Math.sin(t*2.1)*Math.sin(t*3.7+1))*n,.12);to(L[3].g,(.022+.016*Math.sin(t*4.3)*Math.sin(t*1.3))*n,.1);to(L[2].b.frequency,400+90*Math.sin(t*1.7),.2)}
  if((nextA-=dt)<0){if(E.time==='sera'){cric();nextA=R(.15,.9)}else if(E.map==='costa'){Math.random()<.6?gull():0;nextA=R(4,10)}else if(E.map==='deserto')nextA=R(3,6);else{E.map==='monti'&&Math.random()<.5?bell():bird();nextA=R(.8,E.time==='tramonto'?5:3.4)}}}
 let pc=null,pe=0,pa=0;
 return{SP,init,get on(){return!!ac},vol(v){vol=v;if(ac)to(out.gain,v,.05)},
@@ -56,6 +58,7 @@ fx(k,x=0){if(!ac)return;const t=ac.currentTime+.01,p=pan(cl(x,-.8,.8));p.connect
  else if(k==='fine')[784,988,1175,1568,1976].forEach((f,i)=>{tone('triangle',f,f,t+i*.1,.006,.16,.5,p);tone('sine',f*2,f*2,t+i*.1,.006,.05,.4,p)});
  else if(k==='conto')tone('sine',660,660,t,.005,.22,.18,p);else if(k==='via'){tone('sine',1320,1320,t,.005,.26,.6,p);tone('triangle',660,660,t,.005,.14,.6,p)}
  else if(k==='urto'){tone('sine',150,38,t,.004,.8,.28,p);hiss('lowpass',5200,260,.5,t,.004,.85,.42,p);hiss('bandpass',2400,1500,1.2,t+.03,.003,.4,.12,p);for(let i=0;i<7;i++)hiss('bandpass',R(1500,5200),R(900,2500),3,t+.12+i*R(.05,.09),.002,R(.05,.2),.05,p)}
+ else if(k==='applauso'){for(let i=0;i<150;i++)hiss('bandpass',R(900,2300),R(800,1900),2.2,t+.2+Math.pow(Math.random(),.8)*3.6,.002,R(.02,.07)*(1-i/220),.035,p);hiss('bandpass',620,780,1.4,t+.25,.5,.1,2,p)}
  else if(k==='tonfo'){tone('sine',120,45,t,.004,.45,.2,p);hiss('lowpass',5000,500,.4,t,.02,.75,.9,p);hiss('bandpass',1800,700,.8,t+.15,.1,.25,.8,p)}
  else if(k==='tocco'){tone('sine',110,55,t,.003,.3,.1,p);hiss('bandpass',1700,900,1.4,t,.004,.18,.14,p)}
  else if(k==='lancio')hiss('bandpass',350,1900,.9,t,.09,.3,.32,p);

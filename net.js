@@ -12,7 +12,7 @@ const pack=o=>[...o.p.map(v=>+v.toFixed(2)),...o.q.map(v=>+v.toFixed(4)),...o.v.
 const add=(i,n)=>{pals.set(i,{id:i,n:nm(n),s:null,at:performance.now()});on.pals?.()},del=i=>{const p=pals.get(i);if(p){pals.delete(i);on.pals?.();on.left?.(p.n)}};
 const tx=(c,m)=>{try{if(c?.open)c.send(m)}catch{}},all=(m,but)=>{for(const[i,l]of links)if(i!==but)tx(l.c,m)};
 const got=(i,d)=>{const s=state(d),p=pals.get(i);if(s&&p){p.s=s;p.at=performance.now()}};
-const world=w=>w&&typeof w==='object'?{m:String(w.m),t:String(w.t),w:cl(+w.w||0,0,7)}:null;
+const world=w=>w&&typeof w==='object'?{m:String(w.m),t:String(w.t),w:cl(+w.w||0,0,7),e:w.e?1:0}:null;
 function quit(msg,bad){gen++;clearInterval(tm);const p=peer;peer=null;links.clear();pals.clear();up=null;role='';code='';me=0;setTimeout(()=>{try{p?.destroy()}catch{}},120);on.pals?.();on.state?.();if(msg)say(msg,bad)}
 function beat(){clearInterval(tm);tm=setInterval(()=>{const n=performance.now();if(role==='host'){all({t:'p'});for(const[i,l]of links)if(n-l.at>15000){try{l.c.close()}catch{}links.delete(i);del(i);all({t:'x',i})}}else if(up){tx(up,{t:'p'});if(n-up.at>15000)quit('Lost the connection to the room\'s creator.',1)}},2000)}
 const make=id=>{const cfg=window.F22NET||{};return id?new Peer(id,cfg):new Peer(cfg)};

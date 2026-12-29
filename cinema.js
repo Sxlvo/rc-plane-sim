@@ -18,6 +18,7 @@ const gap=(x,z)=>{const t=-(x*.838+z*.5456),s=Math.abs(x*.5456-z*.838);return t<
 const COMP={
 monti:(x,z)=>TM(x,z)+lake(x,z),
 campo:(x,z)=>{const r=Math.hypot(x,z);return r<250?0:ss(250,1050,r)*(9+.3*Math.max(0,TM(x*1.05,z*1.05)))*(.25+.75*gap(x,z))},
+festa:(x,z)=>{const r=Math.hypot(x,z);return r<330?0:ss(330,1150,r)*(12+.42*Math.max(0,TM(x*.95+120,z*.95)))*(.25+.75*gap(x,z))},
 costa:(x,z)=>{const r=Math.hypot(x,z);if(x>44){let h=-ss(44,125,x)*8;/* isole: pezzi dello stesso rilievo che emergono dal mare */for(const[a,b,s,p,q,k]of[[1180,-1000,600,1010,-700,.95],[1720,-120,560,-1230,330,.9],[1150,950,560,120,1560,.9]]){const d=Math.hypot(x-a,(z-b)*1.25)/s;if(d<1.4)h=Math.max(h,Math.max(-8,20+k*TM(x-a+p,z-b+q)-(330*ss(.15,1.15,d)+110*d)))}return h}
  return r<240?0:ss(240,800,r)*ss(40,-260,x)*(10+.52*Math.max(0,TM(x,z)))},
 deserto:null};
@@ -30,6 +31,21 @@ function field(id,S,extra){const f=COMP[id]||extra,n=id==='monti'||id==='costa'?
  const H=new Uint16Array(n*n*4),fl=Terra.f;for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x0=A[j*n+Math.max(i-1,0)],x1=A[j*n+Math.min(i+1,n-1)],z0=A[Math.max(j-1,0)*n+i],z1=A[Math.min(j+1,n-1)*n+i],nx=(x0-x1)/(2*c),nz=(z0-z1)/(2*c),l=1/Math.sqrt(nx*nx+1+nz*nz);H[k*4]=half(A[k]);H[k*4+1]=half(nx*l);H[k*4+2]=half(nz*l);H[k*4+3]=half((fl[(j*512/n|0)*512+(i*512/n|0)]&15)/15)}
  const sh=new Uint16Array(m*m);for(let i=0;i<m*m;i++)sh[i]=half(B[i]);
  hT.value?.dispose();shT.value?.dispose();hT.value=dtex(H,n,n,T.RGBAFormat,HF,{mip:1,an:4});shT.value=dtex(sh,m,m,T.RedFormat,HF);F={n,h:A,s:B};return(x,z)=>samp(A,n,x,z)}
+
+/* ---- ombre fisse: tutta la zona di volo vista dal sole, disegnata una volta per mappa ---- */
+const STAT={sM:{value:null},sX:{value:new T.Matrix4()},sOn:{value:0}},SHF=`uniform sampler2D sM;uniform mat4 sX;uniform float sOn;uniform vec3 S;
+float stSh(vec3 w,vec3 S){if(sOn<.5)return 1.;vec3 c=(sX*vec4(w+vec3(0.,.05,0.)+S*.16,1.)).xyz;vec2 e=min(c.xy,1.-c.xy);if(min(e.x,e.y)<.002||c.z>1.)return 1.;vec2 q=c.xy*4096.,f=fract(q),b=(floor(q)+.5)/4096.;float h=1./4096.,z=c.z-.00007,v=0.;vec3 wx=vec3(1.-f.x,1.,f.x)*.5,wy=vec3(1.-f.y,1.,f.y)*.5;
+ for(int j=0;j<3;j++)for(int i=0;i<3;i++)v+=wx[i]*wy[j]*step(z,textureLod(sM,b+vec2(i-1,j-1)*h,0.).r);
+ float m=smoothstep(0.,.03,min(e.x,e.y));return mix(1.,v,m);}\n`;
+const DIR='getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );';
+const stShade=f=>f.replace('#include <common>','#include <common>\nvarying vec3 wQ;'+SHF).replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace(DIR,DIR+'directLight.color*=stSh(wQ,S);'));
+const patch=m=>{if(!m.isMeshStandardMaterial||m.userData.own||m.userData.st||Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))return;m.userData.st=1;m.onBeforeCompile=s=>{Object.assign(s.uniforms,STAT,{S:suU.S});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wQ;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nwQ=(modelMatrix*q).xyz;}');s.fragmentShader=stShade(s.fragmentShader)};m.customProgramCacheKey=()=>'fissa';m.needsUpdate=true};
+let sRT=null;const plainD=new T.MeshDepthMaterial({side:T.DoubleSide}),oc=new T.OrthographicCamera(-1,1,1,-1,1,1400);
+const bakeShadow=(sc,g,skip)=>{if(!sRT){sRT=new T.WebGLRenderTarget(4096,4096,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});sRT.depthTexture=new T.DepthTexture(4096,4096,T.UnsignedIntType);sRT.depthTexture.minFilter=sRT.depthTexture.magFilter=T.NearestFilter}
+ const S=suU.S.value,c=V3(0,0,-45),R=195,v=R*Math.max(S.y,.05)+45;oc.left=-R;oc.right=R;oc.top=v;oc.bottom=-v*.75;oc.position.copy(c).addScaledVector(S,700);oc.lookAt(c);oc.updateProjectionMatrix();oc.updateMatrixWorld();
+ const L=[],hid=[],p=V3();sc.traverse(o=>{if(!(o.isMesh||o.isSprite||o.isPoints)||!o.visible)return;o.getWorldPosition(p);if(!o.castShadow||o===skip||p.y>70){hid.push(o);o.visible=false}else{L.push([o,o.material]);o.material=o.customDepthMaterial||plainD}});
+ const au=rn.shadowMap.enabled;rn.shadowMap.enabled=false;rn.setRenderTarget(sRT);rn.clear();rn.render(sc,oc);rn.setRenderTarget(null);rn.shadowMap.enabled=au;for(const[o,m]of L)o.material=m;for(const o of hid)o.visible=true;
+ STAT.sM.value=sRT.depthTexture;STAT.sX.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(oc.projectionMatrix).multiply(oc.matrixWorldInverse);STAT.sOn.value=1};
 
 /* ---- cielo: diffusione di Rayleigh e Mie ---- */
 const ATM=`const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6),bO=vec3(.65e-6,1.88e-6,.085e-6);const float bM=4.e-6,RP=6360e3,RA=6420e3;
@@ -65,8 +81,8 @@ vec3 PX,PY;
 vec4 tri(vec3 p,vec3 w,float s,out vec3 dn){vec3 X=PX*s,Y=PY*s;vec4 a=vec4(.5),b=a,c=a;if(w.x>.02)a=texture2DGradEXT(rk,p.zy*s,X.zy,Y.zy);if(w.y>.02)b=texture2DGradEXT(rk,p.xz*s,X.xz,Y.xz);if(w.z>.02)c=texture2DGradEXT(rk,p.xy*s,X.xy,Y.xy);vec2 A=a.gb-.502,B=b.gb-.502,Q=c.gb-.502;dn=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(Q.x,Q.y,0.)*w.z;return a*w.x+b*w.y+c*w.z;}\n`;
 /* mp: 0 campo, 1 costa, 2 monti, 3 deserto. GC: colore del suolo vicino */
 function terrMat(gT,mp,GC,n,low){const m=new T.MeshStandardMaterial({map:gT,roughness:1,envMapIntensity:.8});
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,TU);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP,vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;vN=normal;');
- s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=fbm(q*.045),n2=texture2D(rk,q*.021+.3).a*.94;PX=dFdx(wP);PY=dFdy(wP);
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,TU,STAT);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP,vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;vN=normal;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR+SHF).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=fbm(q*.045),n2=texture2D(rk,q*.021+.3).a*.94;PX=dFdx(wP);PY=dFdy(wP);
  float mw=(1.-smoothstep(13.6,14.4,abs(q.x)))*smoothstep(-108.,-107.,q.y)*(1.-smoothstep(11.,12.,q.y));
  vec4 ht=texture2D(hT,huv(q,${n}.));vec3 mN=normalize(vec3(ht.y,sqrt(max(1.-ht.y*ht.y-ht.z*ht.z,.02)),ht.z));float dpz=ht.w,rgh=1.,cam=length(vViewPosition);`+GC+`
  vec3 N=mN;float sl=mN.y,al=wP.y;
@@ -83,7 +99,7 @@ function terrMat(gT,mp,GC,n,low){const m=new T.MeshStandardMaterial({map:gT,roug
  ${mp===2?`float sn=smoothstep(215.,300.,al+60.*(kr1.a-.5)+26.*(kr2.a-.5)+30.*mN.z)*smoothstep(.6,.74,sl+.07*(kr2.r-.45)+.05*(kr3.r-.4));vec3 snc=vec3(.80,.85,.93)*(.93+.1*kr3.a);g=mix(g,snc,sn);rgh=mix(rgh,.55+.25*kr3.a,sn);N=normalize(mix(N,normalize(mN+d2*.25+d3*.18*nf),sn*.9));`:''}
  /* pietra scura e bagnata al pelo dell'acqua */
  float wet=max(1.-smoothstep(.04,.36,al-wl),(1.-smoothstep(.3,1.6+1.6*kr2.a,al-wl))*smoothstep(.2,.6,gs))*step(-90.,wl);${mp===1?'wet*=smoothstep(300.,340.,q.x);':''}g*=1.-.66*wet;rgh=mix(rgh,.16+.12*kr3.r,wet);
- float cd=smoothstep(.5,.66,texture2D(rk,q*.00052+vec2(tt*.00074,tt*.0005)).a*.98);float tS=tsh(wP)*(1.-.5*cd*cs);diffuseColor.rgb*=g;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ float cd=smoothstep(.5,.66,texture2D(rk,q*.00052+vec2(tt*.00074,tt*.0005)).a*.98);float tS=tsh(wP)*(1.-.5*cd*cs)*(R<300.?stSh(wP,S):1.);diffuseColor.rgb*=g;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {float fd=exp(-cam*.03);vec3 Q=N;if(${low?'false':'fd>.02&&gs<.5'}){vec2 gd=(texture2D(rk,q*.31).gb-.502)*.8+(texture2D(rk,q*1.27+.4).gb-.502)*.7+(texture2D(rk,q*3.9+.2).gb-.502)*.5;Q=normalize(Q-vec3(gd.x,0.,gd.y)*.62*fd);}normal=normalize((viewMatrix*vec4(Q,0.)).xyz);}`)
  .replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );directLight.color*=tS;'))};
  m.customProgramCacheKey=()=>'terr'+mp+n+!!low;return m}
@@ -175,4 +191,4 @@ const gl=rn.getContext(),ms={},px1=new Uint8Array(4),one=new T.WebGLRenderTarget
 const fin=t=>{if(t){oneM.uniforms.m.value=t.texture;pass(oneM,one)}else rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1)};
 const time=(n,f)=>{if(!prof)return f();if(!seen.includes(n))seen.push(n);if(n!==pick)return f();pick='';f();const t=rn.getRenderTarget(),N=8,ac=rn.autoClear;fin(t);let a=performance.now();for(let i=0;i<N;i++)fin(t);const b=performance.now()-a;a=performance.now();for(let i=0;i<N;i++){rn.autoClear=ac;f();fin(t)}const v=Math.max(0,(performance.now()-a-b)/N);rn.autoClear=ac;rn.setRenderTarget(t);ms[n]=ms[n]===undefined?v:ms[n]*.7+v*.3};
 const tick=()=>{if(prof&&++turn%6===0)pick=seen[turn/6%Math.max(seen.length,1)|0]||''};
-return{shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,mkSea,mirror,seaTick,get sea(){return sea},AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,SEA,CLD,azzera(){seen=[];for(const k in ms)delete ms[k]},resetTrail(){tl=[];wList=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}
+return{STAT,SHF,stShade,patch,bakeShadow,shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,mkSea,mirror,seaTick,get sea(){return sea},AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,SEA,CLD,azzera(){seen=[];for(const k in ms)delete ms[k]},resetTrail(){tl=[];wList=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}

@@ -4,8 +4,11 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 
 **Play:** https://sxlvo.github.io/rc-plane-sim/
 
-- 5 planes, 4 maps (airfield, coast, mountains, desert), by day, at sunset and at night
+- 5 planes, 5 maps (air show in a village, airfield, coast, mountains, desert), by day, at sunset and at night
 - a guided flying lesson and three timed gate races
+- two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
+- a crowd of over a thousand people who walk, clap, film and follow your plane with their eyes
+- video recording at a steady 30 frames per second
 - online flying with friends, up to 4 pilots, with races
 - on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
 - terrain eroded by 2 million water drops, a 72-wave sea, a Rayleigh and Mie sky, and clouds you can fly through
@@ -31,7 +34,7 @@ You start on the runway. Press **Esc** at any time for the menu: planes, maps, r
 2. Copy the invite link and send it.
 3. Your friend opens it, types a name and presses **Join**.
 
-The room's creator picks the map, time, wind and race. Picking a race starts it for everyone after a countdown.
+The room's creator picks the map, time, wind, flight model and race. Picking a race starts it for everyone after a countdown.
 
 Browsers connect to each other with WebRTC, so plane positions don't go through a game server. They find each other through the free public [PeerJS](https://peerjs.com) server, which can sometimes be unavailable. With a direct connection the other pilots can technically see your IP address, so only share the link with people you know. Some company and mobile networks block direct connections.
 
@@ -43,6 +46,7 @@ Browsers connect to each other with WebRTC, so plane positions don't go through 
 | `planes.js` | 3D plane models |
 | `terra.js` | precomputed height map and 3D cloud noise |
 | `cinema.js` | sky, terrain materials, sea, air, clouds, motion blur |
+| `life.js` | people, trees, houses, stands |
 | `scene.js` | worlds, objects, effects, final image |
 | `audio.js` | sounds, generated on the fly |
 | `net.js` | rooms and pilot-to-pilot connection |
@@ -54,4 +58,4 @@ Add `#perf` to the address to see what each effect costs the graphics card. The 
 
 Libraries included in `lib/`, both MIT licensed: [three.js](https://threejs.org) r128 and [PeerJS](https://github.com/peers/peerjs) 1.5.4.
 
-The F22S uses the weight and size from its manual; motor power, stall and battery life are estimates. This is a hobby project, not connected to the manufacturer.
+The F22S uses the weight and size from its manual; motor power, stall, spin and battery life are estimates, so the real plane will feel different. This is a hobby project, not connected to the manufacturer.
