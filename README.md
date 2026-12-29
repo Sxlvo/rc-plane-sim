@@ -2,7 +2,7 @@
 
 Simulatore di volo 3D nel browser per aeromodelli radiocomandati, nato per allenarsi prima del primo volo con un ParkTen F22S.
 
-**Gioca:** https://sxlvo.github.io/f22s-simulatore/
+**Gioca:** https://sxlvo.github.io/rc-plane-sim/
 
 - 5 aerei, 4 mappe (campo, costa, montagne, deserto), giorno, tramonto e sera
 - lezione guidata e tre percorsi a ostacoli a tempo
