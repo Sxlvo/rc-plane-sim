@@ -7,7 +7,10 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - 5 planes, 5 maps (air show in a village, airfield, coast, mountains, desert), by day, at sunset and at night
 - a guided flying lesson and three timed gate races
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
-- a crowd of over a thousand people who walk, clap, film and follow your plane with their eyes
+- explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
+- guns, health and dogfights with friends, with a minimap and on-screen markers
+- a chase camera you can drag and zoom
+- automatic graphics quality that keeps the flight smooth on slower devices
 - video recording at a steady 30 frames per second
 - online flying with friends, up to 4 pilots, with races
 - on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
@@ -22,9 +25,12 @@ You start on the runway. Press **Esc** at any time for the menu: planes, maps, r
 | W / S | throttle |
 | ↓ / ↑ | climb / dive |
 | ← / → | turn |
-| Enter | launch, or try again |
+| Enter | launch, take off again after landing, or try again |
+| F | fire the guns (hold) |
 | Space | stunt, then an arrow key |
 | C | camera |
+| + / − / Z | chase camera nearer, farther, reset (or drag and scroll) |
+| N | minimap scale |
 | R | restart |
 | Esc | menu |
 
@@ -34,7 +40,7 @@ You start on the runway. Press **Esc** at any time for the menu: planes, maps, r
 2. Copy the invite link and send it.
 3. Your friend opens it, types a name and presses **Join**.
 
-The room's creator picks the map, time, wind, flight model and race. Picking a race starts it for everyone after a countdown.
+The room's creator picks the map, time, wind, flight model and race, and can switch the guns off. Guns are always off in races. Picking a race starts it for everyone after a countdown.
 
 Browsers connect to each other with WebRTC, so plane positions don't go through a game server. They find each other through the free public [PeerJS](https://peerjs.com) server, which can sometimes be unavailable. With a direct connection the other pilots can technically see your IP address, so only share the link with people you know. Some company and mobile networks block direct connections.
 

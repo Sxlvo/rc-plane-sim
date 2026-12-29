@@ -1,13 +1,13 @@
 /* Fisica del volo: aereo da 75 g, apertura 32 cm. Assi: x destra, y su, -z avanti. */
 const Sim=(()=>{
 /* m massa, rs ½ρS, c0/ca portanza, st stallo, d0/dk resistenza, t spinta N, vp velocità dell'elica, vr velocità di riferimento,
-   e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo */
+   e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo, hp resistenza ai colpi, gun [canne, danno, colpi al secondo, distanza fra le canne] */
 const PL={
-f22:{n:'F22S',d:'Light and twitchy: only 75 g',v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,b:0.32,tq:0,tc:1.1},
-tr:{n:'Trainer',d:'Slow and stable. The easiest to fly',v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,dih:2.2,b:1.3,tq:1.1,tc:0.5},
-ac:{n:'Aerobatic',d:'Powerful and precise, climbs straight up',v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,dih:.3,b:1.1,tq:3.2,tc:0},
-al:{n:'Glider',d:'Glides for ages, turns calmly',v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,dih:1.8,b:2,tq:0.7,tc:0.4},
-av:{n:'Flying wing',d:'Very fast, made for races',v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,dih:.5,b:1,tq:1.6,tc:0}};
+f22:{n:'F22S',d:'Light and twitchy: only 75 g',v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,gun:[2,2.6,11,.055],b:0.32,tq:0,tc:1.1},
+tr:{n:'Trainer',d:'Slow and stable. The easiest to fly',v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2.2,b:1.3,tq:1.1,tc:0.5},
+ac:{n:'Aerobatic',d:'Powerful and precise, climbs straight up',v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.3,b:1.1,tq:3.2,tc:0},
+al:{n:'Glider',d:'Glides for ages, turns calmly',v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,gun:[1,5,8,.05],dih:1.8,b:2,tq:0.7,tc:0.4},
+av:{n:'Flying wing',d:'Very fast, made for races',v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,hp:80,gun:[2,2.2,11,.05],dih:.5,b:1,tq:1.6,tc:0}};
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo e tipo di superficie */
 const world={th:[],h:()=>0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
@@ -18,8 +18,13 @@ const inv=q=>[-q[0],-q[1],-q[2],q[3]];
 const expo=v=>v*(.55+.45*v*v);
 const RW={x:4,z0:3,z1:-95}; /* pista asfaltata */
 const onRw=p=>Math.abs(p[0])<RW.x&&p[2]<RW.z0&&p[2]>RW.z1;
-function fresh(gnd){gnd=gnd&&P.gear;return{flown:false,p:gnd?[0,P.h,-5]:[.5,1.7,-.4],v:[0,0,0],q:[0,0,0,1],w:[0,0,0],t:0,air:0,bat:1,mode:gnd?'ground':'hand',el:0,ail:0,pw:0,al:0,V:0,roll:0,pitch:0,head:0,stunt:null,maxAlt:0,why:'',lost:false,wind:[0,0,0],tb:[0,0,0,0,0,0],asy:(Math.random()-.5)*.14}}
+function fresh(gnd){gnd=gnd&&P.gear;return{flown:false,p:gnd?[0,P.h,-5]:[.5,1.7,-.4],v:[0,0,0],q:[0,0,0,1],w:[0,0,0],t:0,air:0,bat:1,mode:gnd?'ground':'hand',el:0,ail:0,pw:0,al:0,V:0,roll:0,pitch:0,head:0,stunt:null,maxAlt:0,why:'',lost:false,wind:[0,0,0],tb:[0,0,0,0,0,0],asy:(Math.random()-.5)*.14,hp:100,rest:0}}
 function launch(s){s.mode='fly';s.flown=true;s.air=0;s.v=[0,.5,-Math.max(7,P.vr*.92)];}
+/* a terra: si sterza anche con lo stick destro; da fermi l'aereo si ripara, si ricarica e può ripartire da dove si trova */
+function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*dt;
+ if(s.flown&&g<.35&&s.pw<.12&&s.air>1){s.rest+=dt;if(s.rest>.8){s.hp=Math.min(100,s.hp+dt*30);s.bat=Math.min(1,s.bat+dt*.25)}}}
+/* lancio a mano dal punto in cui è atterrato, nella direzione del muso */
+function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;s.p[1]+=1.5;s.v=[f[0]/h*v,1,f[2]/h*v];s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}
 /* i: thr 0..1, lx, rx (+destra), ry (+avanti), g6, tp,tr,tm (scatti), bp,br (difetto da correggere), wind m/s */
 const step=(s,i,dt)=>(i.easy?stepE:stepR)(s,i,dt);
 function stepE(s,i,dt){
@@ -27,7 +32,7 @@ function stepE(s,i,dt){
  s.wind=[i.wind*.22*Math.sin(s.t*.5),0,gu];
  const link=!s.lost,thr=link&&s.bat>0?i.thr:0;
  s.pw+=(thr-s.pw)*(1-Math.exp(-dt*9));
- s.bat=Math.max(0,s.bat-dt*P.bat*(.0006+.0042*s.pw*s.pw+.0022*s.pw));
+ s.bat=Math.max(0,s.bat-dt*P.bat*(.0004+.0024*s.pw*s.pw+.0013*s.pw));
  const f=rot(s.q,[0,0,-1]),r=rot(s.q,[1,0,0]),u=rot(s.q,[0,1,0]);
  s.pitch=Math.asin(cl(f[1],-1,1));s.roll=Math.atan2(-r[1],u[1]);s.head=Math.atan2(-f[0],-f[2]);
  let rx=link?i.rx:0,ry=link?-i.ry:0,lx=link?i.lx:0;
@@ -51,7 +56,7 @@ function stepE(s,i,dt){
  const Q=P.rs*V*V,vd=a.map(c=>c/V);
  /* portanza: perpendicolare al moto, nel piano di simmetria */
  let L=[r[1]*vd[2]-r[2]*vd[1],r[2]*vd[0]-r[0]*vd[2],r[0]*vd[1]-r[1]*vd[0]];const ln=Math.hypot(...L)||1;L=L.map(c=>c/ln);
- const T=P.t*Math.pow(s.pw,1.1)*Math.max(0,1-V/P.vp)*(s.bat<.06?.4:1);
+ const T=P.t*Math.pow(s.pw,1.1)*Math.max(0,1-V/P.vp)*(s.bat<.06?.4:1)*(s.hp<25?.8:1);
  const F=[0,1,2].map(k=>L[k]*Q*CL-vd[k]*Q*CD+f[k]*T-r[k]*Q*be*.9);F[1]-=M*G;
  s.v=s.v.map((c,k)=>c+F[k]/M*dt);
  const n=Math.min((V/P.vr)**2,2.2),D=V/P.vr,pr=.25*s.pw*(P.a>1.2?1:0);
@@ -67,14 +72,14 @@ function stepE(s,i,dt){
   if(s.mode==='fly'&&(sf==='acqua'||vs>2.3||u[1]<.8||s.pitch<-.32)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,roll:s.roll,pitch:s.pitch,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al};return s}
   if(s.mode==='fly'){s.mode='ground';s.touch={vs,V,sf,x:s.p[0],z:s.p[2],tail:s.v[2]>0&&i.wind>1}}
   s.p[1]=gh;if(s.v[1]<0)s.v[1]=0;
-  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?6:sf==='pista'?.9:5.5)*dt);if(g>0){s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
+  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:5.5)*dt);if(g>0){s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
   /* le ruote non scivolano di lato */
   const sl=(s.v[0]*r[0]+s.v[2]*r[2])*(1-Math.exp(-dt*6));s.v[0]-=r[0]*sl;s.v[2]-=r[2]*sl;
   /* il carrello tiene l'aereo in piano */
   const e=1-Math.exp(-dt*8),yw=s.head,tq=[0,Math.sin(yw/2),0,Math.cos(yw/2)];
   if(s.pitch<0||Math.abs(s.roll)>.02||V<5){const sg=tq[1]*s.q[1]+tq[3]*s.q[3]<0?-1:1;s.q=s.q.map((c,k)=>c+(tq[k]*sg-c)*e);const m2=Math.hypot(...s.q);s.q=s.q.map(c=>c/m2);w[0]*=1-e;w[2]*=1-e}
-  if(s.flown&&g<.25&&s.pw<.12&&s.air>2)s.mode='done'}
- else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true};
+  rest(s,i,g,r,f,dt)}
+ else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true;s.rest=0;s.air=0};
  return s}
 /* ---- modello realistico ----
    Le due semiali hanno ognuna il proprio angolo d'attacco: rollio, raffiche e alettoni le caricano in modo diverso,
@@ -93,7 +98,7 @@ function stepR(s,i,dt){
  const link=!s.lost,thr=link&&s.bat>0?i.thr:0;
  /* il motore impiega tempo a salire di giri; la batteria perde tensione */
  s.pw+=(thr-s.pw)*(1-Math.exp(-dt*(thr>s.pw?7:5)));
- s.bat=Math.max(0,s.bat-dt*P.bat*(.0006+.0042*s.pw*s.pw+.0022*s.pw));
+ s.bat=Math.max(0,s.bat-dt*P.bat*(.0004+.0024*s.pw*s.pw+.0013*s.pw));
  const f=rot(s.q,[0,0,-1]),r=rot(s.q,[1,0,0]),u=rot(s.q,[0,1,0]);
  s.pitch=Math.asin(cl(f[1],-1,1));s.roll=Math.atan2(-r[1],u[1]);s.head=Math.atan2(-f[0],-f[2]);
  const rx=link?i.rx:0,ry=link?-i.ry:0,lx=link?i.lx:0,tE=i.tp*-.035+i.bp,tA=i.tr*.035+i.br;let el,ail;
@@ -110,7 +115,7 @@ function stepR(s,i,dt){
  /* effetto suolo: più portanza e meno resistenza indotta vicino a terra */
  const ge=Math.exp(-Math.max(hg-P.h,0)/P.b*2.6),dr=(c,x,z)=>P.d0+P.dk*Math.min(c*c,2)*(1-.45*ge)+1.15*Math.sin(x)**2*(z?1:.2),dL=dr(cL,al+dw,sL),dR=dr(cR,al-dw,sR),CD=(dL+dR)/2+.55*be*be+.015*(1-s.pw);
  const Q=P.rs*V*V,vd=a.map(c=>c/V);let L=[r[1]*vd[2]-r[2]*vd[1],r[2]*vd[0]-r[0]*vd[2],r[0]*vd[1]-r[1]*vd[0]];const ln=Math.hypot(...L)||1;L=L.map(c=>c/ln);
- const T=P.t*Math.pow(s.pw,1.3)*Math.max(0,1-V/P.vp)*(s.bat<.06?.4:.78+.22*Math.pow(s.bat,.6)-.05*s.pw),F=[0,1,2].map(j=>L[j]*Q*CL*(1+.13*ge)-vd[j]*Q*CD+f[j]*T-r[j]*Q*be*.9);F[1]-=M*G;s.v=s.v.map((c,j)=>c+F[j]/M*dt);
+ const T=P.t*Math.pow(s.pw,1.3)*Math.max(0,1-V/P.vp)*(s.bat<.06?.4:.78+.22*Math.pow(s.bat,.6)-.05*s.pw)*(s.hp<25?.8:1),F=[0,1,2].map(j=>L[j]*Q*CL*(1+.13*ge)-vd[j]*Q*CD+f[j]*T-r[j]*Q*be*.9);F[1]-=M*G;s.v=s.v.map((c,j)=>c+F[j]/M*dt);
  /* momenti: stallo che abbassa il muso, imbardata inversa, coppia e trazione asimmetrica dell'elica, precessione */
  const over=Math.max(0,al-P.st),tq=P.tq*s.pw*s.pw,[p0,y0,r0]=w;
  w[0]+=(48*P.e*(n+pr)*el*(1-.35*sm)-42*n*(al-.06)-26*n*over-(1+9*D)*p0+P.tc*s.pw-1.3*n*ge+tq*.35*y0)*dt;
@@ -127,15 +132,15 @@ function stepR(s,i,dt){
   if(s.mode==='fly'&&vs>.55){s.v[1]=vs*(sf==='pista'?.42:.28);w[0]+=.5*vs;s.bounce=(s.bounce||0)+1;return s}
   if(s.mode==='fly'){s.mode='ground';s.touch={vs,V,sf,b:s.bounce||0,x:s.p[0],z:s.p[2],tail:s.v[2]>0&&i.wind>1};s.bounce=0}
   if(s.v[1]<0)s.v[1]=0;
-  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?6:sf==='pista'?.9:P.b<.5?6.5:3.2)*dt);if(g>0){s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
+  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:P.b<.5?6.5:3.2)*dt);if(g>0){s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
   if(sf!=='pista'&&g>2){s.v[1]+=Math.random()<dt*9?g*.03:0;w[2]+=gs()*g*dt*2}
   const sl=(s.v[0]*r[0]+s.v[2]*r[2])*(1-Math.exp(-dt*6));s.v[0]-=r[0]*sl;s.v[2]-=r[2]*sl;
   /* il vento di lato spinge il muso controvento */
   if(g>.5)w[1]+=cl(s.wind[0]*.05*g,-1,1)*dt;
   const e=1-Math.exp(-dt*8),yw=s.head,t2=[0,Math.sin(yw/2),0,Math.cos(yw/2)];
   if(s.pitch<0||Math.abs(s.roll)>.02||V<5){const g2=t2[1]*s.q[1]+t2[3]*s.q[3]<0?-1:1;s.q=s.q.map((c,j)=>c+(t2[j]*g2-c)*e);const m2=Math.hypot(...s.q);s.q=s.q.map(c=>c/m2);w[0]*=1-e;w[2]*=1-e}
-  if(s.flown&&g<.25&&s.pw<.12&&s.air>2)s.mode='done'}
- else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true}
+  rest(s,i,g,r,f,dt)}
+ else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true;s.rest=0;s.air=0}
  return s}
 /* percorsi: [x, y, z, direzione, raggio, forma] ; direzione 0 = lontano dal pilota, positiva a sinistra */
 const pi=Math.PI,arc=(cx,cz,R,s,a,y,r,f)=>a.map((t,i)=>[cx+s*R*Math.cos(t),y[i%y.length],cz-R*Math.sin(t),s*t,r,f[i%f.length]]);
@@ -149,5 +154,5 @@ function gate(g,a,b){const c=Math.cos(g[3]),s=Math.sin(g[3]),L=p=>{const x=p[0]-
  const t=A[2]===B[2]?0:cl(A[2]/(A[2]-B[2]),0,1),x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t,d=g[5]==='o'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
  if(Math.abs(d-g[4])<.28)return-1;return A[2]>0&&B[2]<=0&&d<g[4]?1:0}
 const len=g=>g.reduce((a,p,i)=>i?a+Math.hypot(p[0]-g[i-1][0],p[1]-g[i-1][1],p[2]-g[i-1][2])*1.12:0,0);
-return{PL,setPlane,plane:()=>P,world,COURSES,gate,len,fresh,launch,step,rot,cl,RW,onRw}})();
+return{PL,setPlane,plane:()=>P,world,COURSES,gate,len,fresh,launch,relaunch,step,rot,cl,RW,onRw}})();
 if(typeof module!=='undefined')module.exports=Sim;
