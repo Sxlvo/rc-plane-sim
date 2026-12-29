@@ -171,7 +171,9 @@ let tl=[];function hole(p,dt,on){for(const q of tl)q.w+=dt;const ins=on&&CLD.som
 
 /* ---- cronometro: ogni tanto un solo effetto viene ripetuto 8 volte e misurato fino alla fine del lavoro della scheda video.
  I contatori hardware non vanno bene: sulle GPU Apple i passaggi si sovrappongono e i tempi si sommano più volte. */
-const gl=rn.getContext(),ms={},px1=new Uint8Array(4),fin=()=>{rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1)};let prof=false,turn=0,seen=[],pick='';
-const time=(n,f)=>{if(!prof)return f();if(!seen.includes(n))seen.push(n);if(n!==pick)return f();f();fin();const b=performance.now();fin();const a=performance.now();for(let i=0;i<8;i++)f();fin();const v=Math.max(0,(performance.now()-a-(a-b))/8);ms[n]=ms[n]===undefined?v:ms[n]*.7+v*.3;pick=''};
+const gl=rn.getContext(),ms={},px1=new Uint8Array(4),one=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),oneM=fsM('uniform sampler2D m;void main(){gl_FragColor=texture2D(m,vec2(.5,.4))+texture2D(m,vec2(.2,.7));}',{m:{value:null}});let prof=false,turn=0,seen=[],pick='';
+/* legge un punto del risultato: così il passaggio deve finire davvero e non può essere scartato */
+const fin=t=>{if(t){oneM.uniforms.m.value=t.texture;pass(oneM,one)}else rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1)};
+const time=(n,f)=>{if(!prof)return f();if(!seen.includes(n))seen.push(n);if(n!==pick)return f();pick='';f();const t=rn.getRenderTarget(),N=8,ac=rn.autoClear;fin(t);let a=performance.now();for(let i=0;i<N;i++)fin(t);const b=performance.now()-a;a=performance.now();for(let i=0;i<N;i++){rn.autoClear=ac;f();fin(t)}const v=Math.max(0,(performance.now()-a-b)/N);rn.autoClear=ac;rn.setRenderTarget(t);ms[n]=ms[n]===undefined?v:ms[n]*.7+v*.3};
 const tick=()=>{if(prof&&++turn%6===0)pick=seen[turn/6%Math.max(seen.length,1)|0]||''};
 return{shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,mkSea,mirror,seaTick,get sea(){return sea},AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,SEA,CLD,resetTrail(){tl=[];wList=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}
