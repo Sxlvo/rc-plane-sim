@@ -61,16 +61,17 @@ const TU={hT,shT,rk:{value:rock},tt:{value:0},S:suU.S,wl:{value:-99},cs:{value:1
 const TERR=`varying vec3 wP,vN;uniform sampler2D hT,shT,rk;uniform float tt,wl,cs,st;const float EX=${E}.;
 vec2 huv(vec2 p,float n){return ((p+EX)/(2.*EX)*(n-1.)+.5)/n;}
 float tsh(vec3 p){return smoothstep(-5.,5.,p.y-texture2D(shT,huv(p.xz,512.)).r);}
-vec4 tri(vec3 p,vec3 w,float s,out vec3 dn){vec4 a=texture2D(rk,p.zy*s),b=texture2D(rk,p.xz*s),c=texture2D(rk,p.xy*s);vec2 A=a.gb-.502,B=b.gb-.502,Q=c.gb-.502;dn=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(Q.x,Q.y,0.)*w.z;return a*w.x+b*w.y+c*w.z;}\n`;
+vec3 PX,PY;
+vec4 tri(vec3 p,vec3 w,float s,out vec3 dn){vec3 X=PX*s,Y=PY*s;vec4 a=vec4(.5),b=a,c=a;if(w.x>.02)a=texture2DGradEXT(rk,p.zy*s,X.zy,Y.zy);if(w.y>.02)b=texture2DGradEXT(rk,p.xz*s,X.xz,Y.xz);if(w.z>.02)c=texture2DGradEXT(rk,p.xy*s,X.xy,Y.xy);vec2 A=a.gb-.502,B=b.gb-.502,Q=c.gb-.502;dn=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(Q.x,Q.y,0.)*w.z;return a*w.x+b*w.y+c*w.z;}\n`;
 /* mp: 0 campo, 1 costa, 2 monti, 3 deserto. GC: colore del suolo vicino */
 function terrMat(gT,mp,GC,n,low){const m=new T.MeshStandardMaterial({map:gT,roughness:1,envMapIntensity:.8});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,TU);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP,vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;vN=normal;');
- s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=fbm(q*.045),n2=fbm(q*.35+9.);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=fbm(q*.045),n2=texture2D(rk,q*.021+.3).a*.94;PX=dFdx(wP);PY=dFdy(wP);
  float mw=(1.-smoothstep(13.6,14.4,abs(q.x)))*smoothstep(-108.,-107.,q.y)*(1.-smoothstep(11.,12.,q.y));
  vec4 ht=texture2D(hT,huv(q,${n}.));vec3 mN=normalize(vec3(ht.y,sqrt(max(1.-ht.y*ht.y-ht.z*ht.z,.02)),ht.z));float dpz=ht.w,rgh=1.,cam=length(vViewPosition);`+GC+`
  vec3 N=mN;float sl=mN.y,al=wP.y;
  /* roccia: tre scale su tre piani, strati che seguono la quota */
- vec3 w=pow(abs(mN),vec3(4.));w/=w.x+w.y+w.z;vec3 d1,d2,d3;vec4 kr1=tri(wP,w,.0061,d1),kr2=tri(wP+13.,w,.031,d2),kr3=${low?'vec4(.45)':'tri(wP,w,.23,d3)'};${low?'d3=vec3(0.);':''}float nf=exp(-cam*.012);
+ vec3 w=pow(abs(mN),vec3(4.));w/=w.x+w.y+w.z;vec3 d1=vec3(0.),d2=d1,d3=d1;vec4 kr1=vec4(.45,.5,.5,.5),kr2=kr1,kr3=kr1;bool rok=sl<.965||al>90.||al-wl<1.;if(rok){kr1=tri(wP,w,.0061,d1);kr2=tri(wP+13.,w,.031,d2);${low?'':'if(cam<380.)kr3=tri(wP,w,.23,d3);'}}float nf=exp(-cam*.012);
  float bed=wP.y+42.*(kr1.a-.5)+13.*(kr2.a-.5)+.11*q.x+.06*q.y,sy=bed*${mp===3?'.16':'.075'},ly=vn(vec2(sy,3.)),lz=vn(vec2(sy*4.3,8.)),led=fract(sy*1.7+lz*.4);
  vec3 rc=${mp===3?'mix(vec3(.40,.155,.075),vec3(.64,.33,.17),ly);rc=mix(rc,vec3(.7,.5,.35),smoothstep(.62,.8,lz)*.75);':'mix(vec3(.085,.082,.088),vec3(.215,.195,.175),ly);rc=mix(rc,vec3(.29,.235,.18),smoothstep(.62,.82,lz)*.55);'};
  ;
@@ -82,10 +83,8 @@ function terrMat(gT,mp,GC,n,low){const m=new T.MeshStandardMaterial({map:gT,roug
  ${mp===2?`float sn=smoothstep(215.,300.,al+60.*(kr1.a-.5)+26.*(kr2.a-.5)+30.*mN.z)*smoothstep(.6,.74,sl+.07*(kr2.r-.45)+.05*(kr3.r-.4));vec3 snc=vec3(.80,.85,.93)*(.93+.1*kr3.a);g=mix(g,snc,sn);rgh=mix(rgh,.55+.25*kr3.a,sn);N=normalize(mix(N,normalize(mN+d2*.25+d3*.18*nf),sn*.9));`:''}
  /* pietra scura e bagnata al pelo dell'acqua */
  float wet=max(1.-smoothstep(.04,.36,al-wl),(1.-smoothstep(.3,1.6+1.6*kr2.a,al-wl))*smoothstep(.2,.6,gs))*step(-90.,wl);${mp===1?'wet*=smoothstep(300.,340.,q.x);':''}g*=1.-.66*wet;rgh=mix(rgh,.16+.12*kr3.r,wet);
- float cd=smoothstep(.5,.66,fbm(q*.0042+vec2(tt*.006,tt*.004)));float tS=tsh(wP)*(1.-.5*cd*cs);diffuseColor.rgb*=g;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- {float fd=exp(-cam*.03);vec3 Q=N;if(${low?'false':'fd>.02&&gs<.5'}){vec2 e=vec2(.06,0.);
- #define BH(p) (vn((p)*1.7)*.6+vn((p)*6.3)*.28+vn((p)*17.)*.12)
- float b0=BH(q);vec2 gd=vec2(BH(q+e)-b0,BH(q+e.yx)-b0)/e.x;Q=normalize(Q-vec3(gd.x,0.,gd.y)*.2*fd);}normal=normalize((viewMatrix*vec4(Q,0.)).xyz);}`)
+ float cd=smoothstep(.5,.66,texture2D(rk,q*.00052+vec2(tt*.00074,tt*.0005)).a*.98);float tS=tsh(wP)*(1.-.5*cd*cs);diffuseColor.rgb*=g;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ {float fd=exp(-cam*.03);vec3 Q=N;if(${low?'false':'fd>.02&&gs<.5'}){vec2 gd=(texture2D(rk,q*.31).gb-.502)*.8+(texture2D(rk,q*1.27+.4).gb-.502)*.7+(texture2D(rk,q*3.9+.2).gb-.502)*.5;Q=normalize(Q-vec3(gd.x,0.,gd.y)*.62*fd);}normal=normalize((viewMatrix*vec4(Q,0.)).xyz);}`)
  .replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );directLight.color*=tS;'))};
  m.customProgramCacheKey=()=>'terr'+mp+n+!!low;return m}
 
@@ -115,7 +114,7 @@ void main(){vec2 p=w.xz;vec3 E=cameraPosition-w;float D=length(E);E/=D;float bed
  bc+=vec3(.02,.2,.17)*sc*lit*pow(max(dot(-E,S),0.),3.)*max(hh+.05,0.)*1.6;
  c=mix(bc,c,F);vec3 H=normalize(S+E);float nh=max(dot(n,H),0.),al=rough*rough*2.+.0012,dd=nh*nh*(al-1.)+1.;c+=sc*lit*min(al/(3.1416*dd*dd)*F*.25/max(nv,.12),26.);
  /* schiuma: a riva, sulle creste, nella scia */
- float fn=fbm(p*1.6+g*1.5),f2=vn(p*5.3+t*.2),bw=dp*2.6-t*.55+3.*vn(p*.06),sr=smoothstep(.55,.85,fract(bw))*smoothstep(1.,.92,fract(bw))*smoothstep(1.5,.15,dp)*smoothstep(.38,.62,fn)*.8+smoothstep(.16,.0,dp+.07*sin(t*.8+p.y*.2+2.*vn(p*.2)))*smoothstep(.3,.62,fn+.3*f2);
+ float fn=fbm(p*1.6+g*1.5),f2=vn(p*5.3+t*.2),bw=dp*2.6-t*.55+3.*vn(p*.06),sr=smoothstep(.55,.85,fract(bw))*smoothstep(1.,.92,fract(bw))*smoothstep(1.,.1,dp)*smoothstep(.42,.66,fn)*.75+smoothstep(.16,.0,dp+.07*sin(t*.8+p.y*.2+2.*vn(p*.2)))*smoothstep(.3,.62,fn+.3*f2);
  float cr=smoothstep(.34,.8,jac+fn*.35-.12)*smoothstep(.36,.62,fn)*exp(-D*.0015);float fo=clamp(sr*.95+cr*.85+wf*(.55+.7*fn),0.,1.);c=mix(c,vec3(.86,.9,.92)*L*.72,fo);
  float al2=max(smoothstep(0.,.22,dp),fo);c=mix(fc,c,exp(-fd*fd*D*D));gl_FragColor=vec4(c,al2);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}`});
 let sea=null,wT=0,wList=[];

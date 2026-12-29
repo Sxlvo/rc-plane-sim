@@ -2,7 +2,7 @@
 const MAPS={campo:{n:'Campo di volo',d:'Prato, bosco e colline'},costa:{n:'Costa',d:'Spiaggia, mare e faro'},monti:{n:'Montagne',d:'Valle, lago e cime innevate'},deserto:{n:'Deserto',d:'Canyon, cactus e rocce'}};
 const TIMES={giorno:{n:'Giorno'},tramonto:{n:'Tramonto'},sera:{n:'Sera'}};
 function makeScene(canvas,view,pip){
-const T=THREE,cl=Sim.cl,rn=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const T=THREE,cl=Sim.cl,aa=(()=>{try{return matchMedia('(pointer:coarse)').matches||JSON.parse(localStorage.getItem('f22sim')||'{}').q==='0'}catch{return false}})(),rn=new T.WebGLRenderer({canvas,antialias:aa,powerPreference:'high-performance'});
 T.ShaderChunk.alphatest_fragment='#ifdef ALPHATEST\n{float a0=diffuseColor.a;diffuseColor.a=clamp((a0-ALPHATEST)/max(fwidth(a0),1e-3)+.5,0.,1.);if(diffuseColor.a<.03)discard;}\n#endif';
 rn.outputEncoding=T.sRGBEncoding;rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;
 const C=h=>new T.Color(h).convertSRGBToLinear(),V3=(x,y,z)=>new T.Vector3(x,y,z),cam=new T.PerspectiveCamera(50,1,.08,4200),zc=new T.PerspectiveCamera(5,1.33,.5,4200);
@@ -27,7 +27,7 @@ const oM=fsM(`uniform sampler2D m,b;uniform float ex,kb,as,t,nt;uniform vec3 s,t
  c+=texture2D(b,u).rgb*kb;
  if(s.z>.01){vec2 a=.5-s.xy;vec3 f=vec3(0.);f+=vec3(.5,.8,1.)*disc(u,s.xy+a*.55,.045)*.5;f+=vec3(1.,.6,.3)*disc(u,s.xy+a*1.25,.085)*.35;f+=vec3(.4,1.,.7)*disc(u,s.xy+a*1.6,.03)*.6;f+=vec3(.7,.6,1.)*disc(u,s.xy+a*2.1,.15)*.22;vec2 q=(u-s.xy)*vec2(as,1.);f+=vec3(1.,.8,.6)*exp(-abs(q.y)*150.)*exp(-abs(q.x)*3.2)*.55;c+=f*tc*s.z*.07;}
  /* spalla morbida: il cielo non arriva mai al bianco pieno */
- float l0=max(c.r,max(c.g,c.b)),l1=l0>.9?.9+(l0-.9)/(1.+.42*(l0-.9)):l0;c*=l1/max(l0,1e-4);
+ float l0=max(c.r,max(c.g,c.b)),l1=l0>.6?.6+(l0-.6)/(1.+1.05*(l0-.6)):l0;c*=l1/max(l0,1e-4);
  c=aces(c);c=mix(c,smoothstep(0.,1.,c),.16);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.05);
  /* luci calde, ombre blu */
  c*=mix(vec3(.93,.985,1.1),vec3(1.045,1.,.93),smoothstep(.04,.75,l));c*=1.-r2*r2*1.15*step(.001,kb);c=min(c,vec3(.985));
@@ -270,7 +270,7 @@ let fl0=0,pv=null;const pc=V3(),pq=new T.Quaternion();const hid=(c,d)=>{for(let 
 
 /* ---- ciclo di disegno ---- */
 let W=0,H=0,shk=0,time=0,dpr=1,orb=.6;
-const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;rn.setPixelRatio(dpr);rn.setSize(W,H,false);cam.aspect=W/H;pu.h.value=H*dpr*.5;targets();rn.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping};
+const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][lvl]);if(lvl)dpr=Math.min(dpr,Math.sqrt([0,1.5e6,3.1e6][lvl]/(W*H)));rn.setPixelRatio(dpr);rn.setSize(W,H,false);cam.aspect=W/H;pu.h.value=H*dpr*.5;targets();rn.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping};
 const ro=new ResizeObserver(size);ro.observe(view);
 const quality=q=>{lvl=q;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][q]);ig.instanceCount=[9000,42000,NB][q];if(sun){const m=q>1?2048:1024;if(sun.shadow.map&&sun.shadow.mapSize.x!==m){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(m,m)}size()};
 quality(2);
