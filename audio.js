@@ -17,6 +17,7 @@ function init(C){if(ac){if(ac.state!=='running'&&want)ac.resume?.()?.catch?.(()=
  B.soft=loop(5,.05);B.air=loop(4,.35);
  {const a=lp(.5),b=lp(.12),c=lp(.02);B.shot=make(.16,t=>{const x=N();return(a(x)-c(x))*Math.exp(-t*75)*.9+b(N())*Math.exp(-t*34)*1.5+Math.sin(6.283*(150*t-260*t*t))*Math.exp(-t*30)*.5},.8)}
  {const a=lp(.25),b=lp(.06);B.crash=make(1.1,t=>{let s=b(N())*4*Math.exp(-t*5)+a(N())*Math.exp(-t*12)+Math.sin(6.283*(70*t-22*t*t))*Math.exp(-t*8);for(const q of[.11,.19,.31,.44])if(t>q)s+=a(N())*.35*Math.exp(-(t-q)*45);return s},.85)}
+ {const a=lp(.3),b=lp(.05),c=lp(.012);B.boom=make(2.6,t=>{let s=c(N())*9*Math.exp(-t*2.2)+b(N())*3.2*Math.exp(-t*4.5)+a(N())*1.1*Math.exp(-t*16)+Math.sin(6.283*(62*t-14*t*t))*Math.exp(-t*4.2)*1.1;if(t>.17)s+=b(N())*2*Math.exp(-(t-.17)*9);if(t>.4)s+=b(N())*1.3*Math.exp(-(t-.4)*8);return Math.tanh(s*1.3)},.95)}
  {const a=lp(.3),b=lp(.08);B.splash=make(1.3,t=>b(N())*3*Math.exp(-t*7)+a(N())*Math.min(1,t*9)*Math.exp(-t*3.4))}
  {const a=lp(.14);B.touch=make(.3,t=>Math.sin(6.283*(90*t-60*t*t))*Math.exp(-t*20)+a(N())*Math.exp(-t*22)*.9,.7)}
  {const a=lp(.3);B.hit=make(.12,t=>(N()-a(N()))*Math.exp(-t*90)*.5+Math.sin(6.283*620*t)*Math.exp(-t*48),.6)}
@@ -62,7 +63,7 @@ update(me,oth,c,E,dt,mute){if(!live()||!(dt>0))return;acc+=dt;if(acc<.04)return;
 /* x: lato, d: distanza */
 fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/18,1.3));
  if(k==='colpo')return play(B.shot,.26*far,x,R(.94,1.06));if(k==='segno')return play(B.hit,.22,x,R(.98,1.04));if(k==='preso')return play(B.hit,.4,x,.55);
- if(k==='urto')return play(B.crash,.6*far,x,R(.92,1.05));if(k==='tonfo')return play(B.splash,.5*far,x);if(k==='tocco')return play(B.touch,.35*far,x);if(k==='applauso')return play(B.clap,.16,x);
+ if(k==='urto')return play(B.crash,.6*far,x,R(.92,1.05));if(k==='esplosione')return play(B.boom,.85/(1+Math.pow(d/45,1.3)),x,R(.94,1.05));if(k==='tonfo')return play(B.splash,.5*far,x);if(k==='tocco')return play(B.touch,.35*far,x);if(k==='applauso')return play(B.clap,.16,x);
  const p=pan(x);
  if(k==='bip')tone(880,880,t,.006,.05,.09,p);
  else if(k==='bip2'){tone(880,880,t,.006,.05,.09,p);tone(1175,1175,t+.12,.006,.05,.12,p)}

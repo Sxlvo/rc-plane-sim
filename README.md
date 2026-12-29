@@ -10,6 +10,8 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers
 - a chase camera you can drag and zoom
+- an artificial horizon and a spirit level to keep the wings straight
+- a full map with places, friends and gates
 - automatic graphics quality that keeps the flight smooth on slower devices
 - video recording at a steady 30 frames per second
 - online flying with friends, up to 4 pilots, with races
@@ -30,9 +32,12 @@ You start on the runway. Press **Esc** at any time for the menu: planes, maps, r
 | Space | stunt, then an arrow key |
 | C | camera |
 | + / − / Z | chase camera nearer, farther, reset (or drag and scroll) |
+| M | full map |
 | N | minimap scale |
 | R | restart |
 | Esc | menu |
+
+Every key and controller button can be changed in the menu, under **Controls**.
 
 ## Fly with a friend
 

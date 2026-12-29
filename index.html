@@ -22,10 +22,16 @@ h1,h2{font-family:"Saira Semi Condensed",Barlow,sans-serif;line-height:1.05;marg
 .fly{transition:opacity .15s}.menu .fly{display:none!important}
 
 /* flight */
-#hud{position:absolute;left:var(--e);top:12px;display:flex;gap:18px;background:var(--glass);border-radius:10px;padding:7px 16px}
-#hud span{display:block;font-size:13px;line-height:1.2;color:#c6d3dc}#hud b{font:700 22px/1.15 "Saira Semi Condensed",sans-serif;white-space:nowrap}
-#hud .t{display:none}.notx #hud .t{display:block}
-#hud .w{display:none}#hud.war .w{display:block}
+#hud{position:absolute;left:var(--e);top:12px;display:grid;grid-template-columns:auto 208px;gap:4px 16px;background:linear-gradient(160deg,#0e2130e0,#0a1822c4);border:1px solid #ffffff2e;border-radius:18px;padding:12px 16px 12px 12px;pointer-events:none}
+#att{display:grid;justify-items:center;gap:7px}#att>svg{width:112px;height:112px;display:block}
+#tube{position:relative;width:112px;height:18px;border-radius:9px;background:linear-gradient(#b7d94a,#7fa324);box-shadow:inset 0 2px 5px #0007;overflow:hidden}#tube::before,#tube::after{content:"";position:absolute;top:0;bottom:0;width:2px;background:#0c1b27;left:calc(50% - 13px)}#tube::after{left:calc(50% + 11px)}
+#bub{position:absolute;left:50%;margin-left:-10px;top:2px;width:20px;height:14px;border-radius:7px;background:radial-gradient(circle at 38% 28%,#fff,#eaf7c4 45%,#d3ec85);box-shadow:0 0 0 1px #33480e90}
+#hR{font:600 14px/1 Barlow,sans-serif;color:#dbe5ec;white-space:nowrap}#att.ok #hR{color:#a5e34f}#att .rim{stroke:#ffffff80}#att.ok .rim{stroke:#a5e34f}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big2 b{font:700 40px/.95 "Saira Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}.big2 i{font:600 15px/1 Barlow,sans-serif;color:#dbe5ec;margin-left:4px}.big2 span{display:block;font-size:14px;line-height:1.3;color:#c6d3dc}
+.gz{display:grid;gap:7px;margin-top:9px}.gz>div{display:grid;grid-template-columns:58px 1fr 38px;gap:8px;align-items:center;font-size:14px;line-height:1}.gz b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.gz i{height:8px;border-radius:4px;background:#ffffff2b;overflow:hidden}.gz u{display:block;height:100%;border-radius:4px;background:#fff;transform-origin:0 50%}.gz .t u{background:var(--hot)}.gz .lo u{background:#ff3b2f}
+.inf{display:flex;gap:14px;margin-top:10px;font-size:14px;line-height:1;white-space:nowrap;color:#dbe5ec}.inf b{color:#fff}
+#hud .w{display:none}#hud.war div.w{display:grid}#hud.war span.w{display:block}
+#big{position:absolute;inset:0;z-index:5;background:#0b1721;display:grid;grid-template-rows:auto minmax(0,1fr)}#big header{display:flex;align-items:center;gap:8px;padding:10px 16px}#big h2{font-size:26px;margin-right:auto}#bC{width:100%;height:100%;display:block;cursor:grab}#big button{min-width:44px}.bigm .fly{visibility:hidden}
 #map{position:absolute;right:var(--e);top:12px;width:168px;height:168px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--glass);overflow:hidden}#map canvas{display:block;width:100%;height:100%}#mzt{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);font:600 13px/1.3 Barlow,sans-serif;background:#0c1b27cc;border-radius:5px;padding:1px 7px;white-space:nowrap}
 .touch #map,.recs #map{top:66px}.touch #map{width:116px;height:116px}.touch #mzt{font-size:12px;bottom:5px}
 .touch .row>*{padding:4px 2px;font-size:13px}
@@ -47,7 +53,7 @@ kbd{display:inline-block;min-width:24px;text-align:center;font:600 14px/1.5 Barl
 #no3d{position:absolute;inset:40% 10% auto;background:#fff;color:var(--ink);padding:14px;border-radius:8px;z-index:9}
 #arrow{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;pointer-events:none;text-shadow:0 1px 4px #000c;font-size:15px;margin-top:-54px}#arrow.off{margin-top:0}#aI{display:block;filter:drop-shadow(0 2px 4px #0008)}
 #race{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:16px;align-items:baseline;background:var(--glass);border-radius:10px;padding:7px 16px;white-space:nowrap}#rT{font:700 30px/1.1 "Saira Semi Condensed",sans-serif;min-width:86px}
-#board{position:absolute;left:var(--e);top:78px;background:var(--glass);border-radius:10px;padding:8px 14px;min-width:190px}#board ul,#nP{list-style:none;margin:0;padding:0}#board li{display:flex;gap:8px;align-items:center;line-height:1.6}#board li span{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}#board i,#nP i{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}#qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-width:250px}#qk button{min-height:34px;font-size:14px;padding:3px 10px}
+#board{position:absolute;left:var(--e);top:206px;background:var(--glass);border-radius:10px;padding:8px 14px;min-width:190px}#board ul,#nP{list-style:none;margin:0;padding:0}#board li{display:flex;gap:8px;align-items:center;line-height:1.6}#board li span{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}#board i,#nP i{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}#qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-width:250px}#qk button{min-height:34px;font-size:14px;padding:3px 10px}
 #cnt{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(90px,22vh,200px)/1 "Saira Semi Condensed",sans-serif;text-shadow:0 4px 24px #000a;pointer-events:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#0c1b27;font:700 26px/1 "Saira Semi Condensed",sans-serif;z-index:4}
 
@@ -65,7 +71,8 @@ kbd{display:inline-block;min-width:24px;text-align:center;font:600 14px/1.5 Barl
 .tr{display:none;align-items:center;justify-content:space-between;width:100%}.trims .tr{display:flex}.tr button{width:42px;padding:0;font-size:20px;min-height:40px}.tr output{font-size:14px;text-align:center;line-height:1.15}
 .notx #tx{display:none}
 @media(max-width:900px){#app:not(.notx){--txh:252px}#app.trims:not(.notx){--txh:348px}.side{width:min(46vw,200px);padding:8px}.pad{width:min(100%,132px)}}
-@media(max-width:600px){#hud{gap:12px;padding:6px 10px}#hud b{font-size:18px}#hud span{font-size:12px}#hud .o{display:none}#coach p{font-size:16px}#race{top:66px;padding:5px 12px;gap:10px;font-size:14px}#rT{font-size:22px;min-width:62px}#pip{width:36%}#board{top:112px}#qk{display:none}}
+@media(max-width:600px),(max-height:520px){#hud{grid-template-columns:auto 128px;gap:0 10px;padding:8px 10px 8px 8px;border-radius:14px}#att{gap:4px}#att>svg{width:66px;height:66px}#tube{width:66px;height:12px;border-radius:6px}#tube::before{left:calc(50% - 9px)}#tube::after{left:calc(50% + 7px)}#bub{width:14px;height:8px;margin-left:-7px}#hR{font-size:12px}.big2{gap:6px}.big2 b{font-size:25px}.big2 i{font-size:12px;margin-left:2px}.big2 span,.inf{display:none}.gz{gap:5px;margin-top:7px}.gz>div{grid-template-columns:50px 1fr;font-size:12px;gap:6px}.gz b{display:none}.gz i{height:6px}}
+@media(max-width:600px){#coach p{font-size:16px}#race{top:140px;padding:5px 12px;gap:10px;font-size:14px}#rT{font-size:22px;min-width:62px}#pip{width:36%}#board{top:186px}#qk{display:none}}
 @media(max-height:520px) and (min-width:600px){#app:not(.notx){--txh:0px}#low{width:min(380px,100% - 440px)}.pad{width:112px}.side{gap:5px;padding:6px;width:190px}.side .n{display:none}#coach p{font-size:15px}#keys{display:none}#pip{width:130px}#fire{left:calc(var(--e) + 200px);bottom:var(--b)}.touch #map{width:96px;height:96px}.touch #pip{top:66px;right:calc(var(--e) + 106px)}}
 
 /* menu */
@@ -87,17 +94,22 @@ input[type=range]{width:min(230px,50%);accent-color:var(--hot);height:32px}input
 .in{width:100%;min-height:48px;border-radius:8px;border:2px solid transparent;padding:6px 14px;color:var(--ink);background:#fff;font-size:17px}#nK{text-transform:uppercase;letter-spacing:.12em}#nK::placeholder{letter-spacing:0;text-transform:none}
 .f{display:grid;gap:8px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.jo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #nC{font:700 52px/1 "Saira Semi Condensed",sans-serif;letter-spacing:.14em;display:block;margin:2px 0 12px}#nP{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px}#nP li{display:flex;gap:7px;align-items:center}#nS{background:#ffffff14;border-radius:8px;padding:10px 14px}#nS.bad{background:#7a2408}#menu a{color:#fff}
+#kbT{display:grid;gap:0}#kbT h3{font:600 17px/1.2 Barlow,sans-serif;margin:16px 0 4px;color:#fff}.kr{display:grid;grid-template-columns:minmax(0,1fr) 108px 108px;gap:8px;align-items:center;min-height:50px;border-bottom:1px solid #ffffff1f;padding:3px 6px;margin:0 -6px}.kr button{min-height:40px;padding:4px 6px;font-size:15px;background:#ffffff1f}.kr button:hover{background:#ffffff38}.kr button.cap{background:var(--hot);color:#160700}.kr.on{background:#ff5a1f55}.khd{min-height:0;color:#c6d3dc;font-size:15px;border:0;text-align:center}.khd span:first-child{text-align:start}#menu #capS{color:var(--ink)}#capS{position:sticky;bottom:0;background:#fff;color:var(--ink);border-radius:8px;padding:10px 14px;margin-top:10px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0;align-items:baseline}dd{margin:0}dt kbd{margin:0 2px 2px 0}
 #gpS{background:#ffffff14;border-radius:8px;padding:10px 14px}
-#menu svg{display:block;width:100%;max-width:480px;margin:12px auto;height:auto}#menu svg [data-k]{fill:#e9eef2;stroke:#2a2f35;stroke-width:3}#menu svg text{fill:var(--ink);font:600 15px Barlow,sans-serif;text-anchor:middle;pointer-events:none}#menu svg .on{fill:var(--hot)}
+#menu svg{display:block;width:100%;max-width:560px;margin:12px auto;height:auto}#menu svg [data-k]{fill:#e9eef2;stroke:#0c1b27;stroke-width:2.5;transition:fill .08s}#menu svg .ou{fill:#dbe5ec}#menu svg .well{fill:#0f1c26;stroke:#506473;stroke-width:2}#menu svg text{fill:var(--ink);font:600 15px Barlow,sans-serif;text-anchor:middle;pointer-events:none}#menu svg .on{fill:var(--hot)}
 #plist{list-style:none;margin:0;padding:0;columns:2;column-gap:26px}#plist li{break-inside:avoid;padding:7px 6px;border-bottom:1px solid #ffffff1f}#plist li.on{background:#ff5a1f55}#plist b,#plist span{display:block}#plist span{font-size:15px;color:#dbe5ec}
 @media(max-width:700px){#menu header{padding:10px 16px 4px}#menu h1{font-size:26px}#tabs{padding:0 8px}#body{padding:16px 16px 22px}#menu footer{padding-inline:16px}#plist{columns:1}}
+@media(max-width:480px){.kr{grid-template-columns:minmax(0,1fr) 84px 84px;gap:6px}.kr button{font-size:14px}}
 @media(max-width:430px){#tabs{padding:0 6px;gap:0}#tabs button{padding:8px;font-size:16px;flex:1 0 auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div id="app">
 <main id="view"><canvas id="gl"></canvas>
-<div id="hud" class="fly"><div><span>Speed</span><b id="hV"></b></div><div><span>Altitude</span><b id="hA"></b></div><div><span>Distance</span><b id="hD"></b></div><div><span>Battery</span><b id="hB"></b></div><div class="w"><span>Health</span><b id="hH"></b></div><div class="w"><span>Ammo</span><b id="hN"></b></div><div class="t"><span>Throttle</span><b id="hG"></b></div><div class="t o"><span>Mode</span><b id="hM"></b></div></div>
-<div id="hurt"></div><div id="mk" class="fly"></div><div id="ret" class="fly" hidden></div><button id="map" class="fly" aria-label="Minimap. Press to change its scale"><canvas></canvas><span id="mzt"></span></button><button id="fire" class="fly" hidden>Fire</button>
+<div id="hud" class="fly"><div id="att"><svg viewBox="-60 -60 120 120" aria-hidden="true"><defs><clipPath id="hcl"><circle r="50"/></clipPath></defs><g clip-path="url(#hcl)"><g id="hz"><rect x="-130" y="-170" width="260" height="170" fill="#3d8fd1"/><rect x="-130" y="0" width="260" height="170" fill="#8a5a33"/><path d="M-130 0H130" stroke="#fff" stroke-width="2.5"/><path d="M-13 -8.5H13M-20 -17H20M-13 -25.5H13M-20 -34H20M-13 8.5H13M-20 17H20M-13 25.5H13M-20 34H20" stroke="#fff" stroke-width="1.6" opacity=".85"/></g></g><circle class="rim" r="51.5" fill="none" stroke-width="3"/><g id="bk"><path d="M0 -58L-5 -49H5Z" fill="#fff"/></g><path d="M0 -46L-4.5 -38H4.5Z" fill="#ff5a1f"/><path d="M-34 0H-13L-7 7M34 0H13L7 7" fill="none" stroke="#0c1b27" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-34 0H-13L-7 7M34 0H13L7 7" fill="none" stroke="#ffb020" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle r="3" fill="#ffb020" stroke="#0c1b27" stroke-width="1.5"/></svg><div id="tube"><div id="bub"></div></div><span id="hR"></span></div>
+<div><div class="big2"><div><span>Speed</span><b id="hV"></b><i>km/h</i></div><div><span>Altitude</span><b id="hA"></b><i>m</i></div></div>
+<div class="gz"><div class="t"><span>Throttle</span><i><u id="xG"></u></i><b id="hG"></b></div><div><span>Battery</span><i><u id="xB"></u></i><b id="hB"></b></div><div class="w"><span>Health</span><i><u id="xH"></u></i><b id="hH"></b></div></div>
+<div class="inf"><b id="hM"></b><span id="hD"></span><span class="w" id="hN"></span></div></div></div>
+<div id="hurt"></div><div id="mk" class="fly"></div><div id="ret" class="fly" hidden></div><button id="map" class="fly" aria-label="Open the map"><canvas></canvas><span id="mzt"></span></button><button id="fire" class="fly" hidden>Fire</button>
 <div id="pip" class="fly"></div>
 <div id="top" class="fly"><button id="rec" hidden><i></i>Stop recording</button><button id="mb">Menu</button></div>
 <div id="arrow" class="fly" hidden><svg id="aI" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 3L35 31L20 24L5 31Z" fill="#ff5a1f" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="aD"></b></div>
@@ -105,12 +117,13 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0;a
 <div id="board" class="fly" hidden><ul id="bl"></ul><div id="qk"><button>Hi!</button><button>Look here!</button><button>Nice one!</button><button>Race again?</button></div></div>
 <div id="cnt" class="fly" hidden aria-live="assertive"></div>
 <div id="low" class="fly"><div id="bang" role="alert" hidden></div><div id="coach"><p id="msg" aria-live="polite"></p><button id="skip" class="q" hidden>Skip lesson</button><button id="go" class="go">Launch</button></div><div id="keys"></div></div>
+<div id="big" role="dialog" aria-modal="true" aria-label="Map" hidden><header><h2>Map</h2><button id="bY">Find me</button><button id="bM" aria-label="Zoom out">−</button><button id="bP" aria-label="Zoom in">+</button><button id="bX" aria-label="Close the map">✕</button></header><canvas id="bC"></canvas></div>
 <p id="no3d" hidden>3D graphics can't start in this browser. Try an up-to-date Chrome, Edge or Safari.</p>
 <div id="load">Loading…</div>
 </main>
 <section id="tx" class="fly" aria-label="On-screen transmitter">
- <div class="side"><div class="tr" data-t="tm"><button aria-label="Trim yaw left">‹</button><output></output><button aria-label="Trim yaw right">›</button></div><div class="pad" id="pL" tabindex="0" role="application" aria-label="Left stick: throttle and yaw"><div class="k"></div></div><div class="n">Throttle <b id="gz"></b><br><kbd>W</kbd><kbd>S</kbd></div><div class="row"><button id="act">Stunt</button><button id="pw" aria-label="Transmitter power"><span id="lamp"></span>Power</button></div></div>
- <div class="side"><div class="tr" data-t="tp"><button aria-label="Trim nose down">↓</button><output></output><button aria-label="Trim nose up">↑</button></div><div class="tr" data-t="tr"><button aria-label="Trim roll left">‹</button><output></output><button aria-label="Trim roll right">›</button></div><div class="pad" id="pR" tabindex="0" role="application" aria-label="Right stick: climb, dive and turn"><div class="k"></div></div><div class="n">Steer<br><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></div><div class="row"><button id="mode">6G</button><button id="led" aria-pressed="true">Lights</button><button id="trb" aria-pressed="false">Trim</button></div></div>
+ <div class="side"><div class="tr" data-t="tm"><button aria-label="Trim yaw left">‹</button><output></output><button aria-label="Trim yaw right">›</button></div><div class="pad" id="pL" tabindex="0" role="application" aria-label="Left stick: throttle and yaw"><div class="k"></div></div><div class="n">Throttle <b id="gz"></b><br><span id="kT"></span></div><div class="row"><button id="act">Stunt</button><button id="pw" aria-label="Transmitter power"><span id="lamp"></span>Power</button></div></div>
+ <div class="side"><div class="tr" data-t="tp"><button aria-label="Trim nose down">↓</button><output></output><button aria-label="Trim nose up">↑</button></div><div class="tr" data-t="tr"><button aria-label="Trim roll left">‹</button><output></output><button aria-label="Trim roll right">›</button></div><div class="pad" id="pR" tabindex="0" role="application" aria-label="Right stick: climb, dive and turn"><div class="k"></div></div><div class="n">Steer<br><span id="kS"></span></div><div class="row"><button id="mode">6G</button><button id="led" aria-pressed="true">Lights</button><button id="trb" aria-pressed="false">Trim</button></div></div>
 </section>
 
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
@@ -133,21 +146,23 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0;a
 <div id="nB" hidden><span>Room code</span><b id="nC"></b><div class="two"><button class="go" id="nL">Copy invite link</button><button id="nX">Leave room</button></div><input class="in" id="nU" style="margin-top:8px" readonly hidden aria-label="Invite link"><ul id="nP"></ul><div class="set" style="margin-top:10px"><button class="sw" id="gun" aria-pressed="true"><span>Guns<small>Friends can shoot each other down. Off during races.</small></span></button></div></div><p id="nS" role="status" hidden></p>
 <p>Browsers connect directly to each other, so people in the room can see your IP address. Only share the link with people you know.</p></section>
 <section id="p-controls" hidden>
-<div><h2>Keyboard</h2><dl><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Throttle up and down</dd><dt><kbd>↓</kbd><kbd>↑</kbd></dt><dd>Climb and dive</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Turn left and right</dd><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Swing the nose with the motors</dd><dt><kbd>Enter</kbd></dt><dd>Launch, take off again after landing, or try again after a crash</dd><dt><kbd>F</kbd></dt><dd>Fire the guns (hold)</dd><dt><kbd>Space</kbd></dt><dd>Stunt: then press ↓ to loop, ← or → to roll</dd><dt><kbd>C</kbd></dt><dd>Change camera</dd><dt><kbd>+</kbd><kbd>−</kbd> <kbd>Z</kbd></dt><dd>Chase camera nearer, farther, back to normal. You can also drag the view and scroll</dd><dt><kbd>N</kbd></dt><dd>Minimap scale</dd><dt><kbd>R</kbd></dt><dd>Restart</dd><dt><kbd>X</kbd></dt><dd>Cut the throttle</dd><dt><kbd>G</kbd></dt><dd>6G (self-levelling) or 3D (free) mode</dd><dt><kbd>H</kbd> <kbd>B</kbd> <kbd>V</kbd></dt><dd>Lights, smoke trail, record video</dd><dt><kbd>I</kbd><kbd>K</kbd> <kbd>J</kbd><kbd>L</kbd> <kbd>U</kbd><kbd>O</kbd></dt><dd>Trim pitch, roll and yaw</dd><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Quick messages to friends</dd><dt><kbd>Esc</kbd></dt><dd>Open or close this menu</dd></dl></div>
 <div><h2>PS5 controller</h2><p id="gpS" aria-live="polite"></p>
-<svg viewBox="0 0 560 320" role="img" aria-label="Controller button map">
-<path d="M120 74H440Q500 76 516 140L542 262Q546 306 508 304Q474 300 448 236H112Q86 300 52 304Q14 306 18 262L44 140Q60 76 120 74Z" fill="#fff" stroke="#2a2f35" stroke-width="4"/>
-<rect data-k="6" x="92" y="8" width="84" height="26" rx="8"/><text x="134" y="27">L2</text><rect data-k="7" x="384" y="8" width="84" height="26" rx="8"/><text x="426" y="27">R2</text>
-<rect data-k="4" x="92" y="40" width="84" height="24" rx="8"/><text x="134" y="58">L1</text><rect data-k="5" x="384" y="40" width="84" height="24" rx="8"/><text x="426" y="58">R1</text>
-<rect data-k="17" x="206" y="86" width="148" height="66" rx="10"/><text x="280" y="124">Touchpad</text>
-<rect data-k="8" x="178" y="84" width="16" height="32" rx="7"/><text x="183" y="134" style="font-size:13px">Create</text><rect data-k="9" x="366" y="84" width="16" height="32" rx="7"/><text x="376" y="134" style="font-size:13px">Options</text>
-<rect data-k="12" x="104" y="98" width="28" height="30" rx="6"/><rect data-k="13" x="104" y="152" width="28" height="30" rx="6"/><rect data-k="14" x="76" y="126" width="30" height="28" rx="6"/><rect data-k="15" x="130" y="126" width="30" height="28" rx="6"/><text x="118" y="119">↑</text><text x="118" y="173">↓</text><text x="91" y="146">←</text><text x="145" y="146">→</text>
-<circle data-k="3" cx="456" cy="106" r="17"/><circle data-k="0" cx="456" cy="174" r="17"/><circle data-k="2" cx="422" cy="140" r="17"/><circle data-k="1" cx="490" cy="140" r="17"/><text x="456" y="112">△</text><text x="456" y="180">✕</text><text x="422" y="146">□</text><text x="490" y="146">○</text>
-<circle data-k="10" cx="200" cy="208" r="36"/><circle data-k="11" cx="360" cy="208" r="36"/><g id="mL"><circle data-k="ls" cx="200" cy="208" r="22"/><text x="200" y="213">L3</text></g><g id="mR"><circle data-k="rs" cx="360" cy="208" r="22"/><text x="360" y="213">R3</text></g>
+<svg viewBox="0 0 640 372" role="img" aria-label="Controller button map">
+<defs><linearGradient id="pgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#41576a"/><stop offset="1" stop-color="#1b2a37"/></linearGradient></defs>
+<path data-k="6" d="M128 62V44Q128 18 164 18Q200 18 206 44L208 62Z"/><text x="167" y="48">L2</text><path data-k="7" d="M512 62V44Q512 18 476 18Q440 18 434 44L432 62Z"/><text x="473" y="48">R2</text>
+<path data-k="4" d="M112 98Q114 70 146 68H200Q222 70 224 92L200 96Z"/><text x="168" y="85">L1</text><path data-k="5" d="M528 98Q526 70 494 68H440Q418 70 416 92L440 96Z"/><text x="472" y="85">R1</text>
+<path d="M150 98C190 88 236 90 262 96H378C404 90 450 88 490 98C540 108 566 152 582 220C596 280 606 338 574 352C540 366 514 326 490 292C478 276 464 272 446 272H194C176 272 162 276 150 292C126 326 100 366 66 352C34 338 44 280 58 220C74 152 100 108 150 98Z" fill="url(#pgr)" stroke="#7d93a4" stroke-width="2.5"/>
+<rect data-k="17" x="262" y="108" width="116" height="66" rx="12"/><text x="320" y="146">Touchpad</text>
+<rect data-k="8" x="228" y="112" width="15" height="32" rx="7.5"/><text class="ou" x="232" y="161" style="font-size:13px">Create</text><rect data-k="9" x="397" y="112" width="15" height="32" rx="7.5"/><text class="ou" x="402" y="161" style="font-size:13px">Options</text>
+<circle class="well" cx="152" cy="174" r="54"/><path data-k="12" d="M137 128Q137 124 141 124H163Q167 124 167 128V152L152 167L137 152Z"/><path data-k="13" d="M137 220Q137 224 141 224H163Q167 224 167 220V196L152 181L137 196Z"/><path data-k="14" d="M106 159Q102 159 102 163V185Q102 189 106 189H130L145 174L130 159Z"/><path data-k="15" d="M198 159Q202 159 202 163V185Q202 189 198 189H174L159 174L174 159Z"/><text x="152" y="147">↑</text><text x="152" y="212">↓</text><text x="119" y="179">←</text><text x="185" y="179">→</text>
+<circle data-k="3" cx="488" cy="136" r="19"/><circle data-k="0" cx="488" cy="212" r="19"/><circle data-k="2" cx="450" cy="174" r="19"/><circle data-k="1" cx="526" cy="174" r="19"/><g fill="none" stroke="#0c1b27" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"><path d="M488 127L496.500 141H479.500Z"/><path d="M481 205L495 219M495 205L481 219"/><rect x="443" y="167" width="14" height="14"/><circle cx="526" cy="174" r="8"/></g>
+<circle class="well" cx="250" cy="228" r="42"/><circle class="well" cx="390" cy="228" r="42"/><g id="mL"><circle data-k="10" cx="250" cy="228" r="30"/><circle data-k="ls" cx="250" cy="228" r="21"/><text x="250" y="233">L3</text></g><g id="mR"><circle data-k="11" cx="390" cy="228" r="30"/><circle data-k="rs" cx="390" cy="228" r="21"/><text x="390" y="233">R3</text></g>
 </svg>
 <div class="set" style="margin-bottom:12px"><button class="sw" id="tst" aria-pressed="false"><span>Test the buttons<small>Pressing a button only lights it up here. Press ○ to finish.</small></span></button></div>
-<ul id="plist"></ul>
-<h2 style="margin-top:20px">Connecting it</h2><p><b>Cable:</b> plug it in with a USB‑C cable that also carries data.</p><p><b>Bluetooth:</b> hold Create and the PS button until the light flashes quickly, then pick the controller in your Bluetooth settings. If it is still paired to a PS5, switch the console off first.</p></div>
+<p><b>Left stick:</b> up and down for the throttle, sideways to swing the nose. <b>Right stick:</b> down to climb, up to dive, sideways to turn.</p>
+</div>
+<div><h2>Change the controls</h2><p>Click a key or a button, then press the new one. Esc and Options always open the menu, and <kbd>1</kbd>–<kbd>4</kbd> send quick messages to friends.</p><div class="kr khd" style="margin-top:10px"><span>Action</span><span>Keyboard</span><span>Controller</span></div><div id="kbT"></div><p id="capS" role="status" hidden></p><button id="kbR" style="margin-top:14px">Restore the original controls</button></div>
+<div><h2>Connecting the controller</h2><p><b>Cable:</b> plug it in with a USB‑C cable that also carries data.</p><p><b>Bluetooth:</b> hold Create and the PS button until the light flashes quickly, then pick the controller in your Bluetooth settings. If it is still paired to a PS5, switch the console off first.</p></div>
 <div><h2>Real F22S transmitter</h2><p>With an nRF52840 USB dongle, or an Arduino with an nRF24L01+ module, your computer can listen to the plane's own transmitter. It is recognised automatically. Keep the real plane switched off, with its battery unplugged. Launch with Enter, or take off from the runway.</p>
 <p style="margin-top:12px">If a control works backwards, reverse it:</p><div class="set"><label>Throttle<input type="checkbox" id="inv1"></label><label>Yaw<input type="checkbox" id="inv0"></label><label>Climb and dive<input type="checkbox" id="inv3"></label><label>Turn<input type="checkbox" id="inv2"></label><label><span>Throttle stays where I leave it<small>For USB RC transmitters without a self-centring throttle</small></span><input type="checkbox" id="dir"></label></div></div>
 </section>
@@ -161,15 +176,15 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0;a
 <footer><button class="go" id="resume">Fly</button><button id="re">Restart</button></footer>
 </div>
 </div>
-<script src="lib/three.min.js?v=1798559931"></script>
-<script src="sim.js?v=1798559931"></script>
-<script src="planes.js?v=1798559931"></script>
-<script src="terra.js?v=1798559931"></script>
-<script src="cinema.js?v=1798559931"></script>
-<script src="life.js?v=1798559931"></script>
-<script src="scene.js?v=1798559931"></script>
-<script src="lib/peerjs.min.js?v=1798559931"></script>
-<script src="audio.js?v=1798559931"></script>
-<script src="net.js?v=1798559931"></script>
-<script src="game.js?v=1798559931"></script>
+<script src="lib/three.min.js?v=1798563281"></script>
+<script src="sim.js?v=1798563281"></script>
+<script src="planes.js?v=1798563281"></script>
+<script src="terra.js?v=1798563281"></script>
+<script src="cinema.js?v=1798563281"></script>
+<script src="life.js?v=1798563281"></script>
+<script src="scene.js?v=1798563281"></script>
+<script src="lib/peerjs.min.js?v=1798563281"></script>
+<script src="audio.js?v=1798563281"></script>
+<script src="net.js?v=1798563281"></script>
+<script src="game.js?v=1798563281"></script>
 </body></html>

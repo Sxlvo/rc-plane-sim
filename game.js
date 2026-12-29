@@ -6,7 +6,7 @@ let S=Sim.fresh();
 let gpOn=false,ps=true;const touchy=matchMedia('(pointer:coarse)').matches;$('app').classList.toggle('touch',touchy);
 /* the same instruction, worded for whatever the person is flying with */
 const by=(kb,pad,t)=>gpOn?pad:touchy||typeof gpo==='string'?t:kb;
-const HOW={thr:()=>by('hold W','hold R2','left stick up'),cut:()=>by('hold S','hold L2','left stick down'),pull:()=>by('tap ↓','right stick down','right stick down'),push:()=>by('tap ↑','right stick up','right stick up'),l:()=>by('tap ←','right stick left','right stick left'),r:()=>by('tap →','right stick right','right stick right'),go:()=>by('press Enter',ps?'press ✕':'press A','tap Launch')};
+const HOW={thr:()=>by('hold '+kn('up'),'hold '+pn('up'),'left stick up'),cut:()=>by('hold '+kn('dn'),'hold '+pn('dn'),'left stick down'),pull:()=>by('tap '+kn('pu'),'right stick down','right stick down'),push:()=>by('tap '+kn('pd'),'right stick up','right stick up'),l:()=>by('tap '+kn('rl'),'right stick left','right stick left'),r:()=>by('tap '+kn('rr'),'right stick right','right stick right'),go:()=>by('press '+kn('go'),'press '+pn('go'),'tap Launch')};
 
 /* ---------- scena ---------- */
 let R3=null;
@@ -64,13 +64,13 @@ $('crook').onclick=()=>crook(!G.crook);
 const paus=v=>{G.pause=v};
 /* ---------- menu: one panel, opened with Esc ---------- */
 const open=()=>!$('menu').hidden,TABS=['fly','races','friends','controls','settings'];let tab='fly',staged=true;
-const go=t=>{tab=t;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.p===t);for(const k of TABS)$('p-'+k).hidden=k!==t;$('body').scrollTop=0;if(t!=='controls')test(false);if(t==='races')races()};
+const go=t=>{tab=t;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.p===t);for(const k of TABS)$('p-'+k).hidden=k!==t;$('body').scrollTop=0;if(t!=='controls'){test(false);capEnd();nst2('')}if(t==='races')races()};
 const test=v=>{G.test=v;press('tst',v)};$('tst').onclick=()=>test(!G.test);
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 /* a flight in progress is only paused; before take-off the plane is shown from close up */
 const label=()=>{staged=pre()||G.over;G.menu=open()&&staged;$('resume').textContent=G.over?'Fly again':staged?'Fly':'Resume flight';$('re').hidden=staged;$('resume').parentNode.style.gridTemplateColumns=staged?'1fr':''};
-const openMenu=t=>{if(!open()){$('menu').hidden=false;$('app').classList.add('menu');for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;paus(true)}go(t||tab);label();$('resume').focus({preventScroll:true})};
-const closeMenu=()=>{if(!open())return;$('menu').hidden=true;$('app').classList.remove('menu');$('menu').classList.remove('nav');test(false);G.menu=false;document.activeElement?.blur?.();if(G.over)reset();paus(false)};
+const openMenu=t=>{bigMap(false,1);if(!open()){$('menu').hidden=false;$('app').classList.add('menu');for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;paus(true)}go(t||tab);label();$('resume').focus({preventScroll:true})};
+const closeMenu=()=>{if(!open())return;capEnd();$('menu').hidden=true;$('app').classList.remove('menu');$('menu').classList.remove('nav');test(false);G.menu=false;document.activeElement?.blur?.();if(G.over)reset();paus(false)};
 const toggle=()=>open()?closeMenu():openMenu();
 $('x').onclick=$('resume').onclick=closeMenu;$('mb').onclick=()=>openMenu();$('re').onclick=()=>{closeMenu();reset()};
 /* arrow keys and D-pad move between the controls on the page */
@@ -122,7 +122,7 @@ const races=()=>{$('courses').innerHTML=Sim.COURSES.map((c,i)=>{const b=REC[rk(i
 const par=()=>Sim.len(Sim.COURSES[G.crs].g)/(Sim.plane().vr*1.15);
 
 
-function reset(cold){S=Sim.fresh(G.gnd);G.ox=Net.role?[0,-2.4,2.4,-1.2][Net.me]:0;S.p[0]+=G.ox;G.ft=0;tch=true;lm0=S.mode;I.thr=0;I.lx=I.rx=I.ry=0;G.arm=false;G.over=false;G.turn=0;G.ph=0;G.up=false;G.gi=0;G.ct=0;G.win=null;gunR();if(G.lesson>=0)G.lesson=0;setMode(true);R3?.clear();if(G.crs>=0)R3?.setGate(0);
+function reset(cold){bigMap(false,1);S=Sim.fresh(G.gnd);G.ox=Net.role?[0,-2.4,2.4,-1.2][Net.me]:0;S.p[0]+=G.ox;G.ft=0;tch=true;lm0=S.mode;I.thr=0;I.lx=I.rx=I.ry=0;G.arm=false;G.over=false;G.turn=0;G.ph=0;G.up=false;G.gi=0;G.ct=0;G.win=null;gunR();if(G.lesson>=0)G.lesson=0;setMode(true);R3?.clear();if(G.crs>=0)R3?.setGate(0);
  if(cold){G.plane=false;G.bound=false;power(false)}else{G.plane=true;power(true);G.bound=true}paus(false)}
 let tch=true,lm0='';const begin=(l,c,crs=-1)=>{G.go=0;G.lesson=l;G.crs=crs;G.menu=false;if(open()){$('menu').hidden=true;$('app').classList.remove('menu');test(false);document.activeElement?.blur?.()}R3?.course(crs>=0?Sim.COURSES[crs]:null);setCam(crs>=0&&!G.cu?1:G.cu||0);reset(c)};
 const race=i=>{if(Net.role&&Net.pals.size){if(guest())return only();Net.race(i,4);return duel(i,4)}begin(-1,false,i)};
@@ -141,33 +141,39 @@ const back=()=>open()?closeMenu():reset(),step=d=>{go(TABS[(TABS.indexOf(tab)+d+
 const cut=()=>{I.thr=0;flash('Throttle cut.')};
 
 /* tastiera */
-const map={KeyG:()=>setMode(!I.g6),KeyC:camb,KeyH:led,KeyP:toggle,KeyM:toggle,KeyV:record,KeyR:()=>reset(),KeyX:cut,KeyT:()=>setG(!G.gnd),KeyB:()=>$('smk').click(),KeyZ:camReset,KeyN:()=>mapZ(),Equal:()=>zoom(.85),NumpadAdd:()=>zoom(.85),Minus:()=>zoom(1.18),NumpadSubtract:()=>zoom(1.18),Digit1:()=>quick2(0),Digit2:()=>quick2(1),Digit3:()=>quick2(2),Digit4:()=>quick2(3),Space:arm,Enter:primary,KeyI:()=>trim('tp',1),KeyK:()=>trim('tp',-1),KeyJ:()=>trim('tr',-1),KeyL:()=>trim('tr',1),KeyU:()=>trim('tm',-1),KeyO:()=>trim('tm',1)};
-const held=['KeyF','KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+/* ogni azione: [id, nome, tasto, tasto del controller, si tiene premuta] ; tutto si può riassegnare nella scheda Controls */
+const ACT=[['Flying',[['go','Launch, take off again or try again','Enter',0],['up','Throttle up','KeyW',7,1],['dn','Throttle down','KeyS',6,1],['cut','Cut the throttle','KeyX',10],['pu','Climb','ArrowDown',null,1],['pd','Dive','ArrowUp',null,1],['rl','Turn left','ArrowLeft',null,1],['rr','Turn right','ArrowRight',null,1],['yl','Swing the nose left','KeyA',null,1],['yr','Swing the nose right','KeyD',null,1],['fire','Fire the guns','KeyF',5,1],['stunt','Stunt, then a direction','Space',2],['mode','6G or 3D mode','KeyG',3]]],
+['Map and camera',[['map','Open the map','KeyM',17],['mz','Minimap scale','KeyN',null],['cam','Change camera','KeyC',8],['near','Chase camera: near, normal or far','KeyQ',4],['zin','Chase camera nearer','Equal',null],['zout','Chase camera farther','Minus',null],['zres','Reset the chase camera','KeyZ',null]]],
+['Plane',[['re','Restart','KeyR',1],['led','Lights','KeyH',11],['smk','Smoke trail','KeyB',null],['start','Hand launch or runway','KeyT',null],['rec','Record a video','KeyV',null],['pw','Transmitter on or off','KeyY',null],['pdn','Trim nose down','KeyI',12],['pup','Trim nose up','KeyK',13],['tl','Trim roll left','KeyJ',14],['tr','Trim roll right','KeyL',15],['yml','Trim yaw left','KeyU',null],['ymr','Trim yaw right','KeyO',null]]]];
+const AL=ACT.flatMap(g=>g[1]),HOLD=new Set(AL.filter(a=>a[4]).map(a=>a[0])),DEF=i=>Object.fromEntries(AL.map(a=>[a[0],a[i]]));let BK=DEF(2),BP=DEF(3),KL={};
+const FN={go:()=>primary(),cut:()=>cut(),stunt:()=>arm(),mode:()=>setMode(!I.g6),map:()=>bigMap(!bigOn),mz:()=>mapZ(),cam:()=>camb(),near:()=>{G.cd=G.cd<.95?1:G.cd<1.6?2.2:.7;camUI();store();flash('Chase camera: '+(G.cd<.95?'near':G.cd<1.6?'normal':'far'))},zin:()=>zoom(.85),zout:()=>zoom(1.18),zres:()=>camReset(),re:()=>reset(),led:()=>led(),smk:()=>$('smk').click(),start:()=>setG(!G.gnd),rec:()=>record(),pw:()=>$('pw').click(),pdn:()=>trim('tp',1),pup:()=>trim('tp',-1),tl:()=>trim('tr',-1),tr:()=>trim('tr',1),yml:()=>trim('tm',-1),ymr:()=>trim('tm',1)};
+/* codici che il controller può avere e tasti che restano fissi */
+const okK=c=>typeof c==='string'&&/^[A-Z][A-Za-z0-9]{1,20}$/.test(c)&&!/^(Escape|Tab|Digit[1-4]|F\d+|Meta|Control|Alt)/.test(c),okP=i=>Number.isInteger(i)&&i>=0&&i<18&&i!==9&&i!==16;
+try{const d=JSON.parse(localStorage.getItem('f22keys')||'null');if(d){for(const a of AL){const k=a[0];if(d.k&&k in d.k)BK[k]=okK(d.k[k])?d.k[k]:null;if(d.p&&k in d.p)BP[k]=okP(d.p[k])?d.p[k]:null}for(const c in d.l||{})if(okK(c))KL[c]=String(d.l[c]).slice(0,6)}}catch{}
+const saveK=()=>{try{localStorage.setItem('f22keys',JSON.stringify({k:BK,p:BP,l:KL}))}catch{}};
+const KN={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Space',Enter:'Enter',Equal:'+',Minus:'−',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',Backspace:'⌫',NumpadEnter:'Num Enter'},kname=c=>!c?'–':KN[c]||KL[c]||c.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ');
+const PSN=['✕','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →','PS','Touchpad'],XBN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','D-pad ↑','D-pad ↓','D-pad ←','D-pad →','Xbox','Share'],pname=i=>i==null?'–':(ps?PSN:XBN)[i];
+const kn=a=>kname(BK[a]),pn=a=>pname(BP[a]),byK=c=>AL.find(a=>BK[a[0]]===c)?.[0],byP=i=>AL.find(a=>BP[a[0]]===i)?.[0],KH=a=>!!(BK[a]&&kb[BK[a]]),PH=a=>gpOn&&!G.test&&BP[a]!=null&&!!pb[BP[a]];
+/* tabella dei comandi: si clicca una casella e si preme il nuovo tasto. Se era già usato, le due azioni se lo scambiano */
+let CAP=null;const keyUI=()=>{$('kbT').innerHTML=ACT.map(([t,L])=>`<h3>${t}</h3>`+L.map(([a,n])=>`<div class="kr" data-p="${BP[a]??''}"><span>${n}</span><button data-a="${a}" data-d="k" aria-label="${n}, keyboard: ${kn(a)}">${kn(a)}</button><button data-a="${a}" data-d="p" aria-label="${n}, controller: ${pn(a)}">${pn(a)}</button></div>`).join('')).join('');$('kT').innerHTML=`<kbd>${kn('up')}</kbd><kbd>${kn('dn')}</kbd>`;$('kS').innerHTML=['rl','pd','pu','rr'].map(a=>`<kbd>${kn(a)}</kbd>`).join('')};
+const capEnd=()=>{if(!CAP)return;const{a,d}=CAP;CAP=null;$('capS').hidden=true;keyUI();$('kbT').querySelector(`[data-a="${a}"][data-d="${d}"]`)?.focus({preventScroll:true})};
+const assign=(a,d,v)=>{const B=d==='k'?BK:BP,o=AL.find(x=>B[x[0]]===v)?.[0];if(o&&o!==a)B[o]=B[a];B[a]=v;saveK();capEnd();nst2(o&&o!==a?`${AL.find(x=>x[0]===o)[1]} now uses ${d==='k'?kn(o):pn(o)}.`:'Saved.')},nst2=t=>{const e=$('capS');e.textContent=t;e.hidden=!t;clearTimeout(nst2.t);if(t&&!CAP)nst2.t=setTimeout(()=>{if(!CAP)e.hidden=true},4500)};
+$('kbT').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,d=b.dataset.d;if(CAP)capEnd();if(d==='p'&&!gpOn){nst2('Connect a controller first and press any of its buttons.');return}test(false);CAP={a,d};const q=$('kbT').querySelector(`[data-a="${a}"][data-d="${d}"]`);q.classList.add('cap');q.textContent=d==='k'?'Press a key':'Press a button';q.focus({preventScroll:true});nst2(d==='k'?'Press the new key. Esc cancels, Backspace leaves it empty.':'Press the new button on the controller. Esc or Options cancels.')};
+$('kbR').onclick=()=>{BK=DEF(2);BP=DEF(3);saveK();keyUI();nst2('All controls are back to the original ones.')};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail&&!open())b.blur()});
 const ARR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||!$('load').hidden)return;
- if(e.code==='Escape'){e.preventDefault();if(!e.repeat)toggle();return}
- if(open()){const t=e.target,txt=t.tagName==='INPUT'&&/text|search|^$/.test(t.type);if(txt)return;if(ARR[e.code]){e.preventDefault();nav(...ARR[e.code])}else if((e.code==='KeyP'||e.code==='KeyM')&&!e.repeat)closeMenu();else if(e.code==='Enter'&&!$('menu').contains(t))closeMenu();return}
+addEventListener('keydown',e=>{if(CAP){e.preventDefault();e.stopPropagation();if(e.repeat)return;if(e.code==='Escape'){capEnd();nst2('');return}if(CAP.d!=='k')return;if(e.code==='Backspace'){assign(CAP.a,'k',null);return}if(!okK(e.code)){nst2('That key is reserved. Try another one.');return}if(e.key.length===1&&e.key!==' ')KL[e.code]=e.key.toUpperCase();assign(CAP.a,'k',e.code);return}
+ if(e.ctrlKey||e.metaKey||e.altKey||!$('load').hidden)return;
+ if(e.code==='Escape'){e.preventDefault();if(!e.repeat)bigOn?bigMap(false):toggle();return}
+ if(bigOn){const c=e.code;if(ARR[c]){bigPan(...ARR[c]);e.preventDefault()}else if(e.key==='+'||c==='Equal')bigZ(.8);else if(e.key==='-'||c==='Minus')bigZ(1.25);else if(c===BK.map&&!e.repeat)bigMap(false);return}
+ if(open()){const t=e.target,txt=t.tagName==='INPUT'&&/text|search|^$/.test(t.type);if(txt)return;if(ARR[e.code]){e.preventDefault();nav(...ARR[e.code])}else if(e.code==='Enter'&&!$('menu').contains(t))closeMenu();return}
  if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&e.target.id!=='go')return;
- if(held.includes(e.code)){kb[e.code]=1;e.preventDefault()}else if(map[e.code]){e.preventDefault();if(!e.repeat)map[e.code]()}});
+ const a=byK(e.code);if(a){e.preventDefault();if(HOLD.has(a))kb[e.code]=1;else if(!e.repeat)FN[a]()}else if(/^Digit[1-4]$/.test(e.code)){if(!e.repeat)quick2(e.code[5]-1)}else if(e.key==='+')FN.zin();else if(e.key==='-')FN.zout()});
 addEventListener('keyup',e=>{delete kb[e.code];if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!open())e.preventDefault()});
 addEventListener('blur',()=>{for(const k in kb)delete kb[k]});
 
-/* controller PS5: numeri dei tasti nella mappa standard del browser */
-const PAD=[
- ['ls','Left stick','↑↓ throttle, stays where you leave it. ←→ swings the nose'],
- ['rs','Right stick','↓ climb, ↑ dive, ←→ turn'],
- [7,'R2','More throttle: press harder to raise it faster'],[6,'L2','Less throttle'],
- [0,'✕ Cross','Launch, take off again after landing, or try again after a crash'],[1,'○ Circle','Restart. In the menu: back'],
- [2,'□ Square','Stunt: then right stick ↓ to loop, ← or → to roll'],[3,'△ Triangle','6G or 3D mode'],
- [9,'Options','Menu'],[8,'Create','Change camera. Hold for 1 second: transmitter on or off'],
- [10,'L3 (press left stick)','Cut the throttle at once'],[11,'R3 (press right stick)','Hand launch or runway'],
- [12,'D-pad ↑','Trim nose down'],[13,'D-pad ↓','Trim nose up'],[14,'D-pad ←','Trim roll left'],[15,'D-pad →','Trim roll right'],
- [4,'L1','Chase camera: near, normal or far'],[5,'R1','Fire the guns'],[17,'Touchpad click','Lights']];
-$('plist').innerHTML=PAD.map(([k,n,t])=>`<li data-k="${k}"><b>${n}</b><span>${t}</span></li>`).join('');
-const M_=(f,a)=>()=>open()?f():a();
-const DO={0:primary,1:back,2:arm,3:()=>setMode(!I.g6),4:M_(()=>step(-1),()=>{G.cd=G.cd<.95?1:G.cd<1.6?2.2:.7;camUI();store();flash('Chase camera: '+(G.cd<.95?'near':G.cd<1.6?'normal':'far'))}),5:M_(()=>step(1),()=>{}),8:null,9:toggle,10:cut,11:()=>setG(!G.gnd),12:M_(()=>nav(0,-1),()=>trim('tp',1)),13:M_(()=>nav(0,1),()=>trim('tp',-1)),14:M_(()=>nav(-1,0),()=>trim('tr',-1)),15:M_(()=>nav(1,0),()=>trim('tr',1)),17:led};
-const MENU=[0,1,4,5,9,12,13,14,15];
+/* nel menu i tasti del controller sono fissi: frecce per muoversi, ✕ per scegliere, ○ per tornare, L1 e R1 per le schede */
+const NAVB={0:()=>primary(),1:()=>back(),4:()=>step(-1),5:()=>step(1),12:()=>nav(0,-1),13:()=>nav(0,1),14:()=>nav(-1,0),15:()=>nav(1,0)};
 /* alcuni browser danno i tasti PlayStation in ordine grezzo: qui li rimetto a posto */
 function norm(g){const bt=g.buttons.map(b=>b.value||+b.pressed),a=g.axes;
  if(g.mapping==='standard'||!/054c|dualsense|dualshock|wireless controller/i.test(g.id))return{b:bt,a:[a[0],a[1],a[2],a[3]]};
@@ -188,26 +194,34 @@ function realTx(g){const b=g.buttons.map(v=>v.pressed),a=[0,1,2,3].map(i=>(g.axe
   if(I.g6!==b[0])setMode(b[0]);if(ch(1)&&b[1]&&!G.arm)arm();if(ch(2)&&rl.length)led()}
  rl=b}
 function pads(dt){let g=null;try{g=[...navigator.getGamepads()].find(p=>p&&p.connected)}catch{blocked=true}
- if(!g){if(typeof gpo==='string'){gpo=null;I.thr=I.lx=I.rx=I.ry=0;flash('Receiver disconnected.')}if(gpOn){gpOn=false;gpo=null;I.lx=I.rx=I.ry=0;panel(G.tu);if(!pre()&&!G.over)openMenu();flash('Controller disconnected.')}
+ if(!g){if(typeof gpo==='string'){gpo=null;I.thr=I.lx=I.rx=I.ry=0;flash('Receiver disconnected.')}if(gpOn){gpOn=false;gpo=null;if(CAP?.d==='p')capEnd();I.lx=I.rx=I.ry=0;panel(G.tu);if(!pre()&&!G.over)openMenu();flash('Controller disconnected.')}
   pst(blocked?'This window blocks controllers. Open the simulator in its own Chrome or Edge tab.':'No controller found. Connect it and press any button.');return}
  if(REAL.test(g.id)&&g.mapping!=='standard'){if(gpo!==g.id){gpo=g.id;rl=[];panel(G.tu);flash('Real transmitter receiver connected.')}realTx(g);return}
- gpo=g;if(!gpOn){gpOn=true;ps=/054c|dualsense|dualshock|wireless controller|playstation/i.test(g.id)||!/xbox|045e/i.test(g.id);panel(false);pst('Connected: '+g.id.replace(/\(.*/,'').trim());flash('Controller connected. Options opens the menu.');pb=norm(g).b.map(v=>v>.5)}
- const{b,a}=norm(g),z=(v,d=.1)=>Math.abs(v||0)<d?0:(v-Math.sign(v)*d)/(1-d),busy=open();
+ gpo=g;if(!gpOn){gpOn=true;ps=/054c|dualsense|dualshock|wireless controller|playstation/i.test(g.id)||!/xbox|045e/i.test(g.id);panel(false);pst('Connected: '+g.id.replace(/\(.*/,'').trim());keyUI();flash(`Controller connected. ${pname(9)} opens the menu.`);pb=norm(g).b.map(v=>v>.5)}
+ const{b,a}=norm(g),z=(v,d=.1)=>Math.abs(v||0)<d?0:(v-Math.sign(v)*d)/(1-d),busy=open()||bigOn;
+ if(bigOn){const zx=(b[7]||0)-(b[6]||0);if(Math.abs(zx)>.08)bigZ(Math.exp(-zx*dt*1.6));const u=z(a[0],.15)+z(a[2],.15),w=z(a[1],.15)+z(a[3],.15);if(u||w)bigPan(u*dt*5,w*dt*5)}
  const act=a.some(v=>Math.abs(v)>.12);if(act)seen=true;
- if(!busy){const tg=(b[7]||0)-(b[6]||0);if(Math.abs(tg)>.05)I.thr=cl(I.thr+tg*dt*1.1,0,1);
+ if(!busy){const tg=(b[BP.up]||0)-(b[BP.dn]||0);if(Math.abs(tg)>.05)I.thr=cl(I.thr+tg*dt*1.1,0,1);
   if(seen){if(!touch.L){I.lx=z(a[0],Math.abs(a[1])>.4?.35:.16);if($('dir').checked)I.thr=cl((1-a[1])/2,0,1);else I.thr=cl(I.thr-z(a[1],.14)*dt*.9,0,1)}
-   if(!touch.R&&!Object.keys(kb).some(k=>k!=='KeyF')){I.rx=z(a[2]);I.ry=-z(a[3])}if(!act&&!$('dir').checked)seen=false}}
- b.forEach((v,i)=>{const p=v>.5;if(p&&!pb[i]&&DO[i]&&(!busy||MENU.includes(i))&&!(G.test&&i!==1&&i!==9)){if(G.test&&i===1)test(false);else DO[i]()}
-  if(i===8&&!busy){if(p){ct=pb[i]?ct+dt:0;if(ct>1&&ct-dt<=1)$('pw').click()}else if(pb[i]&&ct<=1)camb()}pb[i]=p});
+   if(!touch.R&&!['pu','pd','rl','rr'].some(k=>KH(k)||PH(k))){I.rx=z(a[2]);I.ry=-z(a[3])}if(!act&&!$('dir').checked)seen=false}}
+ b.forEach((v,i)=>{const p=v>.5,on=p&&!pb[i];pb[i]=p;
+  if(on&&CAP){if(CAP.d==='p'){if(i===9){capEnd();nst2('')}else if(okP(i))assign(CAP.a,'p',i)}return}
+  if(on&&G.test){if(i===1)test(false);if(i!==9)return}
+  if(on&&i===9){bigOn?bigMap(false):toggle();return}
+  if(bigOn){if(on&&(i===1||i===BP.map))bigMap(false);return}
+  if(open()){if(on&&NAVB[i])NAVB[i]();return}
+  /* il tasto della telecamera, tenuto premuto un secondo, spegne o accende il telecomando */
+  if(i===BP.cam){if(on)ct=1e-6;else if(p&&ct){ct+=dt;if(ct>1){ct=0;$('pw').click()}}else if(!p&&ct){ct=0;camb()}return}
+  if(on){const k=byP(i);if(k&&!HOLD.has(k))FN[k]()}});
  if(open()&&tab==='controls')mapLive(b,a)}
-function mapLive(b,a){for(const[k]of PAD){const on=k==='ls'?Math.hypot(a[0],a[1])>.2:k==='rs'?Math.hypot(a[2],a[3])>.2:b[k]>.1;
-  for(const e of document.querySelectorAll(`#p-controls [data-k="${k}"]`))e.classList.toggle('on',on)}
+function mapLive(b,a){for(const k of['ls','rs',0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17]){const on=k==='ls'?Math.hypot(a[0],a[1])>.2:k==='rs'?Math.hypot(a[2],a[3])>.2:b[k]>.1;
+  for(const e of document.querySelectorAll(`#p-controls [data-k="${k}"]`))e.classList.toggle('on',on);for(const e of $('kbT').querySelectorAll(`[data-p="${k}"]`))e.classList.toggle('on',on)}
  $('mL').setAttribute('transform',`translate(${(a[0]||0)*14},${(a[1]||0)*14})`);$('mR').setAttribute('transform',`translate(${(a[2]||0)*14},${(a[3]||0)*14})`)}
 let kr=0;
-function keys(dt){if(kb.KeyW)I.thr=cl(I.thr+dt*.8,0,1);if(kb.KeyS)I.thr=cl(I.thr-dt*.8,0,1);
- const n=kb.KeyA||kb.KeyD||kb.ArrowUp||kb.ArrowDown||kb.ArrowLeft||kb.ArrowRight;if(!n&&!kr)return;
- const go=(k,p,m)=>{const t=(kb[p]?.85:0)-(kb[m]?.85:0),d=t-I[k];I[k]+=cl(d,-dt*5,dt*5)};
- if(!touch.L)go('lx','KeyD','KeyA');if(!touch.R){go('rx','ArrowRight','ArrowLeft');go('ry','ArrowUp','ArrowDown')}
+function keys(dt){if(KH('up'))I.thr=cl(I.thr+dt*.8,0,1);if(KH('dn'))I.thr=cl(I.thr-dt*.8,0,1);if(bigOn)return;const H=a=>KH(a)||PH(a);
+ const n=['yl','yr','pu','pd','rl','rr'].some(H);if(!n&&!kr)return;
+ const go=(k,p,m)=>{const t=(H(p)?.85:0)-(H(m)?.85:0),d=t-I[k];I[k]+=cl(d,-dt*5,dt*5)};
+ if(!touch.L)go('lx','yr','yl');if(!touch.R){go('rx','rr','rl');go('ry','pd','pu')}
  kr=n||Math.abs(I.lx)+Math.abs(I.rx)+Math.abs(I.ry)>.001}
 
 /* ---------- istruttore ---------- */
@@ -228,26 +242,29 @@ function coach(){
  if(pre()&&!I.g6&&I.thr<.05)return"You're in 3D mode. For your first flights, switch to 6G: it levels itself.";
  if(G.win&&S.mode!=='crash')return G.win;
  if(S.mode==='crash'){const h=S.hit;return(h.shot?`${h.shot} shot you down. Back in the air in a moment.`:h.gate?'You hit the gate. Aim for the middle and correct earlier, with small touches.':h.obj?'You hit something on the ground. Stay above the runway, or fly higher.':h.sf==='acqua'?'Splash! Stay higher near the water.':h.tree?'You hit a tree. Stay over the middle of the field.':h.spin?'It stalled and span. Let go of the right stick, push the nose down and wait for speed before you pull up.':h.al>.3?'Stall: it was flying too slowly. Lower the nose a little and add throttle.':h.pitch<-.32?'It came down nose first. Pull up earlier.':Math.abs(h.roll)>.6?'It touched down with its wings tilted. Level them before you descend.':'It came down too fast. Take the throttle off more slowly and pull up a touch at the end.')+(h.thr>.15&&!h.shot?' And cut the throttle before you hit.':'')}
- if(S.rest>.3){const d=Math.round(Math.hypot(S.p[0],S.p[2]));return(S.touch?.tail?'Landed, but with the wind behind you: next time land into it.':S.touch?.b?`Landed after ${S.touch.b===1?'a bounce':S.touch.b+' bounces'}: come in slower, with the nose slightly up.`:S.touch?.vs<1?`Soft landing, ${d} metres from you.`:'Landed, a bit hard: pull up a touch just before the wheels meet the ground.')+` ${S.hp<100||S.bat<.99?'Recharging and repairing. ':''}To fly again, ${by('press Enter',ps?'press ✕':'press A','tap Take off')}${Sim.PL[G.pl].gear?' or raise the throttle':''}.`}
+ if(S.rest>.3){const d=Math.round(Math.hypot(S.p[0],S.p[2]));return(S.touch?.tail?'Landed, but with the wind behind you: next time land into it.':S.touch?.b?`Landed after ${S.touch.b===1?'a bounce':S.touch.b+' bounces'}: come in slower, with the nose slightly up.`:S.touch?.vs<1?`Soft landing, ${d} metres from you.`:'Landed, a bit hard: pull up a touch just before the wheels meet the ground.')+` ${S.hp<100||S.bat<.99?'Recharging and repairing. ':''}To fly again, ${by('press '+kn('go'),'press '+pn('go'),'tap Take off')}${Sim.PL[G.pl].gear?' or raise the throttle':''}.`}
  if(S.stunt)return'Stunt under way. Climb back up afterwards.';
- if(G.arm)return by('Stunt ready: press ↓ to loop, ← or → to roll.','Stunt ready: right stick down to loop, left or right to roll.','Stunt ready: right stick down to loop, left or right to roll.');
+ if(G.arm)return by(`Stunt ready: press ${kn('pu')} to loop, ${kn('rl')} or ${kn('rr')} to roll.`,'Stunt ready: right stick down to loop, left or right to roll.','Stunt ready: right stick down to loop, left or right to roll.');
  if(S.mode==='fly'){
   if(S.al>.33&&S.air>1)return`It's stalling: lower the nose (${HOW.push()}) and add throttle.`;
   const d=Math.hypot(S.p[0],S.p[2]);
-  if(!G.cam&&d>130)return`It's hard to see from here. ${by('Press C','Press Create','Open the menu')} for the chase camera and explore the map.`;
+  if(!G.cam&&d>130)return`It's hard to see from here. ${by('Press '+kn('cam'),'Press '+pn('cam'),'Open the menu')} for the chase camera and explore the map.`;
   const f=Sim.rot(S.q,[0,0,-1]);
   if(!G.cam&&d>12&&(f[0]*S.p[0]+f[2]*S.p[2])/d<-.75&&Math.abs(S.roll)>.3)return`It's flying towards you, so left and right look swapped. To level it, steer ${S.roll>0?'left':'right'}, towards the low wing.`}
  if(G.crs>=0&&S.mode!=='hand'&&!pre()){const n=Sim.COURSES[G.crs].g.length;return G.gi?`Gate ${G.gi+1} of ${n}: fly through the orange one.`:'The clock starts at gate 1.'}
  if(G.lesson>=0)return LES[Math.min(G.lesson,LES.length-1)][1]();
  if(S.mode==='hand')return I.thr<.6?`Raise the throttle to 80–100%: ${HOW.thr()}.`:`Ready. To launch, ${HOW.go()}.`;if(pre())return I.thr<.6?`Raise the throttle to 80–100%: ${HOW.thr()}.`:`Keep it straight. Above 25 km/h, lift off gently: ${HOW.pull()}.`;
  return S.mode==='ground'?`On the ground. Cut the throttle to stop: ${HOW.cut()}.`:''}
-const K=(k,t)=>`<span><kbd>${k}</kbd>${t}</span>`;let kh='';
-function hints(){const on=(pre()||G.over)&&!touchy,t=!on?'':gpOn?K('R2','Throttle')+K(ps?'✕':'A','Launch')+K('Right stick','Steer')+K('Create','Camera')+K('R1','Fire')+K('Options','Menu'):K('W','Throttle')+K('Enter',G.over?'Try again':'Launch')+K('↑ ↓ ← →','Steer')+K('C','Camera')+K('F','Fire')+K('Esc','Menu');if(t!==kh){$('keys').innerHTML=kh=t;$('keys').hidden=!t}}
+const K=(k,t)=>`<span><kbd>${k}</kbd>${t}</span>`;let kh='';const hin=()=>gpOn?K(pn('up'),'Throttle')+K(pn('go'),G.over?'Try again':'Launch')+K('Right stick','Steer')+K(pn('cam'),'Camera')+K(pn('map'),'Map')+K(pn('fire'),'Fire')+K(pname(9),'Menu'):K(kn('up'),'Throttle')+K(kn('go'),G.over?'Try again':'Launch')+K(['rl','pd','pu','rr'].map(kn).join(' '),'Steer')+K(kn('cam'),'Camera')+K(kn('map'),'Map')+K(kn('fire'),'Fire')+K('Esc','Menu');
+function hints(){const on=(pre()||G.over)&&!touchy,t=!on?'':hin();if(t!==kh){$('keys').innerHTML=kh=t;$('keys').hidden=!t}}
 let lm='';
 function hud(){const t=coach();if(t!==lm){$('msg').textContent=lm=t}hints();$('skip').hidden=G.lesson<0||G.over;if(G.lesson===LES.length-1&&S.rest>3)G.lesson=-1;
- const d=Math.hypot(S.p[0],S.p[2]);$('hA').textContent=Math.max(0,S.p[1]-.16).toFixed(0)+' m';$('hV').textContent=(S.mode==='hand'?0:S.V*3.6).toFixed(0)+' km/h';$('hD').textContent=d.toFixed(0)+' m';$('hB').textContent=Math.round(S.bat*100)+'%';
- $('hG').textContent=Math.round(I.thr*100)+'%';$('hM').textContent=G.arm||S.stunt?'Stunt':I.g6?'6G':'3D';$('act').classList.toggle('on',G.arm);if(G.crs>=0){const b=REC[rk()];$('race').hidden=false;$('rT').textContent=tf(G.ct);$('rG').textContent=G.gi+'/'+Sim.COURSES[G.crs].g.length;$('rB').textContent=b?tf(b):'–'}else $('race').hidden=true;
- const g=$('go');g.hidden=!(G.over||S.rest>.8||pre()&&(!G.plane||!G.tx||G.bound&&S.mode==='hand'));const gt=(G.over?'Try again':S.rest>.8?'Take off':!G.plane?'Switch on plane':!G.tx?'Switch on transmitter':'Launch')+(gpOn?(ps?' ✕':' A'):'');if(g.textContent!==gt)g.textContent=gt;$('coach').hidden=!t&&g.hidden;
+ const d=Math.hypot(S.p[0],S.p[2]);const tx=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v},bar=(i,v,lo)=>{const e=$(i);e.style.transform=`scaleX(${v.toFixed(3)})`;e.parentNode.classList.toggle('lo',!!lo)};
+ tx('hV',(S.mode==='hand'?0:S.V*3.6).toFixed(0));tx('hA',Math.max(0,S.p[1]-.16).toFixed(0));tx('hD',(d<1000?d.toFixed(0)+' m':(d/1000).toFixed(1)+' km')+' away');tx('hG',Math.round(I.thr*100)+'%');tx('hB',Math.round(S.bat*100)+'%');tx('hH',Math.ceil(S.hp)+'%');bar('xG',I.thr);bar('xB',S.bat,S.bat<.2);bar('xH',S.hp/100,S.hp<35);
+ /* orizzonte e livella: la bolla va verso l'ala più alta, come in una livella vera */
+ {const f=Sim.rot(S.q,[0,0,-1]),a=Sim.rot(S.q,[1,0,0]),u=Sim.rot(S.q,[0,1,0]),ro=Math.atan2(-a[1],u[1])*57.296,pi=Math.asin(cl(f[1],-1,1))*57.296,lv=Math.abs(ro)<4;$('hz').setAttribute('transform',`rotate(${(-ro).toFixed(1)}) translate(0 ${(cl(pi,-60,60)*.85).toFixed(1)})`);$('bk').setAttribute('transform',`rotate(${(-ro).toFixed(1)})`);$('bub').style.left=(50-cl(ro/35,-1,1)*37).toFixed(1)+'%';$('att').classList.toggle('ok',lv);tx('hR',lv?'Wings level':`${Math.abs(ro).toFixed(0)}° ${ro>0?'right':'left'}`)}
+ tx('hM',G.arm||S.stunt?'Stunt':I.g6?'6G':'3D');$('act').classList.toggle('on',G.arm);if(G.crs>=0){const b=REC[rk()];$('race').hidden=false;$('rT').textContent=tf(G.ct);$('rG').textContent=G.gi+'/'+Sim.COURSES[G.crs].g.length;$('rB').textContent=b?tf(b):'–'}else $('race').hidden=true;
+ const g=$('go');g.hidden=!(G.over||S.rest>.8||pre()&&(!G.plane||!G.tx||G.bound&&S.mode==='hand'));const gt=(G.over?'Try again':S.rest>.8?'Take off':!G.plane?'Switch on plane':!G.tx?'Switch on transmitter':'Launch')+(gpOn?' '+pn('go'):'');if(g.textContent!==gt)g.textContent=gt;$('coach').hidden=!t&&g.hidden;
  const low=S.bat<.2&&!pre(),b=S.lost?(G.tx?'Out of range: signal lost':'Transmitter off'):low?'Battery low: land to recharge':d>1600||S.p[1]>620?'Edge of the map: turn back':'';$('bang').hidden=!b;$('bang').textContent=b;
  const on=G.tx&&(G.bound&&!low||performance.now()%500<250);$('lamp').style.opacity=on?1:.15}
 
@@ -271,8 +288,8 @@ function frame(n){const c0=performance.now();fps+=(1000/Math.max(n-pt,1)-fps)*.0
   if(R3&&S.mode==='fly'){const[px,py,pz]=S.p,y=py-Sim.world.h(px,pz),hit=o=>{S.mode='crash';S.hit={...o,thr:S.pw,al:0,pitch:0,roll:0}};for(const[x,z,r]of R3.trees){const dx=px-x,dz=pz-z,q=y>r*.6?r*.55:.4;if(y<r*2&&dx*dx+dz*dz<q*q){hit({tree:1});break}}for(const[x,z,r,h]of R3.solids)if(y<h&&(px-x)**2+(pz-z)**2<r*r){hit({obj:1});break}
    if(G.crs>=0)for(const[x,z]of R3.cones){const q=.75*(1-y/4.4)+.15;if(y<4.4&&(px-x)**2+(pz-z)**2<q*q){hit({obj:1});break}}}
   if(S.mode==='crash'){S.pw=0;S.stunt=null}
-  if(S.mode==='crash'&&!G.over){G.over=true;G.ov=n;{R3?.debris(S);R3?.shake(.5/(1+Math.hypot(...R3.eye().p.map((v,i)=>v-S.p[i]))*.3));fx(S.hit?.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,350)}}
-  if(G.over&&Net.role&&!G.go&&n-G.ov>3200)reset();
+  if(S.mode==='crash'&&!G.over){G.over=true;G.ov=n;{R3?.debris(S);R3?.shake((S.hit?.shot?1.1:.5)/(1+Math.hypot(...R3.eye().p.map((v,i)=>v-S.p[i]))*.3));fx(S.hit?.shot?'esplosione':S.hit?.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,350)}}
+  if(G.over&&Net.role&&!G.go&&n-G.ov>(S.hit?.shot?4200:3200))reset();
   if(S.mode!==lm0){if(lm0==='fly'&&S.mode==='ground'){fx('tocco',side());rumble(.35,160);if(G.map==='festa'&&S.air>15)fx('applauso',0)}lm0=S.mode}
   if(G.lesson>=0&&G.bound&&G.lesson<LES.length-1&&LES[G.lesson][0]()){G.lesson++;G.turn=0;beep()}}
  if(R3&&G.q==='auto'&&!mr&&!document.hidden&&$('load').hidden&&!busy3(n))pace(n-lf);lf=n;
@@ -288,14 +305,15 @@ const shoot=(p,q,pl,c,own,to)=>{const[nb,dm,,gp]=Sim.PL[pl].gun,f=Sim.rot(q,[0,0
  for(let k=0;k<nb;k++){const o=nb>1?(k?1:-1)*gp:0,a=v.map(z=>(z+(Math.random()-.5)*.011)*95),s=p.map((z,i)=>z+f[i]*.4+x[i]*o);GN.L.push({p:s,v:a,t:0,c,own,dm});R3?.flash(s,f.map(z=>z*6))}};
 function guns(n,dt,pl){const P=Sim.PL[G.pl],f=Sim.rot(S.q,[0,0,-1]),ok=armed();GN.lk=null;let ba=.1;
  if(ok&&Net.role)for(const m of pl){if(!m.on||!m.p||!m.fly||m.crash||m.safe)continue;const w=m.p.map((v,i)=>v-S.p[i]),d=Math.hypot(...w);if(d>130||d<1)continue;const a=Math.acos(cl(w.reduce((s,v,i)=>s+v*f[i],0)/d,-1,1))-.6/d;if(a<ba){ba=a;GN.lk=m}}
- const want=ok&&!open()&&(kb.KeyF||GN.tr||gpOn&&pb[5]&&!G.test||touchy&&GN.lk&&ba<.06);if(GN.rl&&n>GN.rl){GN.rl=0;GN.am=MAG}
+ const want=ok&&!open()&&!bigOn&&(KH('fire')||PH('fire')||GN.tr||touchy&&GN.lk&&ba<.06);if(GN.rl&&n>GN.rl){GN.rl=0;GN.am=MAG}
  GN.on=!!want&&!GN.rl;if(want)GN.lt=n;if(GN.on&&n>=GN.nx){GN.nx=Math.max(GN.nx+1000/P.gun[2],n-30);shoot(S.p,S.q,G.pl,[1.7,.62,.12],1,ba<.09?GN.lk:null);fx('colpo',side(),camD(S.p));rumble(.12,40);if(--GN.am<=0){GN.rl=n+2200;fx('scarico')}}
  for(const m of pl)if(m.on&&m.fire&&m.fly&&!m.crash&&m.p&&n>=(m.g=HR.get('g'+m.id)||0)){HR.set('g'+m.id,n+1000/Sim.PL[m.pl].gun[2]);let t=null,b=.09;const h=Sim.rot(m.q,[0,0,-1]);for(const o of[{p:S.p,v:S.v,ok:!safe()},...pl.filter(o=>o!==m&&o.on&&o.p&&!o.crash).map(o=>({p:o.p,v:o.v,ok:1}))]){if(!o.ok)continue;const w=o.p.map((v,i)=>v-m.p[i]),d=Math.hypot(...w)||1,a=Math.acos(cl(w.reduce((s,v,i)=>s+v*h[i],0)/d,-1,1));if(d<130&&a<b){b=a;t=o}}shoot(m.p,m.q,m.pl,[1.7,.3,.12],0,t);fx('colpo',(R3?.project(m.p).x||0)*.7,camD(m.p))}
+ for(const m of pl){const k='x'+m.id,w=m.on&&m.p&&m.crash&&m.hp<=0;if(w&&!HR.get(k)){const d=camD(m.p);fx('esplosione',(R3?.project(m.p).x||0)*.7,d);R3?.shake(.7/(1+d*.12))}HR.set(k,w)}
  const st=G.pause?0:dt;for(let i=GN.L.length-1;i>=0;i--){const b=GN.L[i],a=b.p;b.p=a.map((v,k)=>v+b.v[k]*st);b.t+=st;let dead=b.t>1.35;const gy=Sim.world.h(b.p[0],b.p[2]);if(b.p[1]<gy){dead=true;R3?.spark([b.p[0],gy+.05,b.p[2]],Sim.world.surf(b.p[0],b.p[2]))}
   else if(!dead)for(const m of pl){if(!m.on||!m.p||m.crash||!m.fly)continue;const w=b.p.map((v,k)=>v-a[k]),l2=w.reduce((s,v)=>s+v*v,0)||1,u=cl(m.p.reduce((s,v,k)=>s+(v-a[k])*w[k],0)/l2,0,1),d=Math.hypot(...m.p.map((v,k)=>v-a[k]-w[k]*u));if(b.t>.02&&d<(m.pl==='f22'?.6:.85)){dead=true;R3?.spark(m.p,'hit');if(b.own&&!m.safe){HA.set(m.id,(HA.get(m.id)||0)+b.dm);GN.hm=n;fx('segno')}break}}
   if(dead)GN.L.splice(i,1)}
  if(n-GN.hf>120){GN.hf=n;for(const[i,d]of HA)Net.hit?.(i,+d.toFixed(1));HA.clear()}if(R3)R3.shots=GN.L;
- const war=armed()&&(Net.role||n-GN.lt<4000);$('hud').classList.toggle('war',!!war);if(war){$('hH').textContent=Math.ceil(S.hp)+'%';$('hN').textContent=GN.rl?'Reload':GN.am}
+ const war=armed()&&(Net.role||n-GN.lt<4000);$('hud').classList.toggle('war',!!war);if(war){$('hN').textContent=GN.rl?'Reloading':'Ammo '+GN.am}
  const rt=$('ret'),sh=war&&G.cam&&!S.stunt;rt.hidden=!sh;if(sh){const q=R3.project(GN.lk?GN.lk.p:S.p.map((v,i)=>v+f[i]*45));rt.style.left=50+q.x*50+'%';rt.style.top=50-q.y*50+'%';rt.classList.toggle('lk',!!GN.lk);rt.classList.toggle('hm',n-(GN.hm||0)<140)}
  $('fire').hidden=!(touchy&&armed());$('hurt').style.opacity=cl(1-(n-(GN.ht||-1e9))/450,0,1)*.35}
 /* un amico dichiara di avermi colpito: vale solo se è vicino e non spara più in fretta del possibile */
@@ -311,13 +329,27 @@ function marks(pl,n){const box=$('mk');for(const[i,e]of mk)if(!pl.some(m=>m.id==
   e.className=off?'off':'';e.style.left=50+x*50+'%';e.style.top=50-y*50+'%';e.children[0].style.transform=`rotate(${off?Math.atan2(x,y):Math.PI}rad)`;const t=m.n;if(e.children[1].textContent!==t)e.children[1].textContent=t;const u=m.crash?'down':Math.round(d)+' m';if(e.children[2].textContent!==u)e.children[2].textContent=u;e.children[3].hidden=!G.guns||racing()||m.crash;e.children[3].firstChild.style.width=(m.hp??100)+'%'}}
 
 /* ---------- minimappa: nord in alto, l'aereo al centro ---------- */
-const MZ=[170,480,1900],mapZ=()=>{G.mz=(G.mz+1)%3;store();radar(lastP)};let lastP=[];$('map').onclick=mapZ;
-function radar(pl){lastP=pl;const c=$('map').firstElementChild,M=R3.mini;if(!M||!c.getClientRects().length)return;const w=c.clientWidth,dp=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(w*dp))c.width=c.height=Math.round(w*dp);const x=c.getContext('2d'),r=w/2,R0=MZ[G.mz],z=r/R0,[px,,pz]=S.p,X=v=>(v-px)*z,Y=v=>(v-pz)*z;x.setTransform(dp,0,0,dp,w/2*dp,w/2*dp);x.clearRect(-r,-r,w,w);x.save();x.beginPath();x.arc(0,0,r-1,0,7);x.clip();x.fillStyle='#2b3b46';x.fillRect(-r,-r,w,w);x.imageSmoothingEnabled=true;
- x.drawImage(M.all,X(-M.MR),Y(-M.MR),2*M.MR*z,2*M.MR*z);x.drawImage(M.near,X(-M.MD),Y(-M.MD),2*M.MD*z,2*M.MD*z);x.strokeStyle='#ff5a1f';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.arc(X(0),Y(0),1800*z,0,7);x.stroke();x.setLineDash([]);
- if(G.crs>=0){const C=Sim.COURSES[G.crs].g;C.forEach((g,i)=>{if(i===G.gi)return;x.fillStyle='#ffffffb0';x.beginPath();x.arc(X(g[0]),Y(g[2]),2.4,0,7);x.fill()});const g=C[G.gi];if(g){x.fillStyle='#ff5a1f';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(X(g[0]),Y(g[2]),5,0,7);x.fill();x.stroke()}}
- const arrow=(a,b,h,col,s)=>{x.save();x.translate(a,b);x.rotate(h);x.beginPath();x.moveTo(0,-s);x.lineTo(s*.72,s*.8);x.lineTo(0,s*.42);x.lineTo(-s*.72,s*.8);x.closePath();x.fillStyle=col;x.strokeStyle='#fff';x.lineWidth=1.6;x.lineJoin='round';x.fill();x.stroke();x.restore()};
- for(const m of pl){if(!m.on||!m.p||m.crash)continue;let a=X(m.p[0]),b=Y(m.p[2]);const d=Math.hypot(a,b),e=r-9,f=Sim.rot(m.q,[0,0,-1]);let h=Math.atan2(f[0],-f[2]),s=7;if(d>e){a*=e/d;b*=e/d;h=Math.atan2(a,-b);s=5.5}arrow(a,b,h,MCOL[m.id%4],s)}
- const f=Sim.rot(S.q,[0,0,-1]);arrow(0,0,Math.atan2(f[0],-f[2]),Net.role?MCOL[Net.me%4]:'#ff5a1f',8);x.restore();const t=R0>=1000?'Whole map':R0+' m';if($('mzt').textContent!==t)$('mzt').textContent=t}
+const MZ=[170,480,1900],mapZ=()=>{G.mz=(G.mz+1)%3;store();radar(lastP)};let lastP=[];$('map').onclick=()=>bigMap(true);
+const arrow=(x,a,b,h,col,s)=>{x.save();x.translate(a,b);x.rotate(h);x.beginPath();x.moveTo(0,-s);x.lineTo(s*.72,s*.8);x.lineTo(0,s*.42);x.lineTo(-s*.72,s*.8);x.closePath();x.fillStyle=col;x.strokeStyle='#fff';x.lineWidth=1.6;x.lineJoin='round';x.fill();x.stroke();x.restore()},mine=()=>Net.role?MCOL[Net.me%4]:'#ff5a1f',hdg=q=>{const f=Sim.rot(q,[0,0,-1]);return Math.atan2(f[0],-f[2])};
+/* terreno, confine e porte: comune alla minimappa e alla mappa grande. (cx, cz) al centro, z pixel per metro */
+const paint=(x,W,H,cx,cz,z)=>{const M=R3.mini,X=v=>(v-cx)*z,Y=v=>(v-cz)*z;x.fillStyle='#2b3b46';x.fillRect(-W/2,-H/2,W,H);x.imageSmoothingEnabled=true;x.drawImage(M.all,X(-M.MR),Y(-M.MR),2*M.MR*z,2*M.MR*z);x.drawImage(M.near,X(-M.MD),Y(-M.MD),2*M.MD*z,2*M.MD*z);x.strokeStyle='#ff5a1f';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.arc(X(0),Y(0),1800*z,0,7);x.stroke();x.setLineDash([]);
+ if(G.crs>=0){const C=Sim.COURSES[G.crs].g;C.forEach((g,i)=>{if(i===G.gi)return;x.fillStyle='#ffffffb0';x.beginPath();x.arc(X(g[0]),Y(g[2]),2.4,0,7);x.fill()});const g=C[G.gi];if(g){x.fillStyle='#ff5a1f';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(X(g[0]),Y(g[2]),5,0,7);x.fill();x.stroke()}}return[X,Y]};
+const fit=(c,w,h)=>{const dp=Math.min(devicePixelRatio||1,2),a=Math.round(w*dp),b=Math.round(h*dp);if(c.width!==a||c.height!==b){c.width=a;c.height=b}const x=c.getContext('2d');x.setTransform(dp,0,0,dp,w/2*dp,h/2*dp);return x};
+function radar(pl){lastP=pl;if(bigOn){bigDraw();return}const c=$('map').firstElementChild;if(!R3.mini||!c.getClientRects().length)return;const w=c.clientWidth,x=fit(c,w,w),r=w/2,R0=MZ[G.mz];x.clearRect(-r,-r,w,w);x.save();x.beginPath();x.arc(0,0,r-1,0,7);x.clip();const[X,Y]=paint(x,w,w,S.p[0],S.p[2],r/R0);
+ for(const m of pl){if(!m.on||!m.p||m.crash)continue;let a=X(m.p[0]),b=Y(m.p[2]),h=hdg(m.q),s=7;const d=Math.hypot(a,b),e=r-9;if(d>e){a*=e/d;b*=e/d;h=Math.atan2(a,-b);s=5.5}arrow(x,a,b,h,MCOL[m.id%4],s)}
+ arrow(x,0,0,hdg(S.q),mine(),8);x.restore();const t=R0>=1000?'Whole map':R0+' m';if($('mzt').textContent!==t)$('mzt').textContent=t}
+/* mappa grande: il volo aspetta, come nel menu */
+const POI={festa:[[112,-112,'Church'],[-122,-112,'Big wheel'],[24,-150,'Stage'],[-104,-68,'Control tower'],[-108,-28,'Hangars'],[68,-45,'Market'],[-62,-18,'Campsite']],campo:[[-420,-520,'Wind turbines'],[62,-52,'Food stands'],[66,-22,'Clubhouse']],costa:[[112,-150,'Lighthouse'],[50,-40,'Beach']],monti:[[-122,-70,'Lake']],deserto:[[-150,-190,'Rock arch'],[82,8,'Wind pump']]};
+let bigOn=false;const BM={x:0,z:0,r:260};
+const bigMap=(v,q)=>{if(v===bigOn||v&&(!R3||!R3.mini||open()||!$('load').hidden))return;bigOn=v;$('big').hidden=!v;$('app').classList.toggle('bigm',v);for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;if(v){BM.x=S.p[0];BM.z=S.p[2];BM.r=cl(Math.hypot(S.p[0],S.p[2])*1.3,260,1900);paus(true);bigDraw();$('bX').focus({preventScroll:true})}else{document.activeElement?.blur?.();if(!q)paus(false)}};
+const bigZ=k=>{BM.r=cl(BM.r*k,60,2100);bigDraw()},bigPan=(a,b)=>{BM.x=cl(BM.x+a*BM.r*.16,-1900,1900);BM.z=cl(BM.z+b*BM.r*.16,-1900,1900);bigDraw()};
+function bigDraw(){const c=$('bC'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const x=fit(c,w,h),z=Math.min(w,h)/2/BM.r,[X,Y]=paint(x,w,h,BM.x,BM.z,z);const LB=[],lab=(a,b,t,col,big)=>{x.font=(big?'600 16px':'600 14px')+' Barlow,sans-serif';x.textAlign='center';x.textBaseline='alphabetic';const w2=x.measureText(t).width/2+4,q=[a-w2,b-15,a+w2,b+5];if(LB.some(o=>q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]))return;LB.push(q);x.lineWidth=4;x.strokeStyle='#0c1b27';x.lineJoin='round';x.strokeText(t,a,b);x.fillStyle=col;x.fillText(t,a,b)};
+ for(const m of lastP){if(!m.on||!m.p||m.crash)continue;const a=X(m.p[0]),b=Y(m.p[2]);arrow(x,a,b,hdg(m.q),MCOL[m.id%4],10);lab(a,b-16,m.n,'#fff',1)}
+ const a=X(S.p[0]),b=Y(S.p[2]);arrow(x,a,b,hdg(S.q),mine(),12);lab(a,b-18,'You','#fff',1);
+ if(z>.22){for(const[a,b,t]of[[0,14,'Runway'],...(POI[G.map]||[])]){x.fillStyle='#fff';x.strokeStyle='#0c1b27';x.lineWidth=2;x.beginPath();x.arc(X(a),Y(b),3.5,0,7);x.fill();x.stroke();lab(X(a),Y(b)-9,t,'#fff')}}
+ /* scala */const q=[10,20,50,100,200,500,1000].find(v=>v*z>60)||1000,y0=h/2-16,x0=-w/2+16;x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(x0,y0-6);x.lineTo(x0,y0);x.lineTo(x0+q*z,y0);x.lineTo(x0+q*z,y0-6);x.stroke();x.textAlign='left';x.font='600 14px Barlow,sans-serif';x.fillStyle='#fff';x.fillText(q>=1000?'1 km':q+' m',x0+4,y0-10)}
+$('bX').onclick=()=>bigMap(false);$('bP').onclick=()=>bigZ(.7);$('bM').onclick=()=>bigZ(1.43);$('bY').onclick=()=>{BM.x=S.p[0];BM.z=S.p[2];bigDraw()};
+{const e=$('bC'),P=new Map();let pd=0;e.style.touchAction='none';e.onpointerdown=v=>{P.set(v.pointerId,[v.clientX,v.clientY]);try{e.setPointerCapture(v.pointerId)}catch{}pd=0};e.onpointermove=v=>{const p=P.get(v.pointerId);if(!p)return;const dx=v.clientX-p[0],dy=v.clientY-p[1];p[0]=v.clientX;p[1]=v.clientY;if(P.size>1){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)bigZ(pd/Math.max(d,1));pd=d;return}const z=Math.min(e.clientWidth,e.clientHeight)/2/BM.r;BM.x=cl(BM.x-dx/z,-1900,1900);BM.z=cl(BM.z-dy/z,-1900,1900);bigDraw()};e.onpointerup=e.onpointercancel=e.onlostpointercapture=v=>{P.delete(v.pointerId);pd=0};e.addEventListener('wheel',v=>{v.preventDefault();bigZ(Math.exp(cl(v.deltaY,-120,120)*.002))},{passive:false})}
 
 /* ---------- volo in compagnia ---------- */
 let snt=0,INV=null;const hist=new Map(),MCOL=['#ff5a1f','#2f9bff','#35c46a','#f2c230'],QK=['Hi!','Look here!','Nice one!','Race again?'];
@@ -346,6 +378,6 @@ if(Net.on){Object.assign(Net.on,{status:nst,pals:nui,state:()=>{nui();G.ko=0;if(
  const inv=()=>{const m=/(?:room|stanza)=([A-Za-z0-9]{5})/.exec(location.hash);if(m&&Net.role!=='host'){$('nK').value=m[1].toUpperCase();nst('You are invited to room '+m[1].toUpperCase()+'. Type your name and press Join.');openMenu('friends');$('nN').focus({preventScroll:true})}};addEventListener('hashchange',inv);nui();INV=inv}
 /* first screen: straight to the runway. The first time, with the lesson */
 let first=true;try{first=!localStorage.getItem('f22first')&&!localStorage.getItem('f22rec')}catch{}
-go('fly');Sim.setPlane(G.pl);R3?.setPlane(G.pl);mark();ready=()=>{begin(first?0:-1);if(first)seen1();INV?.()};world();
+keyUI();go('fly');Sim.setPlane(G.pl);R3?.setPlane(G.pl);mark();ready=()=>{begin(first?0:-1);if(first)seen1();INV?.()};world();
 requestAnimationFrame(frame);
 }
