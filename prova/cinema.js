@@ -34,8 +34,9 @@ function field(id,S,extra){const f=COMP[id]||extra,n=id==='monti'||id==='costa'?
 
 /* ---- ombre fisse: tutta la zona di volo vista dal sole, disegnata una volta per mappa ---- */
 const STAT={sM:{value:null},sX:{value:new T.Matrix4()},sOn:{value:0}},SHF=`uniform sampler2D sM;uniform mat4 sX;uniform float sOn;uniform vec3 S;
-float stSh(vec3 w,vec3 S){if(sOn<.5)return 1.;vec3 c=(sX*vec4(w+vec3(0.,.05,0.)+S*.16,1.)).xyz;vec2 e=min(c.xy,1.-c.xy);if(min(e.x,e.y)<.002||c.z>1.)return 1.;vec2 q=c.xy*4096.-.5,f=fract(q),b=(floor(q)+.5)/4096.;float h=1./4096.,z=c.z-.00006;
- float a=step(z,textureLod(sM,b,0.).r),d=step(z,textureLod(sM,b+vec2(h,0.),0.).r),g=step(z,textureLod(sM,b+vec2(0.,h),0.).r),k=step(z,textureLod(sM,b+h,0.).r),m=smoothstep(0.,.03,min(e.x,e.y));return mix(1.,mix(mix(a,d,f.x),mix(g,k,f.x),f.y),m);}\n`;
+float stSh(vec3 w,vec3 S){if(sOn<.5)return 1.;vec3 c=(sX*vec4(w+vec3(0.,.05,0.)+S*.16,1.)).xyz;vec2 e=min(c.xy,1.-c.xy);if(min(e.x,e.y)<.002||c.z>1.)return 1.;vec2 q=c.xy*4096.,f=fract(q),b=(floor(q)+.5)/4096.;float h=1./4096.,z=c.z-.00007,v=0.;vec3 wx=vec3(1.-f.x,1.,f.x)*.5,wy=vec3(1.-f.y,1.,f.y)*.5;
+ for(int j=0;j<3;j++)for(int i=0;i<3;i++)v+=wx[i]*wy[j]*step(z,textureLod(sM,b+vec2(i-1,j-1)*h,0.).r);
+ float m=smoothstep(0.,.03,min(e.x,e.y));return mix(1.,v,m);}\n`;
 const DIR='getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );';
 const stShade=f=>f.replace('#include <common>','#include <common>\nvarying vec3 wQ;'+SHF).replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace(DIR,DIR+'directLight.color*=stSh(wQ,S);'));
 const patch=m=>{if(!m.isMeshStandardMaterial||m.userData.own||m.userData.st||Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))return;m.userData.st=1;m.onBeforeCompile=s=>{Object.assign(s.uniforms,STAT,{S:suU.S});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wQ;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nwQ=(modelMatrix*q).xyz;}');s.fragmentShader=stShade(s.fragmentShader)};m.customProgramCacheKey=()=>'fissa';m.needsUpdate=true};
