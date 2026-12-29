@@ -169,8 +169,9 @@ let tl=[];function hole(p,dt,on){for(const q of tl)q.w+=dt;const ins=on&&CLD.som
  else if(l&&l.w>1.5&&!l.end){tl.unshift(Object.assign(new T.Vector4(0,-999,0,0),{end:1}))}
  tl=tl.filter(q=>q.w<8).slice(0,NT-1);AU.to.value=tl.length?1:0;AU.tr.value[0].set(...p,ins?0:-1);for(let i=1;i<NT;i++){const q=tl[i-1];if(q&&!q.end)AU.tr.value[i].copy(q);else AU.tr.value[i].set(0,-999,0,-1)}}
 
-/* ---- cronometro della scheda video ---- */
-const gl=rn.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'),Q=[],ms={};let prof=false;
-const time=(n,f)=>{if(!prof)return f();if(ext){const q=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q);f();gl.endQuery(ext.TIME_ELAPSED_EXT);Q.push([n,q]);for(let i=0;i<Q.length;i++){const[m,p]=Q[i];if(gl.getQueryParameter(p,gl.QUERY_RESULT_AVAILABLE)){const v=gl.getQueryParameter(p,gl.QUERY_RESULT)/1e6;ms[m]=ms[m]===undefined?v:ms[m]*.94+v*.06;gl.deleteQuery(p);Q.splice(i--,1)}}}
- else{const b=new Uint8Array(4),fl=()=>{rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b)};fl();const a=performance.now();f();fl();const v=performance.now()-a;ms[n]=ms[n]===undefined?v:ms[n]*.94+v*.06}};
-return{shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,mkSea,mirror,seaTick,get sea(){return sea},AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,SEA,CLD,resetTrail(){tl=[];wList=[]},set prof(v){if(v===prof)return;prof=v;for(const k in ms)delete ms[k]},get prof(){return prof},gpuTimer:!!ext}}
+/* ---- cronometro: ogni tanto un solo effetto viene ripetuto 8 volte e misurato fino alla fine del lavoro della scheda video.
+ I contatori hardware non vanno bene: sulle GPU Apple i passaggi si sovrappongono e i tempi si sommano più volte. */
+const gl=rn.getContext(),ms={},px1=new Uint8Array(4),fin=()=>{rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1)};let prof=false,turn=0,seen=[],pick='';
+const time=(n,f)=>{if(!prof)return f();if(!seen.includes(n))seen.push(n);if(n!==pick)return f();f();fin();const b=performance.now();fin();const a=performance.now();for(let i=0;i<8;i++)f();fin();const v=Math.max(0,(performance.now()-a-(a-b))/8);ms[n]=ms[n]===undefined?v:ms[n]*.7+v*.3;pick=''};
+const tick=()=>{if(prof&&++turn%6===0)pick=seen[turn/6%Math.max(seen.length,1)|0]||''};
+return{shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,mkSea,mirror,seaTick,get sea(){return sea},AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,SEA,CLD,resetTrail(){tl=[];wList=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}

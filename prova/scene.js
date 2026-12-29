@@ -274,10 +274,10 @@ const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)retu
 const ro=new ResizeObserver(size);ro.observe(view);
 const quality=q=>{lvl=q;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][q]);ig.instanceCount=[9000,42000,NB][q];if(sun){const m=q>1?2048:1024;if(sun.shadow.map&&sun.shadow.mapSize.x!==m){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(m,m)}size()};
 quality(2);
-return{tempi:()=>({...CN.ms}),get gpuTimer(){return CN.gpuTimer},set misura(v){CN.prof=v},set rec(n){rec=n},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
+return{tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
  clear(){noDeb();sp.a.fill(0);sp.l.fill(0)},
  project(p){const v=V3(...p),b=v.clone().applyMatrix4(cam.matrixWorldInverse).z>0;v.project(cam);return{x:b?-v.x:v.x,y:b?-v.y:v.y,b}},
- draw(S,I,G,dt){time+=dt;if(!PM||!sc)return;const p=S.p,g=PM.g;PM.an=(PM.an||0)+dt*70*S.pw;pose(PM,p,S.q,S,I.lx,G.led&&G.plane);g.visible=!(S.mode==='crash'&&deb.length&&S.hit?.sf==='acqua');
+ draw(S,I,G,dt){CN.tick();time+=dt;if(!PM||!sc)return;const p=S.p,g=PM.g;PM.an=(PM.an||0)+dt*70*S.pw;pose(PM,p,S.q,S,I.lx,G.led&&G.plane);g.visible=!(S.mode==='crash'&&deb.length&&S.hit?.sf==='acqua');
  const SUN=su.S.value,gy=Sim.world.h(p[0],p[2]),k0=Math.max(p[1]-gy,0)/SUN.y,f0=Math.min(k0,60),gx=p[0]-SUN.x*f0,gz=p[2]-SUN.z*f0,sx=k0<22?(p[0]+gx)/2:gx,sz=k0<22?(p[2]+gz)/2:gz;sun.target.position.set(sx,gy,sz);{const q=k0<4?6.5:26,o=sun.shadow.camera;if(o.right!==q){o.left=o.bottom=-q;o.right=o.top=q;o.updateProjectionMatrix()}}sun.position.set(sx+SUN.x*190,gy+SUN.y*190,sz+SUN.z*190);
  const w=I.wind;W0.sock.rotation.set(Math.max(0,1.35-w*.24)+.05*Math.sin(time*3),Math.atan2(S.wind[0],S.wind[2]||.01),0);gu.t.value=time;gu.w.value=.5+w*.55;
  for(const f of W0.anim)f(time,dt);
