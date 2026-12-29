@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RC Plane Sim</title>
+<meta name="description" content="Free 3D radio-control plane simulator in the browser: 5 planes, 5 maps, timed races, dogfights and online flying with friends.">
+<meta name="claude:search" content="3D radio-control plane simulator in English: F22S jet, trainer, aerobatic plane, glider and flying wing. Five maps (air show, airfield, coast, mountains, desert) by day, at sunset and at night, three timed gate races and a guided flying lesson. Fly with on-screen sticks, keyboard, PS5 controller or the real F22S transmitter through a USB receiver.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Saira+Semi+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#0c1b27;--paper:#fff;--hot:#ff5a1f;--glass:#0c1b27b8;--e:max(12px,env(safe-area-inset-left));--b:max(12px,env(safe-area-inset-bottom));--txh:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0c1b27;color:#fff;font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input{font:600 16px/1.15 Barlow,sans-serif}
+button{min-height:44px;border-radius:8px;border:2px solid transparent;padding:6px 14px;cursor:pointer;background:#ffffff1a;color:#fff;touch-action:manipulation}
+button:hover{background:#ffffff2e}button:disabled{opacity:.45;cursor:default}
+.go,.go:hover{background:var(--hot);color:#160700;font-size:18px}
+:focus-visible,#menu.nav :focus{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2{font-family:"Saira Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+#app{height:100%;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+.fly{transition:opacity .15s}.menu .fly{display:none!important}
+
+/* flight */
+#hud{position:absolute;left:var(--e);top:12px;display:flex;gap:18px;background:var(--glass);border-radius:10px;padding:7px 16px}
+#hud span{display:block;font-size:13px;line-height:1.2;color:#c6d3dc}#hud b{font:700 22px/1.15 "Saira Semi Condensed",sans-serif;white-space:nowrap}
+#hud .t{display:none}.notx #hud .t{display:block}
+#hud .w{display:none}#hud.war .w{display:block}
+#map{position:absolute;right:var(--e);top:12px;width:168px;height:168px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--glass);overflow:hidden}#map canvas{display:block;width:100%;height:100%}#mzt{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);font:600 13px/1.3 Barlow,sans-serif;background:#0c1b27cc;border-radius:5px;padding:1px 7px;white-space:nowrap}
+.touch #map,.recs #map{top:66px}.touch #map{width:116px;height:116px}.touch #mzt{font-size:12px;bottom:5px}
+#mk{position:absolute;inset:0;overflow:hidden;pointer-events:none}#mk>div{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;font-size:14px;line-height:1.15;text-shadow:0 1px 3px #000,0 0 6px #000a;padding-bottom:6px}#mk svg{order:9;width:16px;height:16px;margin-top:3px;fill:var(--c);filter:drop-shadow(0 1px 2px #0008)}#mk .off{transform:translate(-50%,-50%);padding:0}#mk .off svg{order:0;width:28px;height:28px;margin:0 0 2px}#mk b{white-space:nowrap}#mk i{display:block;width:52px;height:5px;border-radius:3px;background:#0009;overflow:hidden;margin-top:2px}#mk u{display:block;height:100%;background:var(--c)}
+#ret{position:absolute;width:34px;height:34px;margin:-17px;border:2px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1px #0006}#ret::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff}#ret.lk{border-color:#ff3b2f;border-width:3px}#ret.lk::after{background:#ff3b2f}#ret.hm{transform:scale(1.35)}
+#hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 40px #d01800}
+#fire{position:absolute;left:var(--e);bottom:calc(var(--b) + var(--txh) + 84px);width:76px;height:76px;border-radius:50%;background:#c22a10;border-color:#fff;touch-action:none;z-index:2}
+#top{position:absolute;right:var(--e);top:12px;display:flex;gap:8px}#top button{background:var(--glass)}
+#mb{display:none}.touch #mb{display:block}#rec{color:#fff}#rec i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff3b2f;margin-right:7px}
+#pip{position:absolute;right:var(--e);top:192px;width:min(26%,380px);aspect-ratio:4/3;border:2px solid #fff;border-radius:8px;pointer-events:none}
+.touch #pip{top:192px}.recs #pip{top:246px}
+#low{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + var(--txh));width:min(600px,100% - 24px);display:grid;gap:8px;justify-items:center;pointer-events:none}#low>*{pointer-events:auto}
+#coach{width:100%;background:#fffffff2;color:var(--ink);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;min-height:56px}
+#coach p{margin:0;flex:1;font-size:17px;line-height:1.3}#coach .q{background:#0c1b2714;color:var(--ink)}
+#keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;background:var(--glass);border-radius:10px;padding:6px 14px;font-size:15px}
+kbd{display:inline-block;min-width:24px;text-align:center;font:600 14px/1.5 Barlow,sans-serif;background:#fff;color:var(--ink);border-radius:5px;padding:0 6px;margin-right:3px}
+.touch #keys{display:none}
+#bang{background:#b02300;border-radius:8px;padding:6px 14px;font-weight:600}
+#no3d{position:absolute;inset:40% 10% auto;background:#fff;color:var(--ink);padding:14px;border-radius:8px;z-index:9}
+#arrow{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;pointer-events:none;text-shadow:0 1px 4px #000c;font-size:15px;margin-top:-54px}#arrow.off{margin-top:0}#aI{display:block;filter:drop-shadow(0 2px 4px #0008)}
+#race{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:16px;align-items:baseline;background:var(--glass);border-radius:10px;padding:7px 16px;white-space:nowrap}#rT{font:700 30px/1.1 "Saira Semi Condensed",sans-serif;min-width:86px}
+#board{position:absolute;left:var(--e);top:78px;background:var(--glass);border-radius:10px;padding:8px 14px;min-width:190px}#board ul,#nP{list-style:none;margin:0;padding:0}#board li{display:flex;gap:8px;align-items:center;line-height:1.6}#board li span{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}#board i,#nP i{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}#qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-width:250px}#qk button{min-height:34px;font-size:14px;padding:3px 10px}
+#cnt{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(90px,22vh,200px)/1 "Saira Semi Condensed",sans-serif;text-shadow:0 4px 24px #000a;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#0c1b27;font:700 26px/1 "Saira Semi Condensed",sans-serif;z-index:4}
+
+/* on-screen transmitter */
+#tx{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 var(--e) var(--b);pointer-events:none;touch-action:none}
+.side{pointer-events:auto;background:var(--glass);border-radius:16px;padding:10px;display:grid;gap:8px;justify-items:center;width:212px}
+.pad{position:relative;width:min(100%,150px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#ffffff12 0 78%,#0006 79%);touch-action:none;cursor:grab}
+.pad::before,.pad::after{content:"";position:absolute;background:#ffffff38}
+.pad::before{left:50%;top:16%;bottom:16%;width:2px}.pad::after{top:50%;left:16%;right:16%;height:2px}
+.k{position:absolute;z-index:1;left:50%;top:50%;width:34%;height:34%;margin:-17%;border-radius:50%;background:radial-gradient(#a83409 0 28%,var(--hot) 30% 74%,#0b0d0f 76%)}
+.side .n{font-size:15px;line-height:1.2;text-align:center}.touch .side kbd{display:none}
+.row{display:flex;gap:6px;width:100%}.row>*{flex:1;padding:4px 6px;font-size:14px;min-height:40px}
+.side button[aria-pressed=true]{background:#fff;color:var(--ink)}#act.on{background:var(--hot);color:#160700}
+#lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b2f;box-shadow:0 0 8px #ff3b2f;margin-right:5px}
+.tr{display:none;align-items:center;justify-content:space-between;width:100%}.trims .tr{display:flex}.tr button{width:42px;padding:0;font-size:20px;min-height:40px}.tr output{font-size:14px;text-align:center;line-height:1.15}
+.notx #tx{display:none}
+@media(max-width:900px){#app:not(.notx){--txh:252px}#app.trims:not(.notx){--txh:348px}.side{width:min(46vw,200px);padding:8px}.pad{width:min(100%,132px)}}
+@media(max-width:600px){#hud{gap:12px;padding:6px 10px}#hud b{font-size:18px}#hud span{font-size:12px}#hud .o{display:none}#coach p{font-size:16px}#race{top:66px;padding:5px 12px;gap:10px;font-size:14px}#rT{font-size:22px;min-width:62px}#pip{width:36%}#board{top:112px}#qk{display:none}}
+@media(max-height:520px) and (min-width:600px){#app:not(.notx){--txh:0px}#low{width:min(380px,100% - 440px)}.pad{width:112px}.side{gap:5px;padding:6px;width:190px}.side .n{display:none}#coach p{font-size:15px}#keys{display:none}#pip{width:130px}#fire{left:calc(var(--e) + 200px);bottom:var(--b)}.touch #map{width:96px;height:96px}.touch #pip{top:170px}}
+
+/* menu */
+#menu{position:fixed;inset:0 auto 0 0;width:min(680px,100%);z-index:6;background:#0b1721f2;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#menu header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px 8px}#menu h1{font-size:32px}#x{width:44px;padding:0;font-size:20px}
+#tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid #ffffff2b;overflow-x:auto;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;background:none;border-radius:8px 8px 0 0;border:0;border-bottom:4px solid transparent;padding:8px 12px;font-size:17px;color:#c6d3dc}#tabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--hot)}
+#body{overflow:auto;padding:18px 22px 26px;overscroll-behavior:contain}#body section{display:grid;gap:22px;align-content:start}
+#menu footer{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;padding:12px 22px max(14px,env(safe-area-inset-bottom));border-top:1px solid #ffffff2b}#menu footer button{min-height:52px}
+#menu h2{font-size:21px;margin-bottom:9px}#menu p{margin:0;color:#dbe5ec}#menu p+p{margin-top:8px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pick button{text-align:start;padding:9px 13px}.pick b,.pick span{display:block}.pick span{font-weight:500;font-size:15px;line-height:1.3;margin-top:2px;color:#c6d3dc}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.seg button{padding:6px 4px;text-align:center}
+.pick button[aria-pressed=true],.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}.pick button[aria-pressed=true] span{color:#33475a}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center;margin-top:12px;font-size:15px}.bars i{display:block;height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}.bars i>i{background:var(--hot)}
+.set{display:grid;gap:2px}.set>*{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;width:100%;border-bottom:1px solid #ffffff1f;border-radius:0;background:none;text-align:start;padding:6px 2px}
+.set button:hover{background:#ffffff12}.set small{display:block;font:500 14px/1.3 Barlow,sans-serif;color:#c6d3dc}
+.sw::after{content:"Off";flex:none;width:58px;text-align:center;border-radius:20px;padding:7px 0;background:#ffffff26;font-size:15px}.sw[aria-pressed=true]::after{content:"On";background:var(--hot);color:#160700}
+input[type=range]{width:min(230px,50%);accent-color:var(--hot);height:32px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
+.in{width:100%;min-height:48px;border-radius:8px;border:2px solid transparent;padding:6px 14px;color:var(--ink);background:#fff;font-size:17px}#nK{text-transform:uppercase;letter-spacing:.12em}#nK::placeholder{letter-spacing:0;text-transform:none}
+.f{display:grid;gap:8px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.jo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#nC{font:700 52px/1 "Saira Semi Condensed",sans-serif;letter-spacing:.14em;display:block;margin:2px 0 12px}#nP{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px}#nP li{display:flex;gap:7px;align-items:center}#nS{background:#ffffff14;border-radius:8px;padding:10px 14px}#nS.bad{background:#7a2408}#menu a{color:#fff}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0;align-items:baseline}dd{margin:0}dt kbd{margin:0 2px 2px 0}
+#gpS{background:#ffffff14;border-radius:8px;padding:10px 14px}
+#menu svg{display:block;width:100%;max-width:480px;margin:12px auto;height:auto}#menu svg [data-k]{fill:#e9eef2;stroke:#2a2f35;stroke-width:3}#menu svg text{fill:var(--ink);font:600 15px Barlow,sans-serif;text-anchor:middle;pointer-events:none}#menu svg .on{fill:var(--hot)}
+#plist{list-style:none;margin:0;padding:0;columns:2;column-gap:26px}#plist li{break-inside:avoid;padding:7px 6px;border-bottom:1px solid #ffffff1f}#plist li.on{background:#ff5a1f55}#plist b,#plist span{display:block}#plist span{font-size:15px;color:#dbe5ec}
+@media(max-width:700px){#menu header{padding:10px 16px 4px}#menu h1{font-size:26px}#tabs{padding:0 8px}#body{padding:16px 16px 22px}#menu footer{padding-inline:16px}#plist{columns:1}}
+@media(max-width:430px){#tabs{padding:0 6px;gap:0}#tabs button{padding:8px;font-size:16px;flex:1 0 auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div id="app">
+<main id="view"><canvas id="gl"></canvas>
+<div id="hud" class="fly"><div><span>Speed</span><b id="hV"></b></div><div><span>Altitude</span><b id="hA"></b></div><div><span>Distance</span><b id="hD"></b></div><div><span>Battery</span><b id="hB"></b></div><div class="w"><span>Health</span><b id="hH"></b></div><div class="w"><span>Ammo</span><b id="hN"></b></div><div class="t"><span>Throttle</span><b id="hG"></b></div><div class="t o"><span>Mode</span><b id="hM"></b></div></div>
+<div id="hurt"></div><div id="mk" class="fly"></div><div id="ret" class="fly" hidden></div><button id="map" class="fly" aria-label="Minimap. Press to change its scale"><canvas></canvas><span id="mzt"></span></button><button id="fire" class="fly" hidden>Fire</button>
+<div id="pip" class="fly"></div>
+<div id="top" class="fly"><button id="rec" hidden><i></i>Stop recording</button><button id="mb">Menu</button></div>
+<div id="arrow" class="fly" hidden><svg id="aI" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 3L35 31L20 24L5 31Z" fill="#ff5a1f" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="aD"></b></div>
+<div id="race" class="fly" hidden><b id="rT"></b><span>Gate <b id="rG"></b></span><span>Best <b id="rB"></b></span></div>
+<div id="board" class="fly" hidden><ul id="bl"></ul><div id="qk"><button>Hi!</button><button>Look here!</button><button>Nice one!</button><button>Race again?</button></div></div>
+<div id="cnt" class="fly" hidden aria-live="assertive"></div>
+<div id="low" class="fly"><div id="bang" role="alert" hidden></div><div id="coach"><p id="msg" aria-live="polite"></p><button id="skip" class="q" hidden>Skip lesson</button><button id="go" class="go">Launch</button></div><div id="keys"></div></div>
+<p id="no3d" hidden>3D graphics can't start in this browser. Try an up-to-date Chrome, Edge or Safari.</p>
+<div id="load">Loading…</div>
+</main>
+<section id="tx" class="fly" aria-label="On-screen transmitter">
+ <div class="side"><div class="tr" data-t="tm"><button aria-label="Trim yaw left">‹</button><output></output><button aria-label="Trim yaw right">›</button></div><div class="pad" id="pL" tabindex="0" role="application" aria-label="Left stick: throttle and yaw"><div class="k"></div></div><div class="n">Throttle <b id="gz"></b><br><kbd>W</kbd><kbd>S</kbd></div><div class="row"><button id="act">Stunt</button><button id="pw" aria-label="Transmitter power"><span id="lamp"></span>Power</button></div></div>
+ <div class="side"><div class="tr" data-t="tp"><button aria-label="Trim nose down">↓</button><output></output><button aria-label="Trim nose up">↑</button></div><div class="tr" data-t="tr"><button aria-label="Trim roll left">‹</button><output></output><button aria-label="Trim roll right">›</button></div><div class="pad" id="pR" tabindex="0" role="application" aria-label="Right stick: climb, dive and turn"><div class="k"></div></div><div class="n">Steer<br><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></div><div class="row"><button id="mode">6G</button><button id="led" aria-pressed="true">Lights</button><button id="trb" aria-pressed="false">Trim</button></div></div>
+</section>
+
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+<header><h1>RC Plane Sim</h1><button id="x" aria-label="Close menu">✕</button></header>
+<div id="tabs" role="tablist"><button role="tab" data-p="fly">Fly</button><button role="tab" data-p="races">Races</button><button role="tab" data-p="friends">Friends</button><button role="tab" data-p="controls">Controls</button><button role="tab" data-p="settings">Settings</button></div>
+<div id="body">
+<section id="p-fly">
+<div><h2>Plane</h2><div class="pick" id="cP"></div><div class="bars"><span>Speed</span><i><i id="bV"></i></i><span>Agility</span><i><i id="bG"></i></i><span>Easy to fly</span><i><i id="bF"></i></i></div></div>
+<div><h2>Map</h2><div class="pick" id="cM"></div></div>
+<div><h2>Time of day</h2><div class="seg" id="cT"></div></div>
+<div><h2>Wind</h2><div class="seg" id="cW"></div></div>
+<div><h2>Take-off</h2><div class="seg" id="cF"></div><p id="noG" style="margin-top:8px" hidden>This plane has no wheels, so you launch it by hand.</p></div>
+<div><h2>Flight model</h2><div class="seg" id="cE"></div><p id="eE" style="margin-top:8px"></p></div>
+<div><h2>New here?</h2><div class="pick"><button id="sL"><b>Flying lesson</b><span>Take off, turn and land, one step at a time</span></button><button id="sZ"><b>Full start-up lesson</b><span>Also switch on and pair the real F22S way</span></button></div></div>
+</section>
+<section id="p-races" hidden><div><h2>Fly through the gates against the clock</h2><div class="pick" id="courses" style="grid-template-columns:1fr"></div></div><p>Best times are for the plane and map you have chosen. In a room with friends, a race starts for everyone after a countdown.</p></section>
+<section id="p-friends" hidden><div id="nA" class="f"><label class="f">Your name<input class="in" id="nN" maxlength="14" autocomplete="nickname" placeholder="Pilot"></label>
+<div class="f" style="margin-top:12px"><h2 style="margin:0">Start a room</h2><p>Get a link to send to up to 3 friends. They don't need an account.</p><button class="go" id="nH">Create a room</button></div>
+<div class="f" style="margin-top:16px"><h2 style="margin:0">Join a room</h2><div class="jo"><input class="in" id="nK" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5-character code" aria-label="Room code"><button id="nJ">Join</button></div></div></div>
+<div id="nB" hidden><span>Room code</span><b id="nC"></b><div class="two"><button class="go" id="nL">Copy invite link</button><button id="nX">Leave room</button></div><input class="in" id="nU" style="margin-top:8px" readonly hidden aria-label="Invite link"><ul id="nP"></ul><div class="set" style="margin-top:10px"><button class="sw" id="gun" aria-pressed="true"><span>Guns<small>Friends can shoot each other down. Off during races.</small></span></button></div></div><p id="nS" role="status" hidden></p>
+<p>Browsers connect directly to each other, so people in the room can see your IP address. Only share the link with people you know.</p></section>
+<section id="p-controls" hidden>
+<div><h2>Keyboard</h2><dl><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Throttle up and down</dd><dt><kbd>↓</kbd><kbd>↑</kbd></dt><dd>Climb and dive</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Turn left and right</dd><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Swing the nose with the motors</dd><dt><kbd>Enter</kbd></dt><dd>Launch, take off again after landing, or try again after a crash</dd><dt><kbd>F</kbd></dt><dd>Fire the guns (hold)</dd><dt><kbd>Space</kbd></dt><dd>Stunt: then press ↓ to loop, ← or → to roll</dd><dt><kbd>C</kbd></dt><dd>Change camera</dd><dt><kbd>+</kbd><kbd>−</kbd> <kbd>Z</kbd></dt><dd>Chase camera nearer, farther, back to normal. You can also drag the view and scroll</dd><dt><kbd>N</kbd></dt><dd>Minimap scale</dd><dt><kbd>R</kbd></dt><dd>Restart</dd><dt><kbd>X</kbd></dt><dd>Cut the throttle</dd><dt><kbd>G</kbd></dt><dd>6G (self-levelling) or 3D (free) mode</dd><dt><kbd>H</kbd> <kbd>B</kbd> <kbd>V</kbd></dt><dd>Lights, smoke trail, record video</dd><dt><kbd>I</kbd><kbd>K</kbd> <kbd>J</kbd><kbd>L</kbd> <kbd>U</kbd><kbd>O</kbd></dt><dd>Trim pitch, roll and yaw</dd><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Quick messages to friends</dd><dt><kbd>Esc</kbd></dt><dd>Open or close this menu</dd></dl></div>
+<div><h2>PS5 controller</h2><p id="gpS" aria-live="polite"></p>
+<svg viewBox="0 0 560 320" role="img" aria-label="Controller button map">
+<path d="M120 74H440Q500 76 516 140L542 262Q546 306 508 304Q474 300 448 236H112Q86 300 52 304Q14 306 18 262L44 140Q60 76 120 74Z" fill="#fff" stroke="#2a2f35" stroke-width="4"/>
+<rect data-k="6" x="92" y="8" width="84" height="26" rx="8"/><text x="134" y="27">L2</text><rect data-k="7" x="384" y="8" width="84" height="26" rx="8"/><text x="426" y="27">R2</text>
+<rect data-k="4" x="92" y="40" width="84" height="24" rx="8"/><text x="134" y="58">L1</text><rect data-k="5" x="384" y="40" width="84" height="24" rx="8"/><text x="426" y="58">R1</text>
+<rect data-k="17" x="206" y="86" width="148" height="66" rx="10"/><text x="280" y="124">Touchpad</text>
+<rect data-k="8" x="178" y="84" width="16" height="32" rx="7"/><text x="183" y="134" style="font-size:13px">Create</text><rect data-k="9" x="366" y="84" width="16" height="32" rx="7"/><text x="376" y="134" style="font-size:13px">Options</text>
+<rect data-k="12" x="104" y="98" width="28" height="30" rx="6"/><rect data-k="13" x="104" y="152" width="28" height="30" rx="6"/><rect data-k="14" x="76" y="126" width="30" height="28" rx="6"/><rect data-k="15" x="130" y="126" width="30" height="28" rx="6"/><text x="118" y="119">↑</text><text x="118" y="173">↓</text><text x="91" y="146">←</text><text x="145" y="146">→</text>
+<circle data-k="3" cx="456" cy="106" r="17"/><circle data-k="0" cx="456" cy="174" r="17"/><circle data-k="2" cx="422" cy="140" r="17"/><circle data-k="1" cx="490" cy="140" r="17"/><text x="456" y="112">△</text><text x="456" y="180">✕</text><text x="422" y="146">□</text><text x="490" y="146">○</text>
+<circle data-k="10" cx="200" cy="208" r="36"/><circle data-k="11" cx="360" cy="208" r="36"/><g id="mL"><circle data-k="ls" cx="200" cy="208" r="22"/><text x="200" y="213">L3</text></g><g id="mR"><circle data-k="rs" cx="360" cy="208" r="22"/><text x="360" y="213">R3</text></g>
+</svg>
+<div class="set" style="margin-bottom:12px"><button class="sw" id="tst" aria-pressed="false"><span>Test the buttons<small>Pressing a button only lights it up here. Press ○ to finish.</small></span></button></div>
+<ul id="plist"></ul>
+<h2 style="margin-top:20px">Connecting it</h2><p><b>Cable:</b> plug it in with a USB‑C cable that also carries data.</p><p><b>Bluetooth:</b> hold Create and the PS button until the light flashes quickly, then pick the controller in your Bluetooth settings. If it is still paired to a PS5, switch the console off first.</p></div>
+<div><h2>Real F22S transmitter</h2><p>With an nRF52840 USB dongle, or an Arduino with an nRF24L01+ module, your computer can listen to the plane's own transmitter. It is recognised automatically. Keep the real plane switched off, with its battery unplugged. Launch with Enter, or take off from the runway.</p>
+<p style="margin-top:12px">If a control works backwards, reverse it:</p><div class="set"><label>Throttle<input type="checkbox" id="inv1"></label><label>Yaw<input type="checkbox" id="inv0"></label><label>Climb and dive<input type="checkbox" id="inv3"></label><label>Turn<input type="checkbox" id="inv2"></label><label><span>Throttle stays where I leave it<small>For USB RC transmitters without a self-centring throttle</small></span><input type="checkbox" id="dir"></label></div></div>
+</section>
+<section id="p-settings" hidden>
+<div><h2>Camera</h2><div class="seg" id="cC"></div><div class="set" style="margin-top:8px"><label>Chase distance<input type="range" id="cdR" min="0" max="100"></label><label>Chase height<input type="range" id="ceR" min="0" max="100"></label><button id="cz"><span>Reset the chase camera<small>While flying, drag the view to look around the plane. Scroll or pinch to zoom.</small></span><b>Reset</b></button></div></div>
+<div><h2>Graphics</h2><div class="seg" id="cQ"></div><p style="margin-top:8px">Auto keeps the flight smooth: it lowers the detail as soon as the picture slows down.</p></div>
+<div class="set"><button class="sw" id="snd"><span>Sound</span></button><label>Volume<input type="range" id="vol" min="0" max="100"></label><label>Engine volume<input type="range" id="ev" min="0" max="100"></label><button class="sw" id="txb"><span>On-screen sticks</span></button><button class="sw" id="smk"><span>Smoke trail</span></button><button class="sw" id="full" aria-pressed="false"><span>Full screen</span></button><button class="sw" id="crook" aria-pressed="false"><span>Badly trimmed plane<small>Pulls to one side, so you can practise trimming</small></span></button><button id="reg"><span>Record a video<small>Starts when you go back to flying and saves to your downloads</small></span><b>Record</b></button></div>
+<div><h2>How realistic is it?</h2><p>The F22S uses the weight and size from its manual. The other four planes are believable but made up. Motor power, stall, battery life and gun damage are made up for the game: the real plane has no guns and loses signal much sooner. The F22S is drawn twice its real size, and the inset view zooms in on it.</p></div>
+</section>
+</div>
+<footer><button class="go" id="resume">Fly</button><button id="re">Restart</button></footer>
+</div>
+</div>
+<script src="lib/three.min.js?v=1798559337"></script>
+<script src="sim.js?v=1798559337"></script>
+<script src="planes.js?v=1798559337"></script>
+<script src="terra.js?v=1798559337"></script>
+<script src="cinema.js?v=1798559337"></script>
+<script src="life.js?v=1798559337"></script>
+<script src="scene.js?v=1798559337"></script>
+<script src="lib/peerjs.min.js?v=1798559337"></script>
+<script src="audio.js?v=1798559337"></script>
+<script src="net.js?v=1798559337"></script>
+<script src="game.js?v=1798559337"></script>
+</body></html>
