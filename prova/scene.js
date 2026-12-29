@@ -274,7 +274,7 @@ const size=()=>{const r=view.getBoundingClientRect();if(!r.width||!r.height)retu
 const ro=new ResizeObserver(size);ro.observe(view);
 const quality=q=>{lvl=q;dpr=Math.min(devicePixelRatio||1,[.8,1.25,2][q]);ig.instanceCount=[9000,42000,NB][q];if(sun){const m=q>1?2048:1024;if(sun.shadow.map&&sun.shadow.mapSize.x!==m){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(m,m)}size()};
 quality(2);
-return{tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
+return{get scena(){return sc},get sole(){return sun},tempi:()=>({...CN.ms}),set misura(v){CN.prof=v},set rec(n){rec=n},get size(){return[rtM?.width||0,rtM?.height||0]},load,setPlane,setMates,eye:()=>{const f=V3(0,0,-1).applyQuaternion(cam.quaternion);return{p:cam.position.toArray(),f:f.toArray()}},shake(v){shk=v},course(c){CC=c;buildCourse()},setGate,debris,quality,cones:CONES,get trees(){return W0.trees},get solids(){return W0.solids},info:()=>rn.info.render,
  clear(){noDeb();sp.a.fill(0);sp.l.fill(0)},
  project(p){const v=V3(...p),b=v.clone().applyMatrix4(cam.matrixWorldInverse).z>0;v.project(cam);return{x:b?-v.x:v.x,y:b?-v.y:v.y,b}},
  draw(S,I,G,dt){CN.tick();time+=dt;if(!PM||!sc)return;const p=S.p,g=PM.g;PM.an=(PM.an||0)+dt*70*S.pw;pose(PM,p,S.q,S,I.lx,G.led&&G.plane);g.visible=!(S.mode==='crash'&&deb.length&&S.hit?.sf==='acqua');
