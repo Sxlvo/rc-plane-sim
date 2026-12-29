@@ -10,6 +10,9 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers
 - a chase camera you can drag and zoom
+- an onboard view from inside each plane's cockpit, seen through its own tinted canopy, with working dials
+- tight gaps to fly through: barns, a pipe, rock arches, viaducts, open hangars, a bell tower. Collisions follow the real shape of every object, and the full map marks the gaps in orange
+- a quiet score for gaps, low passes, close calls, rolls, loops, inverted flight, landings and gates (switch it off in Settings)
 - an artificial horizon and a spirit level to keep the wings straight
 - a full map with places, friends and gates
 - automatic graphics quality that keeps the flight smooth on slower devices

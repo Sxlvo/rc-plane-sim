@@ -7,7 +7,7 @@ const nm=s=>String(s??'').replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u2
 /* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, porte, tempo finale */
 const KEYS=['f22','tr','ac','al','av'];
 function state(d){if(!Array.isArray(d)||d.length!==20||!d.every(num))return null;const q=d.slice(3,7),m=Math.hypot(...q);if(m<.5||m>1.5)return null;
- return{p:d.slice(0,3).map(v=>cl(v,-2300,2300)),q:q.map(v=>v/m),v:d.slice(7,10).map(v=>cl(v,-80,80)),pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&127,pl:KEYS[d[15]]||'f22',gi:cl(d[16]|0,0,99),ft:cl(d[17],0,9999),hp:cl(d[18],0,100),ko:cl(d[19]|0,0,999)}}
+ return{p:d.slice(0,3).map(v=>cl(v,-2300,2300)),q:q.map(v=>v/m),v:d.slice(7,10).map(v=>cl(v,-80,80)),pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&255,pl:KEYS[d[15]]||'f22',gi:cl(d[16]|0,0,99),ft:cl(d[17],0,9999),hp:cl(d[18],0,100),ko:cl(d[19]|0,0,999)}}
 const pack=o=>[...o.p.map(v=>+v.toFixed(2)),...o.q.map(v=>+v.toFixed(4)),...o.v.map(v=>+v.toFixed(2)),+o.pw.toFixed(2),+o.el.toFixed(2),+o.ail.toFixed(2),+o.lx.toFixed(2),o.fl,Math.max(0,KEYS.indexOf(o.pl)),o.gi|0,+(o.ft||0).toFixed(2),Math.round(o.hp??100),o.ko|0];
 const add=(i,n)=>{pals.set(i,{id:i,n:nm(n),s:null,at:performance.now()});on.pals?.()},del=i=>{const p=pals.get(i);if(p){pals.delete(i);on.pals?.();on.left?.(p.n)}};
 const tx=(c,m)=>{try{if(c?.open)c.send(m)}catch{}},all=(m,but)=>{for(const[i,l]of links)if(i!==but)tx(l.c,m)};
