@@ -4,6 +4,7 @@ Simulatore di volo 3D nel browser per aeromodelli radiocomandati, nato per allen
 
 **Gioca:** https://sxlvo.github.io/rc-plane-sim/
 
+- terreno eroso da 2 milioni di gocce, mare a 72 onde, cielo di Rayleigh e Mie, nuvole attraversabili
 - 5 aerei, 4 mappe (campo, costa, montagne, deserto), giorno, tramonto e sera
 - lezione guidata e tre percorsi a ostacoli a tempo
 - volo online con gli amici, fino a 4 piloti, con sfide sui percorsi
@@ -25,12 +26,16 @@ I browser si collegano fra loro con WebRTC: la posizione degli aerei non passa d
 | --- | --- |
 | `sim.js` | fisica del volo, aerei, percorsi |
 | `planes.js` | modelli 3D degli aerei |
-| `scene.js` | mondi, cielo, effetti, resa finale |
+| `terra.js` | mappa delle altezze già calcolata e rumore 3D delle nuvole |
+| `cinema.js` | cielo, materiali del terreno, mare, aria, nuvole, mosso |
+| `scene.js` | mondi, oggetti, effetti, resa finale |
 | `audio.js` | suoni generati al volo |
 | `net.js` | stanze e collegamento fra piloti |
 | `game.js` | comandi, istruttore, interfaccia |
 
 Nessuna compilazione: basta servire la cartella, per esempio con `python3 -m http.server`.
+
+Aggiungi `#tempi` all'indirizzo per vedere quanto costa ogni effetto alla scheda video. Il generatore del terreno è in `strumenti/`.
 
 Librerie incluse in `lib/`, entrambe con licenza MIT: [three.js](https://threejs.org) r128 e [PeerJS](https://github.com/peers/peerjs) 1.5.4.
 

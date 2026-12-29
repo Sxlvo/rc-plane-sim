@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),cl=Sim.cl;
 const I={thr:0,lx:0,rx:0,ry:0,g6:true,tp:0,tr:0,tm:0,bp:0,br:0,wind:0};
-const G={tx:true,plane:true,bound:true,up:false,led:true,arm:false,cam:0,pause:true,lesson:-1,turn:0,ph:0,over:false,snd:false,gnd:false,q:'auto',pl:'f22',map:'campo',time:'giorno',crs:-1,gi:0,t0:0,ct:0,smoke:false,menu:true,gate:null,ox:0,go:0,ft:0,vol:.7};
+const G={tx:true,plane:true,bound:true,up:false,led:true,arm:false,cam:0,pause:true,lesson:-1,turn:0,ph:0,over:false,snd:false,gnd:false,q:'auto',pl:'f22',map:'campo',time:'tramonto',crs:-1,gi:0,t0:0,ct:0,smoke:false,menu:true,gate:null,ox:0,go:0,ft:0,vol:.7};
 let S=Sim.fresh();
 const btn=t=>gpOn?` (${t})`:'';let gpOn=false,ps=true;
 
@@ -15,6 +15,9 @@ const pre=()=>S.mode==='hand'||S.mode==='ground'&&!S.flown;
 /* parte al primo clic o tasto, come chiedono i browser */
 const fx=(k,x)=>G.snd&&Snd.fx(k,x),beep=(n=1)=>fx(n>1?'bip2':'bip');
 const setS=(v,sv)=>{G.snd=v;$('snd').setAttribute('aria-pressed',v);$('snd').textContent='Suono: '+(v?'sì':'no');if(v)Snd.init();Snd.vol(v?G.vol:0);if(sv)store()};
+/* registrazione: 4 pose per fotogramma, così il mosso è quello di una cinepresa */
+let mr=null;$('reg').onclick=()=>{if(mr){mr.stop();return}const c=$('gl'),ty=['video/mp4;codecs=avc1.640033','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));if(!ty||!c.captureStream||!R3){flash('Questo browser non registra video.');return}
+ R3.rec=4;const L=[];mr=new MediaRecorder(c.captureStream(60),{mimeType:ty,videoBitsPerSecond:24e6});mr.ondataavailable=e=>e.data.size&&L.push(e.data);mr.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(L,{type:ty}));a.download='volo.'+(ty.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2e4);mr=null;R3.rec=0;$('reg').textContent='Registra video';$('reg').setAttribute('aria-pressed',false)};mr.start();$('reg').textContent='Ferma e salva';$('reg').setAttribute('aria-pressed',true);if(open())show()};
 $('snd').onclick=()=>setS(!G.snd,1);$('vol').oninput=()=>{G.vol=$('vol').value/100;if(!G.snd)setS(true);Snd.vol(G.vol);store()};
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(G.snd)Snd.init()},{capture:true});
 /* da che lato dello schermo arriva un suono */
@@ -54,15 +57,17 @@ let lvl=2;const setQ=v=>{G.q=v;$('qual').value=v;lvl=v==='auto'?(matchMedia('(po
 $('full').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.())?.catch?.(()=>{})};
 $('re').onclick=()=>reset();$('go').onclick=()=>primary();
 for(let i=0;i<4;i++){try{$('inv'+i).checked=localStorage.getItem('f22inv'+i)==='1'}catch{}$('inv'+i).onchange=e=>{try{localStorage.setItem('f22inv'+i,e.target.checked?'1':'0')}catch{}}}
+/* #tempi nell'indirizzo mostra quanto costa ogni effetto alla scheda video */
+if(R3)window.motore=R3;let fps=0,cpu=0;const tempi=()=>{const on=location.hash==='#tempi';if(R3)R3.misura=on;let e=$('tmp');if(!on){e?.remove();return}if(!e){e=document.createElement('pre');e.id='tmp';e.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99;margin:0;padding:10px 12px;background:#0c1b27e6;color:#fff;border-radius:8px;font:13px/1.5 ui-monospace,monospace';document.body.append(e)}const L=Object.entries(R3.tempi()).sort((a,b)=>b[1]-a[1]);e.textContent=L.map(([n,v])=>v.toFixed(2).padStart(6)+' ms  '+n).join('\n')+'\n'+L.reduce((a,[,v])=>a+v,0).toFixed(2).padStart(6)+' ms  totale scheda video\n'+cpu.toFixed(2).padStart(6)+' ms  processore\n'+fps.toFixed(0).padStart(6)+' fps a '+R3.size.join('x')};addEventListener('hashchange',tempi);setInterval(()=>location.hash==='#tempi'&&tempi(),500);
 let ft=0,fm='';const flash=t=>{fm=t;ft=performance.now()+3500};
-const store=()=>{try{localStorage.setItem('f22sim',JSON.stringify({pl:G.pl,m:G.map,tm:G.time,sm:G.smoke,sn:G.snd,vo:G.vol,g:G.gnd,q:G.q,w:$('wind').value,c:G.cam,d:$('dir').checked,t:[I.tp,I.tr,I.tm]}))}catch{}};
+const store=()=>{try{localStorage.setItem('f22sim',JSON.stringify({vr:3,pl:G.pl,m:G.map,tm:G.time,sm:G.smoke,sn:G.snd,vo:G.vol,g:G.gnd,q:G.q,w:$('wind').value,c:G.cam,d:$('dir').checked,t:[I.tp,I.tr,I.tm]}))}catch{}};
 $('dir').onchange=store;
-let sn0=true;try{const d=JSON.parse(localStorage.getItem('f22sim')||'null');if(d){$('wind').value=d.w;I.wind=+$('wind').value||0;$('dir').checked=!!d.d;[I.tp,I.tr,I.tm]=d.t.map(Number);setCam([0,1,2].includes(+d.c)?+d.c:0);if(Sim.PL[d.pl])G.pl=d.pl;if(MAPS[d.m])G.map=d.m;if(TIMES[d.tm])G.time=d.tm;G.smoke=!!d.sm;if(d.vo>=0&&d.vo<=1)G.vol=+d.vo;if(d.sn===false)sn0=false;G.gnd=!!d.g;if(['auto','0','1','2'].includes(d.q))G.q=d.q}}catch{}
+let sn0=true;try{const d=JSON.parse(localStorage.getItem('f22sim')||'null');if(d){$('wind').value=d.w;I.wind=+$('wind').value||0;$('dir').checked=!!d.d;[I.tp,I.tr,I.tm]=d.t.map(Number);setCam([0,1,2].includes(+d.c)?+d.c:0);if(Sim.PL[d.pl])G.pl=d.pl;if(MAPS[d.m])G.map=d.m;if(TIMES[d.tm]&&d.vr===3)G.time=d.tm;G.smoke=!!d.sm;if(d.vo>=0&&d.vo<=1)G.vol=+d.vo;if(d.sn===false)sn0=false;G.gnd=!!d.g;if(['auto','0','1','2'].includes(d.q))G.q=d.q}}catch{}
 setQ(G.q);panel(true);G.cu=G.cam;$('vol').value=G.vol*100;G.snd=sn0;$('snd').setAttribute('aria-pressed',sn0);$('snd').textContent='Suono: '+(sn0?'sì':'no');
 /* ---------- scelta di aereo, mappa, ora ---------- */
 const chips=(id,o,k,f)=>{$(id).innerHTML=Object.keys(o).map(i=>`<button data-v="${i}"><b>${o[i].n}</b>${o[i].d?`<span>${o[i].d}</span>`:''}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b)f(b.dataset.v)};};
 const mark=()=>{for(const[id,v]of[['cP',G.pl],['cM',G.map],['cT',G.time]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);const p=Sim.PL[G.pl];for(const[i,v]of[['bV',p.v],['bG',p.g],['bF',p.f]])$(i).style.width=v*100+'%'};
-let busy2=0;const world=()=>{if(!R3)return;const n=++busy2;$('load').hidden=false;setTimeout(()=>{if(n!==busy2)return;try{R3.load(G.map,G.time)}catch(e){console.error(e);$('no3d').hidden=false}S=Sim.fresh(true);$('load').hidden=true},40)};
+let busy2=0;const world=()=>{if(!R3)return;const n=++busy2;$('load').hidden=false;setTimeout(async()=>{try{await Terra.ready}catch(e){console.error(e);$('no3d').hidden=false;return}if(n!==busy2)return;try{R3.load(G.map,G.time)}catch(e){console.error(e);$('no3d').hidden=false}S=Sim.fresh(true);$('load').hidden=true},40)};
 const setP=v=>{G.pl=v;Sim.setPlane(v);R3?.setPlane(v);if(!Sim.PL[v].gear)G.gnd=false;$('from').textContent='Partenza: '+(G.gnd?'da terra':'a mano');S=Sim.fresh(true);mark();store()};
 const guest=()=>Net.role==='guest',only=()=>{flash('Mappa, ora, vento e sfide li sceglie chi ha creato la stanza.');nst('Mappa, ora, vento e sfide li sceglie chi ha creato la stanza.')};
 const setM=(v,f)=>{if(G.map===v)return;if(guest()&&!f)return only();G.map=v;mark();store();world();tell()},setT=(v,f)=>{if(G.time===v)return;if(guest()&&!f)return only();G.time=v;mark();store();world();tell()};
@@ -213,7 +218,7 @@ function gates(q){if(S.mode!=='fly'||G.win)return;const C=Sim.COURSES[G.crs].g;i
   if(G.gi===C.length&&G.go){G.ft=Math.max(.01,G.ct);res.set(Net.me,G.ft);rank()}
   else if(G.gi===C.length){const t=G.ct,b=REC[rk()],p=par(),m=t<=p?'Oro':t<=p*1.25?'Argento':t<=p*1.6?'Bronzo':'Percorso completato';const rec=!b||t<b;if(rec){REC[rk()]=t;try{localStorage.setItem('f22rec',JSON.stringify(REC))}catch{}}G.win=`${m}: ${tf(t)}. ${rec?'Nuovo record!':'Record '+tf(b)+'.'} ${t>p?'Per l\'oro serve '+tf(p)+'. ':''}Ora puoi atterrare o ricominciare.`}}}
 let pt=0,acc=0,fr=16,fc=0,lf=0;
-function frame(n){const dt=Math.min(.05,(n-pt)/1000||0);pt=n;
+function frame(n){const c0=performance.now();fps+=(1000/Math.max(n-pt,1)-fps)*.05;const dt=Math.min(.05,(n-pt)/1000||0);pt=n;
  pads(dt);keys(dt);
  if(G.go){const l=G.go-n;if(l>0){const c=Math.ceil(l/1000);if(c!==G.cd){G.cd=c;fx('conto')}G.ct=0;if(S.mode!=='hand')I.thr=Math.min(I.thr,.05)}else{if(G.cd){G.cd=0;fx('via');flash(S.mode==='hand'?'Via! Lancia.':'Via! Gas e decolla.')}if(!G.ft)G.ct=-l/1000}}
  const c3=G.go>n?Math.ceil((G.go-n)/1000):G.go&&n-G.go<900?'VIA!':'';if($('cnt').textContent!==String(c3)){$('cnt').textContent=c3;$('cnt').hidden=!c3}
@@ -231,7 +236,7 @@ function frame(n){const dt=Math.min(.05,(n-pt)/1000||0);pt=n;
  if(R3&&G.q==='auto'&&(!G.pause||G.menu)&&!document.hidden){fr=fr*.98+Math.min(n-lf,200)*.02;if(++fc>150&&fr>30&&lvl>0){R3.quality(--lvl);fc=0;fr=16}}lf=n;
  const pl=mates(n);if(R3){R3.setMates(pl,dt);if(G.snd&&Snd.on){const e=R3.eye();Snd.update({...S,pl:G.pl,lx:I.lx},pl.filter(m=>m.on&&m.p&&!m.crash),e,{map:G.map,time:G.time,wind:I.wind,x:e.p[0],y:e.p[1]},dt,G.pause||G.menu)}}
  if(Net.role&&n-snt>45){snt=n;Net.send({p:S.p,q:S.q,v:G.pause?[0,0,0]:S.v,pw:G.pause?0:S.pw,el:S.el,ail:S.ail,lx:I.lx,fl:(S.mode==='fly'||S.mode==='ground'?1:0)|(S.mode==='crash'?2:0)|(G.led?4:0)|(G.smoke?8:0)|(G.menu?0:16),pl:G.pl,gi:G.gi,ft:G.ft})}
- ui();hud();if(R3){R3.draw(S,I,G,dt);near()}requestAnimationFrame(frame)}
+ ui();hud();if(R3){R3.draw(S,I,G,dt);near()}cpu+=(performance.now()-c0-cpu)*.05;requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){paus(true);Snd.vol(0)}else if(G.snd)Snd.vol(G.vol)});
 
 /* ---------- volo in compagnia ---------- */
