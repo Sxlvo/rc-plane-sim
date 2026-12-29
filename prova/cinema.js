@@ -72,7 +72,7 @@ const sunCol=S=>{const s=optJ([0,RP+60,0],[S.x,S.y,S.z],40);return bR.map((b,i)=
 /* ---- roccia: rumore ripetibile in una sola texture (rilievo, due pendenze, tono) ---- */
 const rock=(()=>{const n=512,h=new Float32Array(n*n),per=(x,y,p,s)=>{const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);const H=(a,b)=>{a=((a%p)+p)%p;b=((b%p)+p)%p;const q=Math.sin(a*127.1+b*311.7+s*74.7)*43758.5453;return q-Math.floor(q)};return(H(i,j)*(1-f)+H(i+1,j)*f)*(1-g)+(H(i,j+1)*(1-f)+H(i+1,j+1)*f)*g};
  const v=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){let r=0,a=.5,x=i/n,y=j/n,t=0;const wx=per(x*4,y*4,4,9)*.12,wy=per(x*4,y*4,4,5)*.12;for(let o=0;o<6;o++){const p=5<<o,k=1-Math.abs(2*per((x+wx)*p,(y+wy)*p,p,o)-1);r+=a*k*k;t+=a*per(x*p,y*p,p,o+20);a*=.55}h[j*n+i]=r;v[j*n+i]=t}
- const a=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,dx=h[j*n+(i+1)%n]-h[j*n+(i+n-1)%n],dy=h[(j+1)%n*n+i]-h[(j+n-1)%n*n+i];a.set([h[k]*200,128+dx*420,128+dy*420,cl(v[k]*235,0,255)],k*4)}return dtex(a,n,n,T.RGBAFormat,T.UnsignedByteType,{mip:1,rep:1,an:8})})();
+ const a=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,dx=h[j*n+(i+1)%n]-h[j*n+(i+n-1)%n],dy=h[(j+1)%n*n+i]-h[(j+n-1)%n*n+i];a.set([h[k]*200,128+dx*420,128+dy*420,cl(v[k]*235,0,255)],k*4)}return dtex(a,n,n,T.RGBAFormat,T.UnsignedByteType,{mip:1,rep:1,an:4})})();
 const TU={hT,shT,rk:{value:rock},tt:{value:0},S:suU.S,wl:{value:-99},cs:{value:1},st:{value:0}};
 const TERR=`varying vec3 wP,vN;uniform sampler2D hT,shT,rk;uniform float tt,wl,cs,st;const float EX=${E}.;
 vec2 huv(vec2 p,float n){return ((p+EX)/(2.*EX)*(n-1.)+.5)/n;}
@@ -82,7 +82,7 @@ vec4 tri(vec3 p,vec3 w,float s,out vec3 dn){vec3 X=PX*s,Y=PY*s;vec4 a=vec4(.5),b
 /* mp: 0 campo, 1 costa, 2 monti, 3 deserto. GC: colore del suolo vicino */
 function terrMat(gT,mp,GC,n,low){const m=new T.MeshStandardMaterial({map:gT,roughness:1,envMapIntensity:.8});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,TU,STAT);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP,vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;vN=normal;');
- s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR+SHF).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=fbm(q*.045),n2=texture2D(rk,q*.021+.3).a*.94;PX=dFdx(wP);PY=dFdy(wP);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR+SHF).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=texture2D(rk,q*.0088).a*.98,n2=texture2D(rk,q*.021+.3).a*.94;PX=dFdx(wP);PY=dFdy(wP);
  float mw=(1.-smoothstep(13.6,14.4,abs(q.x)))*smoothstep(-108.,-107.,q.y)*(1.-smoothstep(11.,12.,q.y));
  vec4 ht=texture2D(hT,huv(q,${n}.));vec3 mN=normalize(vec3(ht.y,sqrt(max(1.-ht.y*ht.y-ht.z*ht.z,.02)),ht.z));float dpz=ht.w,rgh=1.,cam=length(vViewPosition);`+GC+`
  vec3 N=mN;float sl=mN.y,al=wP.y;

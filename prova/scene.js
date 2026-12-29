@@ -100,11 +100,11 @@ const std=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:C(c),roughne
 const shape=(P,d,m,p)=>{const g=new T.ExtrudeGeometry(new T.Shape(P.map(a=>new T.Vector2(...a))),{depth:d,bevelEnabled:false}),e=new T.Mesh(g,m);e.castShadow=e.receiveShadow=true;p.add(e);return e};
 
 /* ---- erba ---- */
-const PATCH=46,NB=34000,PF=190,NF=26000,ig=new T.InstancedBufferGeometry();ig.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,0,0,1,0,0,-.75,.5,0,.75,.5,0,0,1,0]),3));ig.setIndex([0,1,2,2,1,3,2,3,4]);
+const PATCH=46,NB=30000,PF=180,NF=24000,ig=new T.InstancedBufferGeometry();ig.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,0,0,1,0,0,-.75,.5,0,.75,.5,0,0,1,0]),3));ig.setIndex([0,1,2,2,1,3,2,3,4]);
 {const a=new Float32Array(NB*4);for(let i=0;i<NB*4;i++)a[i]=Math.random();ig.setAttribute('o',new T.InstancedBufferAttribute(a,4))}
 const igF=new T.InstancedBufferGeometry();igF.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,0,0,1,0,0,.25,1,0]),3));igF.setIndex([0,1,2]);igF.setAttribute('o',ig.attributes.o);
-const gu={hT:CN.TU.hT,hn:{value:512},cf:{value:new T.Vector2()},c:{value:new T.Vector2()},t:{value:0},w:{value:0},fc:su.hz,fd:{value:.00125},lc:{value:V3(1,1,1)},mp:{value:0},...CN.STAT,S:su.S};
-const mkGrass=(geo,far)=>{const PATCH=far?PF:46,m=new T.Mesh(geo,new T.ShaderMaterial({side:T.DoubleSide,uniforms:gu,vertexShader:'#define OCT 3\n'+NOISE+CN.SHF+`attribute vec4 o;uniform vec2 c,cf;uniform sampler2D hT;uniform vec3 lc;uniform float t,w,mp,hn;varying vec3 vc;varying float vd,vy;
+const gu={hT:CN.TU.hT,rk:CN.TU.rk,hn:{value:512},cf:{value:new T.Vector2()},c:{value:new T.Vector2()},t:{value:0},w:{value:0},fc:su.hz,fd:{value:.00125},lc:{value:V3(1,1,1)},mp:{value:0},...CN.STAT,S:su.S};
+const mkGrass=(geo,far)=>{const PATCH=far?PF:46,m=new T.Mesh(geo,new T.ShaderMaterial({side:T.DoubleSide,uniforms:gu,vertexShader:'#define OCT 3\n'+NOISE+CN.SHF+`attribute vec4 o;uniform vec2 c,cf;uniform sampler2D hT,rk;uniform vec3 lc;uniform float t,w,mp,hn;varying vec3 vc;varying float vd,vy;
  void main(){vec2 c0=${far?'cf':'c'},p=o.xy*${PATCH}.;p=c0+mod(p-c0+${PATCH/2}.,${PATCH}.)-${PATCH/2}.;float d=length(p-c0)/${PATCH/2}.,R=length(p);vec4 ht=texture2D(hT,((p+${Terra.E}.)/${2*Terra.E}.*(hn-1.)+.5)/hn);
  float mw=step(abs(p.x),14.)*step(-107.5,p.y)*step(p.y,11.5),rw=step(abs(p.x),4.04)*step(-95.,p.y)*step(p.y,3.);
  float veg=1.;if(mp==1.)veg=1.-smoothstep(27.,37.,p.x+6.*vn(p*.12));if(mp==2.)veg=smoothstep(58.,66.,length(p-vec2(-122.,-70.)));if(mp==3.)veg=step(.9,vn(p*.7)*.6+o.z*.5);if(mp==4.)veg=step(-83.,p.x)*step(-123.5,p.y)*max(step(p.x,52.3),max(step(73.6,p.x)*step(p.x,81.1),step(95.,p.x)*step(p.x,121.)))*(1.-step(42.,p.x)*step(19.,p.y))*(1.-step(90.,p.x)*max(step(abs(p.y+20.),3.),step(abs(p.y+86.),3.)));
@@ -113,7 +113,7 @@ const mkGrass=(geo,far)=>{const PATCH=far?PF:46,m=new T.Mesh(geo,new T.ShaderMat
  float a=o.w*6.283,wd=${far?'(.03+.0021*length(p-cameraPosition.xz))*(.5+o.z)':'.0125+.0017*length(p-cameraPosition.xz)'};vec2 dr=vec2(cos(a),sin(a));float y=position.y;
  float g=sin(t*2.2+p.x*.35+p.y*.5)+.5*sin(t*4.1+p.y*1.3);vec2 bend=(vec2(cos(a*3.),sin(a*3.))*.35+vec2(.05,.16*w)*(.6+.4*g))*H*y*y;
  vec3 P=vec3(p.x+dr.x*position.x*wd+bend.x,ht.x+H*y,p.y+dr.y*position.x*wd+bend.y);
- float m=fbm(p*.045);vec3 col=mix(vec3(.10,.165,.035),vec3(.235,.27,.075),o.z*.75+.25*n);col*=mix(vec3(.82,.92,.72),vec3(1.22,1.1,.95),smoothstep(.3,.7,m));col=mix(col,vec3(.4,.35,.17),step(mp==3.?.0:.93,o.w)*.7);
+ float m=texture2D(rk,p*.0088).a*.98;vec3 col=mix(vec3(.10,.165,.035),vec3(.235,.27,.075),o.z*.75+.25*n);col*=mix(vec3(.82,.92,.72),vec3(1.22,1.1,.95),smoothstep(.3,.7,m));col=mix(col,vec3(.4,.35,.17),step(mp==3.?.0:.93,o.w)*.7);
  if(mp==2.&&o.w<.035)col=mix(vec3(.9,.85,.3),vec3(.75,.35,.8),step(.5,fract(o.z*13.)))*.85;
  col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,.84)*vec3(.62,.76,.74);vc=col*lc*(H>.01?mix(vec3(.34,.42,.6),vec3(1.),stSh(P,S)):vec3(1.));vy=y;vec4 mv=viewMatrix*vec4(P,1.);vd=-mv.z;gl_Position=projectionMatrix*mv;}`,
  fragmentShader:'varying vec3 vc;varying float vd,vy;uniform vec3 fc;uniform float fd;void main(){gl_FragColor=vec4(mix(fc,vc*mix(1.04,.625+1.06*clamp(vy,0.,1.),.25+.75*exp(-vd*.02)),exp(-fd*fd*vd*vd)),1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'}));m.frustumCulled=false;m.userData.keep=1;return m},grass=mkGrass(ig,0),grassF=mkGrass(igF,1);
@@ -123,17 +123,17 @@ const mesa=(x,z)=>{const r=Math.hypot(x,z),v=fb(x*.0038+1.7,z*.0038+4)+.05*vn(x*
 const HG={};
 const GCOL=[`
  vec3 g=mix(a,b,smoothstep(8.,70.,R)*.65+.2);g*=mix(vec3(.82,.92,.72),vec3(1.22,1.1,.95),smoothstep(.3,.7,n));g=mix(g,vec3(.23,.2,.085),smoothstep(.62,.82,n2)*.35);g=mix(g,g*vec3(1.05,1.12,.92)*(.92+.16*step(.5,fract(q.x/5.6))),mw);
- g=mix(g,vec3(.045,.075,.022)*(.7+.8*fbm(q*.05)),smoothstep(230.,330.,R)*.85);{float tk=texture2D(rk,q*.19).r*.62+texture2D(rk,q*.83+.37).r*.5;g*=mix(1.,.62+.8*tk,exp(-cam*.007)*(1.-mw*.45));}g=mix(vec3(dot(g,vec3(.3,.6,.1))),g,.86)*vec3(.6,.72,.7);`,
+ if(R>230.)g=mix(g,vec3(.045,.075,.022)*(.7+.8*n2),smoothstep(230.,330.,R)*.85);{float tk=texture2D(rk,q*.19).r*.62+texture2D(rk,q*.83+.37).r*.5;g*=mix(1.,.62+.8*tk,exp(-cam*.007)*(1.-mw*.45));}g=mix(vec3(dot(g,vec3(.3,.6,.1))),g,.86)*vec3(.6,.72,.7);`,
 `vec3 g=mix(a,b,smoothstep(8.,70.,R)*.65+.2);g*=mix(vec3(.9,.95,.72),vec3(1.25,1.12,.9),smoothstep(.3,.7,n));g=mix(g,g*vec3(1.05,1.12,.92)*(.92+.16*step(.5,fract(q.x/5.6))),mw);
- g=mix(g,vec3(.06,.085,.03)*(.7+.8*fbm(q*.05)),smoothstep(230.,330.,R)*.8)*vec3(.64,.74,.66);{float tk=texture2D(rk,q*.19).r*.62+texture2D(rk,q*.83+.37).r*.5;g*=mix(1.,.62+.8*tk,exp(-cam*.007)*(1.-mw*.45));}
- vec3 s=vec3(.62,.5,.33)*(.82+.25*fbm(q*.6)+.12*vn(q*6.));s*=.93+.09*sin(q.x*2.4+3.*vn(q*.4));s=mix(s,s*vec3(.55,.52,.48),smoothstep(-.25,-.62,wP.y));float sd=smoothstep(27.,37.,q.x+6.*vn(q*.12));g=mix(g,s,sd);if(q.x>300.){g=mix(s,vec3(.075,.105,.04)*(.7+.8*fbm(q*.03)),smoothstep(2.,14.,wP.y));}`,
+ if(R>230.)g=mix(g,vec3(.06,.085,.03)*(.7+.8*n2),smoothstep(230.,330.,R)*.8);g*=vec3(.64,.74,.66);{float tk=texture2D(rk,q*.19).r*.62+texture2D(rk,q*.83+.37).r*.5;g*=mix(1.,.62+.8*tk,exp(-cam*.007)*(1.-mw*.45));}
+ float sd=smoothstep(27.,37.,q.x+6.*vn(q*.12));vec3 s=vec3(.62,.5,.33);if(sd>0.){s*=(.82+.25*fbm(q*.6)+.12*vn(q*6.));s*=.93+.09*sin(q.x*2.4+3.*vn(q*.4));s=mix(s,s*vec3(.55,.52,.48),smoothstep(-.25,-.62,wP.y));g=mix(g,s,sd);}if(q.x>300.){g=mix(s,vec3(.075,.105,.04)*(.7+.8*fbm(q*.03)),smoothstep(2.,14.,wP.y));}`,
 `vec3 g=mix(a,b,smoothstep(8.,70.,R)*.65+.2);g*=mix(vec3(.75,1.,.72),vec3(1.1,1.12,.85),smoothstep(.3,.7,n));g=mix(g,g*vec3(1.05,1.12,.92)*(.92+.16*step(.5,fract(q.x/5.6))),mw);g*=vec3(.5,.63,.54);{float tk=texture2D(rk,q*.19).r*.62+texture2D(rk,q*.83+.37).r*.5;g*=mix(1.,.62+.8*tk,exp(-cam*.007)*(1.-mw*.45));}
  g=mix(g,vec3(.035,.06,.022),smoothstep(230.,360.,R)*.7);float lk=length(q-vec2(-122.,-70.));g=mix(g,vec3(.2,.19,.17)*(.7+.6*vn(q*2.5)),smoothstep(66.,60.,lk+3.*vn(q*.2)));`,
 `vec3 s=mix(vec3(.55,.32,.17),vec3(.68,.45,.26),n);s*=.8+.3*fbm(q*.5)+.14*vn(q*7.);s*=.95+.07*sin(q.y*1.7+q.x*.5+5.*vn(q*.15));vec3 g=mix(s,vec3(.36,.2,.12),smoothstep(.6,.8,n2)*.4);g=mix(g,g*.9,mw);
  g*=vec3(.8,.78,.76);`];
 const terrain=(id,mp,q)=>{const n=q?(id==='campo'||id==='festa'?190:290):120,g=new T.PlaneGeometry(2,2,n,n);g.rotateX(-Math.PI/2);const p=g.attributes.position,E=Terra.E,w=u=>Math.sign(u)*E*(Math.abs(u)*.3+u*u*.7);for(let i=0;i<p.count;i++){const x=w(p.getX(i)),z=w(p.getZ(i));p.setXYZ(i,x,HG[id](x,z),z)}g.computeVertexNormals();
  const e=new T.Mesh(g,CN.terrMat(gT,mp,GCOL[mp],id==='monti'||id==='costa'?1024:512,!q)),K=6,src=g.index.array,B=Array.from({length:K*K},()=>[]);for(let i=0;i<src.length;i+=6){const f=i/6,X=f%n,Y=Math.floor(f/n),b=B[Math.floor(Y*K/n)*K+Math.floor(X*K/n)];for(let j=0;j<6;j++)b.push(src[i+j])}
- for(const b of B){const q2=new T.BufferGeometry();for(const a in g.attributes)q2.setAttribute(a,g.attributes[a]);q2.setIndex(b);const bx=new T.Box3(),v=V3();for(const i of b)bx.expandByPoint(v.fromBufferAttribute(p,i));q2.boundingBox=bx;q2.boundingSphere=bx.getBoundingSphere(new T.Sphere());const m=new T.Mesh(q2,e.material);m.receiveShadow=true;W0.g.add(m);W0.ter=m}};
+ for(const b of B){const q2=new T.BufferGeometry();for(const a in g.attributes)q2.setAttribute(a,g.attributes[a]);q2.setIndex(b);const bx=new T.Box3(),v=V3();for(const i of b)bx.expandByPoint(v.fromBufferAttribute(p,i));q2.boundingBox=bx;q2.boundingSphere=bx.getBoundingSphere(new T.Sphere());const m=new T.Mesh(q2,e.material);m.receiveShadow=true;m.renderOrder=.5;W0.g.add(m);W0.ter=m}};
 /* terreno adatto a un albero: non ripido, non in acqua */
 const okT=(x,z)=>{const f=HG[W0.id],h=f(x,z);return h>-.2&&Math.hypot(f(x+7,z)-f(x-7,z),f(x,z+7)-f(x,z-7))<11.5};
 
