@@ -4,18 +4,18 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 
 **Play:** https://sxlvo.github.io/rc-plane-sim/
 
-- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; 5 maps (air show in a village, airfield, coast, mountains, desert), by day, at sunset and at night
+- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; one dense air show to fly over, by day, at sunset and at night: a village with traffic, a fairground, a steam train on a viaduct, a castle, a farm, a lake and a football pitch
 - a guided flying lesson
 - English and Italian, chosen from your browser and switchable at any time
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
-- explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
+- explore freely: the plane only loses signal about 1.4 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
 - two homing missiles in multiplayer: lock on, fire, and get two more only by shooting someone down. The missile has a real turn limit, so a hard manual break turn in 3D makes it miss; an alarm warns you
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
 - an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The gauges on screen disappear and every instrument is a working dial or display in the panel; only the gun sight and the arrows to other pilots stay on screen
-- tight gaps to fly through: barns, a pipe, rock arches, viaducts, open hangars, a bell tower. Collisions follow the real shape of every object, and the full map marks the gaps in orange
-- hot-air balloons, a blimp, flying rings, race pylons and tethered balloons to weave through
+- tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
+- two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings, race pylons and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
 - a score with combos for gaps, low passes, close calls, rolls, loops, inverted flight and landings (switch it off in Settings)
 - one flight panel with airspeed, attitude, altitude, heading and climb, and a digital one with health, boost, throttle, battery and weapons
 - you hear the other planes fly by, with stereo and Doppler
@@ -27,11 +27,11 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file
 - on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
-- terrain eroded by 2 million water drops, a 72-wave sea, a Rayleigh and Mie sky, and clouds you can fly through
+- terrain eroded by 2 million water drops, a Rayleigh and Mie sky, and clouds you can fly through
 
 ## Controls
 
-Press **Esc** at any time for the menu: planes, map and weather, multiplayer, lesson and settings.
+Press **Esc** at any time for the menu: planes, time and weather, multiplayer, lesson and settings.
 
 | Key | Action |
 | --- | --- |
@@ -58,7 +58,7 @@ Every key and controller button can be changed under **Settings**, **Controls**.
 2. Copy the invite link and send it.
 3. Your friend opens it, types a name and presses **Join**.
 
-The room's creator picks the map, time, wind and flight model, and can switch the guns off. If the creator leaves, the room stays open and the next pilot takes over; the link keeps working.
+The room's creator picks the time, wind and flight model, and can switch the guns off. If the creator leaves, the room stays open and the next pilot takes over; the link keeps working.
 
 ### How it connects
 
@@ -81,7 +81,7 @@ There is no peer-to-peer connection and no WebRTC, so pilots never learn each ot
 | `cockpit.js` | cockpit interiors |
 | `planes.js` | 3D plane models |
 | `terra.js` | precomputed height map and 3D cloud noise |
-| `cinema.js` | sky, terrain materials, sea, air, clouds, motion blur |
+| `cinema.js` | sky, terrain materials, air, clouds, motion blur |
 | `life.js` | people, trees, houses, stands |
 | `scene.js` | worlds, objects, effects, final image |
 | `audio.js` | sounds, generated on the fly |

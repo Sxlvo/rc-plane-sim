@@ -9,7 +9,7 @@ const code=c=>typeof c==='string'&&/^[A-Z][A-Za-z0-9]{1,20}$/.test(c)&&!/^(Escap
 const table=(f,len)=>({d:null,ok:v=>{if(!v||typeof v!=='object'||Array.isArray(v))return undefined;const o={};let n=0;for(const k of Object.keys(v)){if(!/^[A-Za-z][A-Za-z0-9]{0,20}$/.test(k)||++n>len)continue;const q=f(v[k],k);if(q!==undefined)o[k]=q}return o}});
 const S={
  lang:one((()=>{try{return/^it\b/i.test(navigator.language)?'it':'en'}catch{return'en'}})(),'it','en'),
- plane:one('f22','f22','tr','cs','cb','ac','ex','mu','al','av'),map:one(touch?'campo':'festa','festa','campo','costa','monti','deserto'),time:one('tramonto','giorno','tramonto','sera'),wind:one(0,0,2,4,6.5),runway:bool(false),
+ plane:one('f22','f22','tr','cs','cb','ac','ex','mu','al','av'),time:one('tramonto','giorno','tramonto','sera'),wind:one(0,0,2,4,6.5),runway:bool(false),
  view:one(0,0,1,2),chaseD:num(1,.6,6),chaseH:num(.26,-.1,1.2),
  hints:bool(true),score:bool(true),sticks:bool(touch),mapZoom:one(0,0,1,2),
  quality:one('auto','auto','0','1','2','lite'),tier2:int(touch?2:4,0,6),stats:bool(false),smoke:bool(false),
@@ -22,7 +22,7 @@ const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&
 /* prima versione del gioco: si recupera quello che ha ancora senso, poi le vecchie voci spariscono */
 const OLD=['f22sim','f22keys','f22rec','f22first','f22best','f22tier','f22nome','f22inv0','f22inv1','f22inv2','f22inv3'];
 function legacy(){const d=read('f22sim'),k=read('f22keys'),o={};if(!OLD.some(q=>raw(q)!==null))return null;
- if(d)Object.assign(o,{plane:d.pl,map:d.m,time:d.tm,smoke:d.sm,score:d.sc,easy:d.ez,chaseD:d.cd,chaseH:d.ce,mapZoom:d.mz,engine:d.ev,guns:d.gu,sound:d.sn,volume:d.vo,runway:d.g,quality:d.vr>=4?String(d.q):undefined,wind:+d.w,view:+d.c,sticks:d.x,throttleStays:d.d,trims:d.t});
+ if(d)Object.assign(o,{plane:d.pl,time:d.tm,smoke:d.sm,score:d.sc,easy:d.ez,chaseD:d.cd,chaseH:d.ce,mapZoom:d.mz,engine:d.ev,guns:d.gu,sound:d.sn,volume:d.vo,runway:d.g,quality:d.vr>=4?String(d.q):undefined,wind:+d.w,view:+d.c,sticks:d.x,throttleStays:d.d,trims:d.t});
  if(k)Object.assign(o,{keys:k.k,pads:k.p,labels:k.l});if(raw('f22first')==='1'||raw('f22rec')!==null)o.first=false;if(raw('f22best'))o.best=Math.round(+raw('f22best'));if(raw('f22nome'))o.name=raw('f22nome');o.invert=[0,1,2,3].map(i=>raw('f22inv'+i)==='1');return o}
 const V={};let tm=0;
 /* se il browser blocca localStorage le preferenze restano nel nome della scheda: resistono a un ricaricamento, non alla chiusura */

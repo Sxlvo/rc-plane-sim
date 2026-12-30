@@ -1,7 +1,7 @@
 /* Suoni generati al volo, senza file audio. I parametri continui passano da un filtro e arrivano 25 volte al secondo:
    niente scatti. I colpi brevi sono preparati una volta sola in memoria e poi solo riprodotti. */
 const Snd=(()=>{
-let ac=null,out,mus,vol=.7,ev=.7,B={},eng={},amb=null,ambK='',acc=0,nextA=3,want=1;
+let ac=null,out,mus,vol=.7,ev=.7,B={},eng={},amb=null,acc=0,nextA=3,want=1;
 /* f: tono a tutto gas, n: motori, g: volume, h: aria mossa dall'elica, c: chiarezza */
 const SP={f22:{f:247,n:2,g:.62,h:.5,c:5.2},tr:{f:117,n:1,g:.8,h:.4,c:6},ac:{f:139,n:1,g:.95,h:.5,c:6},al:{f:110,n:1,g:.5,h:.35,c:5},av:{f:196,n:1,g:.72,h:.55,c:5.5},cs:{f:104,n:1,g:.82,h:.42,c:5.6},cb:{f:86,n:1,g:.78,h:.5,c:5},ex:{f:131,n:1,g:.98,h:.52,c:6},mu:{f:74,n:1,g:1.05,h:.62,c:6.4}};
 const R=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -27,7 +27,11 @@ function init(C){if(ac){if(ac.state!=='running'&&want)ac.resume?.()?.catch?.(()=
  B.latch=met(.14,[[2310,.5,70],[3470,.45,85],[4920,.35,110],[6780,.25,140],[1240,.3,60]],260,1.2);
  B.bolt=met(.3,[[410,.9,34],[760,.7,40],[1530,.5,48],[2680,.4,60],[4150,.25,80]],120,1.3);
  B.clunk=met(.5,[[88,1.5,13],[143,1,17],[262,.6,24],[495,.45,30],[1120,.25,42],[2050,.15,60]],90,.8);
- {/* nastro che scorre: maglie una dopo l'altra, mai a distanza uguale */const a=lp(.5),K=[];let t0=.01;while(t0<.56){K.push([t0,.5+Math.random()*.5,2600+Math.random()*1900]);t0+=.026+Math.random()*.02}B.belt=make(.62,t=>{let s=0;for(const[q,g,f]of K){const u=t-q;if(u>0&&u<.03){const x=N();s+=g*(Math.sin(6.283*f*u)*.5+(x-a(x))*.8)*Math.exp(-u*170)}}return s},.6)}
+ /* mitragliatrice: acciaio che batte contro acciaio. Un colpo secco è quasi tutto rumore, dura pochi centesimi, rimbalza due volte e fa vibrare
+    molti modi fitti e smorzati: così si sente il pezzo di metallo e nessuna nota */
+ const clack=(sec,F0,F1,dk,low,bn)=>{const M=[...Array(38)].map(()=>[F0*Math.pow(F1/F0,Math.random()),.35+Math.random()*.65,dk*(.7+Math.random()),Math.random()*6.28]),h=lp(.75),l=lp(.11);let e=0;const HB=[[0,1],...bn];return make(sec,t=>{let s=0;const x=N(),hi=x-h(x),lo=l(x);for(const[q,g]of HB){const u=t-q;if(u<0)continue;const v=Math.min(1,u*9000);s+=g*v*(hi*2.1*Math.exp(-u*210)+x*.9*Math.exp(-u*520)+lo*low*Math.exp(-u*62));let r=0;for(const[f,a,k,p]of M)r+=Math.sin(6.283*f*u+p)*a*Math.exp(-u*k*(1+f/5200));s+=g*v*r*.13}return Math.tanh(s*1.5)},.95)};
+ B.clackA=clack(.2,1150,7800,58,3.2,[[.013,.34],[.029,.13]]);B.clackB=clack(.26,620,6200,44,5.5,[[.017,.42],[.041,.2],[.07,.07]]);B.tick=clack(.09,2200,9000,150,1,[[.008,.25]]);
+ {/* carrello che scorre sulle guide: sfregamento ruvido che accelera, con le tacche della cremagliera */const a=lp(.55),b=lp(.16);let g=0,gt=0;B.slide=make(.3,(t,i)=>{if(i%37===0)gt=.35+Math.random()*.65;g+=(gt-g)*.08;const x=N(),u=t/.3,ph=t*(38+70*u),nt=Math.pow(1-ph%1,6);return(a(x)-b(x))*(.5*g+nt*.75)*Math.sin(Math.PI*Math.min(1,u*1.05+.04))},.7)}
  B.crowd=loop(6,.16);
  G0();return true}
 const G0=()=>{out.gain.setTargetAtTime(vol,ac.currentTime,.25)};
@@ -62,11 +66,10 @@ function tone(f0,f1,t,a,p,d,dst,type='sine'){const o=ac.createOscillator(),g=G(0
 const play=(b,g,x=0,rate=1,when=0)=>{if(!b)return;const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(G(g,pan(x)));s.start(ac.currentTime+when)};
 const bird=()=>{const p=pan(R(-.8,.8)),b=R(1900,3000),n=2+Math.floor(R(0,3)),v=R(.004,.009);let t=ac.currentTime+.05;for(let i=0;i<n;i++){const u=b*R(.9,1.12);tone(u,u*R(.85,1.18),t,.03,v,R(.09,.16),p);t+=R(.14,.26)}};
 const cric=()=>{const p=pan(R(-.8,.8)),f=R(3000,3400);let t=ac.currentTime+.03;for(let i=0;i<4;i++){tone(f,f,t,.015,.0022,.04,p);t+=.062}};
-function ambient(m){for(const a of amb?.L||[]){to(a.g,0,.3);setTimeout(()=>{try{a.s.stop()}catch{}},2000)}amb={m,L:[ns(B.soft,'lowpass',420,.3,0,out)]};if(m==='festa')amb.L.push(ns(B.crowd,'bandpass',480,.7,0,out));if(m==='costa')amb.L.push(ns(B.air,'lowpass',700,.3,0,out))}
-function weather(E,dt){if(ambK!==E.map){ambK=E.map;ambient(E.map)}const t=ac.currentTime,L=amb.L,gu=.7+.3*Math.sin(t*.5)*Math.sin(t*.17+1);to(L[0].g,(.03+E.wind*.022)*gu,.5);to(L[0].b.frequency,300+E.wind*45+80*gu,.6);
- if(E.map==='costa'){const k=Math.pow(.5+.5*Math.sin(t*.55),2),n=cl(1.2-Math.max(0,55-E.x)/120-Math.max(0,E.y-10)/90,.12,1);to(L[1].g,(.03+.07*k)*n,.4);to(L[1].b.frequency,380+520*k,.4)}
- if(E.map==='festa'){const n=cl(1.05-Math.hypot(E.x-54,(E.z||0)+48)/110,.05,1);to(L[1].g,(.05+.012*Math.sin(t*.9))*n,.4)}
- if((nextA-=dt)<0){if(E.time==='sera'){cric();nextA=R(1.2,4)}else{if(E.map!=='deserto')bird();nextA=R(5,14)}}}
+function ambient(){amb={L:[ns(B.soft,'lowpass',420,.3,0,out),ns(B.crowd,'bandpass',480,.7,0,out)]}}
+function weather(E,dt){if(!amb)ambient();const t=ac.currentTime,L=amb.L,gu=.7+.3*Math.sin(t*.5)*Math.sin(t*.17+1);to(L[0].g,(.03+E.wind*.022)*gu,.5);to(L[0].b.frequency,300+E.wind*45+80*gu,.6);
+ {const n=cl(1.05-Math.hypot(E.x-54,(E.z||0)+48)/110,.05,1);to(L[1].g,(.05+.012*Math.sin(t*.9))*n,.4)}
+ if((nextA-=dt)<0){if(E.time==='sera'){cric();nextA=R(1.2,4)}else{bird();nextA=R(5,14)}}}
 let roll=null;const live=()=>ac&&(ac.state==='running'||!!ac.startRendering);
 return{SP,init,get on(){return!!ac},get ctx(){return ac},vol(v){vol=v;if(ac)to(out.gain,v,.12)},engines(v){ev=v;if(ac)to(mus.gain,v,.1)},
 /* scheda nascosta: si ferma tutto, così non restano code */
@@ -89,12 +92,12 @@ fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/1
  else if(k==='kill'){/* colpo basso, poi accordo che sale */tone(110,52,t,.004,.34,.5,p);[392,523,659,784].forEach((f,i)=>{tone(f,f,t+.05+i*.075,.008,.13,i>2?.9:.28,p,'triangle');tone(f*2,f*2,t+.05+i*.075,.008,.035,.3,p)})}
  else if(k==='punto'){/* d: gradino della combo, il tono sale */const f=523*Math.pow(1.1225,Math.min(d,6)*1.5);tone(f,f,t,.004,.11,.12,p,'triangle');tone(f*1.5,f*1.5,t+.07,.004,.12,.32,p,'triangle')}
  else if(k==='combo'){[1,1.25,1.5,2].forEach((r,i)=>tone(523*r,523*r,t+i*.055,.005,.09,.35,p,'triangle'))}
- else if(k==='ricarica'){/* mitragliatrice, 2,2 secondi: coperchio su, nastro che scorre, coperchio giù, otturatore indietro e avanti */const m=(b,w,r,g)=>play(B[b],g,x,r,w);m('latch',0,.85,.34);m('bolt',.05,1.25,.22);m('belt',.42,1,.3);m('belt',.86,1.12,.24);m('bolt',1.34,.95,.42);m('latch',1.36,1,.3);
-  {const s=ns(B.air,'bandpass',2600,1.4,0,p);s.g.setTargetAtTime(.1,t+1.68,.012);s.g.setTargetAtTime(0,t+1.77,.02);s.b.frequency.setTargetAtTime(1500,t+1.68,.05);s.s.stop(t+2.1)}m('latch',1.78,.7,.3);m('bolt',1.96,1.05,.62);m('latch',1.965,1.2,.36)}
+ else if(k==='ricarica'){/* mitragliatrice, 2,2 secondi: caricatore che si sgancia, carrello che scorre, poi otturatore indietro e avanti: clac-clac, e si può sparare */const m=(b,w,r,g)=>play(B[b],g,x*.5,r,w);
+  m('clackA',.04,1.12,.5);m('tick',.17,1,.3);m('slide',.42,.8,.26);m('slide',.8,.95,.22);m('tick',1.1,.85,.34);m('slide',1.4,1.25,.36);m('clackA',1.6,.95,.95);m('slide',1.7,1.7,.34);m('clackB',1.87,1,1.05)}
  else if(k==='missili'){/* due missili sui piloni: tonfo, gancio, servo che stringe; poi due note basse, pronto al lancio */const m=(b,w,r,g)=>play(B[b],g,x,r,w),q=.75;for(const o of[0,.62]){m('clunk',q+o,o?1.07:.95,.62);m('latch',q+o+.09,.62,.3);
    const s=ns(B.air,'bandpass',1500,2.2,0,p),a=ac.createOscillator(),g=G(0,p),f=ac.createBiquadFilter();s.g.setTargetAtTime(.075,t+q+o+.16,.03);s.g.setTargetAtTime(0,t+q+o+.4,.03);s.b.frequency.setTargetAtTime(2500,t+q+o+.16,.12);s.s.stop(t+q+o+.7);f.type='lowpass';f.frequency.value=1100;a.type='sawtooth';a.frequency.setValueAtTime(150,t+q+o+.15);a.frequency.linearRampToValueAtTime(330,t+q+o+.42);a.connect(f).connect(g);g.gain.setTargetAtTime(.028,t+q+o+.16,.02);g.gain.setTargetAtTime(0,t+q+o+.4,.02);a.start(t+q+o+.15);a.stop(t+q+o+.7);m('latch',q+o+.44,.9,.24)}
   tone(740,740,t+q+1.32,.012,.05,.09,p);tone(988,988,t+q+1.46,.012,.055,.22,p)}
- else if(k==='pieno'){tone(392,784,t,.02,.06,.16,p);tone(988,988,t+.15,.006,.05,.2,p)}
+ else if(k==='pieno'){/* boost pieno: un soffio di pressione, senza note, così non si confonde con le ricariche */const s=ns(B.air,'bandpass',500,.8,0,p);s.g.setTargetAtTime(.1,t,.05);s.g.setTargetAtTime(0,t+.14,.05);to(s.b.frequency,1300,.08);s.s.stop(t+.6)}
  else if(k==='allarme'){tone(1480,1480,t,.003,.15,.05,p,'square');tone(1180,1180,t+.06,.003,.13,.05,p,'square')}
  else if(k==='cerca')tone(720,720,t,.003,.045,.035,p,'square');
  else if(k==='aggancio')tone(1040,1040,t,.004,.06,.2,p,'square');

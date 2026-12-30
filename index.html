@@ -3,8 +3,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <title>RC Plane Sim</title>
-<meta name="description" content="Free 3D radio-control plane simulator in the browser: 9 planes including the Cessna 172, Piper Cub, Extra 300 and P-51 Mustang, 5 maps, working cockpits and online flying with friends. English and Italian.">
-<meta name="claude:search" content="3D radio-control plane simulator in English and Italian: F-22S foam jet, trainer, Cessna 172 Skyhawk, Piper J-3 Cub, Extra 300, P-51D Mustang, aerobatic plane, glider and flying wing. Five maps by day, at sunset and at night, working 3D cockpits, a guided flying lesson. Fly with on-screen sticks, keyboard, PS5 controller or the real F22S transmitter through a USB receiver.">
+<meta name="description" content="Free 3D radio-control plane simulator in the browser: 9 planes including the Cessna 172, Piper Cub, Extra 300 and P-51 Mustang, a lively air show to fly over, working cockpits and online flying with friends. English and Italian.">
+<meta name="claude:search" content="3D radio-control plane simulator in English and Italian: F-22S foam jet, trainer, Cessna 172 Skyhawk, Piper J-3 Cub, Extra 300, P-51D Mustang, aerobatic plane, glider and flying wing. A lively air show with a village, a lake, a castle and drifting hot-air balloons, by day, at sunset and at night, working 3D cockpits, a guided flying lesson. Fly with on-screen sticks, keyboard, PS5 controller or the real F22S transmitter through a USB receiver.">
 <link rel="stylesheet" href="style.css?v=5f1a9e55b4">
 </head><body><div id="app">
 <main id="view"><canvas id="gl"></canvas>
@@ -43,7 +43,7 @@
 <div id="tabs" role="tablist" hidden><button role="tab" data-p="general" data-i18n="set.general"></button><button role="tab" data-p="controls" data-i18n="set.controls"></button><button role="tab" data-p="graphics" data-i18n="set.graphics"></button><button role="tab" data-p="sim" data-i18n="set.sim"></button><button role="tab" data-p="audio" data-i18n="set.audio"></button></div>
 <div id="body">
 <section id="s-plane"><div class="list" id="cP"></div><div id="spec"><p id="plD"></p><div class="bars"><span data-i18n="plane.speed"></span><i><i id="bV"></i></i><span data-i18n="plane.agility"></span><i><i id="bG"></i></i><span data-i18n="plane.ease"></span><i><i id="bF"></i></i></div><dl><dt data-i18n="plane.span"></dt><dd id="plB"></dd><dt data-i18n="plane.mass"></dt><dd id="plM"></dd></dl></div></section>
-<section id="s-world"><div><h2 data-i18n="world.map"></h2><div class="pick" id="cM"></div></div><div><h2 data-i18n="world.time"></h2><div class="seg" id="cT"></div></div><div><h2 data-i18n="world.wind"></h2><div class="seg" id="cW"></div></div><div><h2 data-i18n="world.start"></h2><div class="seg" id="cF"></div><p id="noG" class="nt" data-i18n="start.none" hidden></p></div></section>
+<section id="s-world"><div><h2 data-i18n="world.time"></h2><div class="seg" id="cT"></div></div><div><h2 data-i18n="world.wind"></h2><div class="seg" id="cW"></div></div><div><h2 data-i18n="world.start"></h2><div class="seg" id="cF"></div><p id="noG" class="nt" data-i18n="start.none" hidden></p></div></section>
 <section id="s-friends"><div id="nA" class="f"><label class="f"><span data-i18n="mp.name"></span><input class="in" id="nN" type="text" maxlength="14" autocomplete="nickname" data-i18n-ph="mp.pilot"></label>
 <div class="f"><h2 data-i18n="mp.start"></h2><p data-i18n="mp.start.d"></p><button class="go" id="nH" data-i18n="mp.create"></button></div>
 <div class="f"><h2 data-i18n="mp.join"></h2><div class="jo"><input class="in" id="nK" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-ph="mp.code" data-i18n-aria="mp.code.a"><button id="nJ" data-i18n="mp.joinb"></button></div></div></div>
@@ -75,19 +75,19 @@
 <div id="load" data-i18n="app.loading"></div>
 </div>
 <script src="lib/three.min.js?v=9274bbcec8"></script>
-<script src="i18n.js?v=7a51a8aa5e"></script>
-<script src="store.js?v=b69913f2f1"></script>
+<script src="i18n.js?v=51e83fd598"></script>
+<script src="store.js?v=c6958bfd4f"></script>
 <script src="sim.js?v=24b1065829"></script>
 <script src="instruments.js?v=26737704e9"></script>
 <script src="planes.js?v=d9b4320370"></script>
 <script src="terra.js?v=ed9cbfc7f2"></script>
-<script src="cinema.js?v=fd48be51ac"></script>
-<script src="life.js?v=d7e7069924"></script>
+<script src="cinema.js?v=709adf90dd"></script>
+<script src="life.js?v=8e5fd2368f"></script>
 <script src="cockpit.js?v=7e6c652178"></script>
-<script src="scene.js?v=9055630295"></script>
-<script src="audio.js?v=30c0a929d9"></script>
+<script src="scene.js?v=9a4456983a"></script>
+<script src="audio.js?v=e606ddd195"></script>
 <script src="config.js?v=6f1d2621f6"></script>
 <script src="relay.js?v=4f211da7b9"></script>
-<script src="net.js?v=fc3fe181b1"></script>
-<script src="game.js?v=326eb2945f"></script>
+<script src="net.js?v=fe00107330"></script>
+<script src="game.js?v=628fda785f"></script>
 </body></html>
