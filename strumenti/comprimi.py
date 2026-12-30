@@ -1,4 +1,7 @@
+# Uso: python3 comprimi.py [terra.js]   (legge h.raw, prodotto da erosione.c, dalla cartella corrente)
+import sys,os
 import numpy as np,zlib,base64
+OUT=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','terra.js')
 N=1024;a=np.fromfile('h.raw',np.float32).reshape(3,N,N);h,fl,dp=a
 q=np.round((h+60)/.03).astype(np.int64)
 p=q.copy();p[1:,1:]=q[1:,1:]-q[1:,:-1]-q[:-1,1:]+q[:-1,:-1];p[0,1:]=q[0,1:]-q[0,:-1];p[1:,0]=q[1:,0]-q[:-1,0]
@@ -30,7 +33,7 @@ nz=np.stack([(pw*255).astype(np.uint8),(de*255).astype(np.uint8)],-1)
 print('pw media',pw.mean(),pw.std())
 B=lambda x:base64.b64encode(zlib.compress(x.tobytes(),9)).decode()
 A,F,Z=B(raw),B(fb),B(nz);print(len(A)//1024,len(F)//1024,len(Z)//1024,'KB')
-open('/home/claude/sim/terra.js','w').write('''/* Terreno già calcolato (rumore a creste, canaloni, 2 milioni di gocce di erosione) e rumore 3D delle nuvole. File generato: non modificare. */
+open(OUT,'w').write('''/* Terreno già calcolato (rumore a creste, canaloni, 2 milioni di gocce di erosione) e rumore 3D delle nuvole. File generato: non modificare. */
 const A_D=0;
 const Terra={N:1024,E:2400,h:null,f:null,n:null};Terra.ready=(async()=>{const un=async s=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())};
 const[a,f,n]=await Promise.all(TD.map(un)),N=1024,M=N*N,q=new Int32Array(M),h=new Float32Array(M);for(let i=0;i<M;i++){const z=a[i]|a[M+i]<<8,p=z&1?-(z+1)/2:z/2,x=i%N,y=i>=N;q[i]=p+(x?q[i-1]:0)+(y?q[i-N]:0)-(x&&y?q[i-N-1]:0);h[i]=q[i]*.03-60}

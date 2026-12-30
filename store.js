@@ -12,7 +12,7 @@ const S={
  plane:one('f22','f22','tr','cs','cb','ac','ex','mu','al','av'),map:one(touch?'campo':'festa','festa','campo','costa','monti','deserto'),time:one('tramonto','giorno','tramonto','sera'),wind:one(0,0,2,4,6.5),runway:bool(false),
  view:one(0,0,1,2),chaseD:num(1,.6,6),chaseH:num(.26,-.1,1.2),
  hints:bool(true),score:bool(true),sticks:bool(touch),mapZoom:one(0,0,1,2),
- quality:one('auto','auto','0','1','2'),tier2:int(touch?2:4,0,6),stats:bool(false),smoke:bool(false),
+ quality:one('auto','auto','0','1','2','lite'),tier2:int(touch?2:4,0,6),stats:bool(false),smoke:bool(false),
  easy:bool(false),crook:bool(false),guns:bool(true),trims:{d:[0,0,0],ok:v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isInteger(x)&&Math.abs(x)<=6)?[...v]:undefined},
  sound:bool(true),volume:num(.7,0,1),engine:num(.7,0,1),
  keys:table(v=>v===null||code(v)?v:undefined,60),pads:table(v=>v===null||btn(v)?v:undefined,60),labels:table((v,k)=>code(k)&&typeof v==='string'?v.slice(0,6):undefined,60),
@@ -25,8 +25,10 @@ function legacy(){const d=read('f22sim'),k=read('f22keys'),o={};if(!OLD.some(q=>
  if(d)Object.assign(o,{plane:d.pl,map:d.m,time:d.tm,smoke:d.sm,score:d.sc,easy:d.ez,chaseD:d.cd,chaseH:d.ce,mapZoom:d.mz,engine:d.ev,guns:d.gu,sound:d.sn,volume:d.vo,runway:d.g,quality:d.vr>=4?String(d.q):undefined,wind:+d.w,view:+d.c,sticks:d.x,throttleStays:d.d,trims:d.t});
  if(k)Object.assign(o,{keys:k.k,pads:k.p,labels:k.l});if(raw('f22first')==='1'||raw('f22rec')!==null)o.first=false;if(raw('f22best'))o.best=Math.round(+raw('f22best'));if(raw('f22nome'))o.name=raw('f22nome');o.invert=[0,1,2,3].map(i=>raw('f22inv'+i)==='1');return o}
 const V={};let tm=0;
-const save=()=>{clearTimeout(tm);tm=0;try{localStorage.setItem(KEY,JSON.stringify({ver:VER,...V}))}catch{}};
-{const src=read(KEY),old=src?null:legacy(),d=src||old||{};for(const k in S){const v=Object.hasOwn(d,k)?S[k].ok(d[k]):undefined;V[k]=v===undefined?structuredClone(S[k].d):v}if(old){save();try{OLD.forEach(k=>localStorage.removeItem(k))}catch{}}}
+/* se il browser blocca localStorage le preferenze restano nel nome della scheda: resistono a un ricaricamento, non alla chiusura */
+const TAG=KEY+':',named=()=>{try{if(!window.name.startsWith(TAG))return null;const v=JSON.parse(window.name.slice(TAG.length));return v&&typeof v==='object'&&!Array.isArray(v)?v:null}catch{return null}};
+const save=()=>{clearTimeout(tm);tm=0;const j=JSON.stringify({ver:VER,...V});try{localStorage.setItem(KEY,j);if(window.name.startsWith(TAG))window.name=''}catch{try{window.name=TAG+j}catch{}}};
+{const src=read(KEY)||named(),old=src?null:legacy(),d=src||old||{};for(const k in S){const v=Object.hasOwn(d,k)?S[k].ok(d[k]):undefined;V[k]=v===undefined?structuredClone(S[k].d):v}if(old){save();try{OLD.forEach(k=>localStorage.removeItem(k))}catch{}}}
 addEventListener('pagehide',()=>tm&&save());
 return{name,touch,okKey:code,okBtn:btn,def:k=>structuredClone(S[k].d),get:k=>V[k],
  set(k,v){const q=S[k]?.ok(v);if(q===undefined)return V[k];V[k]=q;if(!tm)tm=setTimeout(save,250);return q},flush:save,

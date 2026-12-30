@@ -20,7 +20,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - one flight panel with airspeed, attitude, altitude, heading and climb, and a digital one with health, boost, throttle, battery and weapons
 - a scoreboard and kill feed, also in the cockpit, and an optional FPS and ping readout
 - a full map with places and friends
-- automatic graphics quality that keeps the flight smooth on slower devices
+- automatic graphics quality that keeps the flight smooth on slower devices, plus a Lightest mode without 3D clouds and effects for old computers
 - video recording at a steady 30 frames per second
 - online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file

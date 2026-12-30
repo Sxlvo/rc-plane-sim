@@ -4,14 +4,14 @@ const Sim=(()=>{
    e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo, hp resistenza ai colpi, gun [canne, danno, colpi al secondo, distanza fra le canne] */
 const PL={
 f22:{v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,gun:[2,2.6,11,.055],b:0.32,tq:0,tc:1.1},
-tr:{v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2.2,b:1.3,tq:1.1,tc:0.5},
-ac:{v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.3,b:1.1,tq:3.2,tc:0},
-al:{v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,gun:[1,5,8,.05],dih:1.8,b:2,tq:0.7,tc:0.4},
+tr:{ru:1,v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2.2,b:1.3,tq:1.1,tc:0.5},
+ac:{ru:1,v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.3,b:1.1,tq:3.2,tc:0},
+al:{ru:1,v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,gun:[1,5,8,.05],dih:1.8,b:2,tq:0.7,tc:0.4},
 av:{v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,hp:80,gun:[2,2.2,11,.05],dih:.5,b:1,tq:1.6,tc:0},
-cs:{v:.42,g:.35,f:.95,m:.55,rs:.135,c0:.3,ca:3.8,st:.37,d0:.05,dk:.13,t:3.9,vp:19,vr:8.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2,b:1.31,tq:1.2,tc:.45},
-cb:{v:.25,g:.4,f:.95,m:.38,rs:.176,c0:.34,ca:3.9,st:.38,d0:.06,dk:.13,t:2.5,vp:14,vr:6.3,e:.8,a:.55,y:1,h:.2,gear:1,bat:.6,hp:110,gun:[1,4.5,9,.05],dih:1.9,b:1.42,tq:1,tc:.4},
-ex:{v:.75,g:1,f:.3,m:.55,rs:.122,c0:.04,ca:3.9,st:.37,d0:.045,dk:.15,t:9,vp:25,vr:10,e:1.4,a:1.6,y:1.8,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.2,b:1.04,tq:3.3,tc:0},
-mu:{v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp:30,vr:11,e:.95,a:1.05,y:1,h:.2,gear:1,bat:1.1,hp:140,gun:[2,2.6,13,.5],dih:.9,b:1.2,tq:3,tc:.3}};
+cs:{ru:1,v:.42,g:.35,f:.95,m:.55,rs:.135,c0:.3,ca:3.8,st:.37,d0:.05,dk:.13,t:3.9,vp:19,vr:8.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2,b:1.31,tq:1.2,tc:.45},
+cb:{ru:1,v:.25,g:.4,f:.95,m:.38,rs:.176,c0:.34,ca:3.9,st:.38,d0:.06,dk:.13,t:2.5,vp:14,vr:6.3,e:.8,a:.55,y:1,h:.2,gear:1,bat:.6,hp:110,gun:[1,4.5,9,.05],dih:1.9,b:1.42,tq:1,tc:.4},
+ex:{ru:1,v:.75,g:1,f:.3,m:.55,rs:.122,c0:.04,ca:3.9,st:.37,d0:.045,dk:.15,t:9,vp:25,vr:10,e:1.4,a:1.6,y:1.8,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.2,b:1.04,tq:3.3,tc:0},
+mu:{ru:1,v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp:30,vr:11,e:.95,a:1.05,y:1,h:.2,gear:1,bat:1.1,hp:140,gun:[2,2.6,13,.5],dih:.9,b:1.2,tq:3,tc:.3}};
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo e tipo di superficie */
 const world={th:[],h:()=>0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
@@ -30,6 +30,9 @@ function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*
 /* lancio a mano dal punto in cui è atterrato, nella direzione del muso */
 function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;s.p[1]+=1.5;s.v=[f[0]/h*v,1,f[2]/h*v];s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}
 /* i: thr 0..1, lx, rx (+destra), ry (+avanti), g6, tp,tr,tm (scatti), bp,br (difetto da correggere), wind m/s */
+/* quanto risponde l'imbardata. L'F22S e l'ala volante non hanno timone: girano solo con la differenza fra i motori, a gas zero niente.
+   Gli altri hanno un timone nell'aria: a tutto gas è come prima, a motore spento resta fino all'80%, in base alla velocità */
+const yaw=(s,n)=>P.ru?s.pw+(1-s.pw)*.8*Math.min(1,n):s.pw;
 /* boost: tutto gas, più spinta e più velocità massima finché dura la riserva (2,5 secondi, 9 per ricaricarla).
    bo quanto spinge adesso, bf riserva, bl riserva finita: bisogna lasciare il tasto prima di riusarlo */
 const boost=(s,i,link,dt)=>{const on=!!i.bo&&link&&!s.bl&&s.bat>.06&&(s.bo>.05||s.bf>.1)&&(s.mode==='fly'||s.mode==='ground');s.bf=on?Math.max(0,s.bf-dt/2.5):Math.min(1,s.bf+dt/9);
@@ -71,7 +74,7 @@ function stepE(s,i,dt){
  const w=s.w;
  w[0]+=(48*P.e*(n+pr)*s.el-42*n*(al-.06)-(1+9*D)*w[0])*dt;
  w[2]+=(-66*P.a*(n+pr)*s.ail+n*7*(P.dih||1)*be-(1+11*D)*w[2])*dt;
- w[1]+=(-n*46*be-17*P.y*(lx+i.tm*.05)*s.pw-(1+7*D)*w[1])*dt;
+ w[1]+=(-n*46*be-17*P.y*(lx+i.tm*.05)*yaw(s,n)-(1+7*D)*w[1])*dt;
  const q=s.q,h=dt/2,[x,y,z,W]=q,[wx,wy,wz]=w;
  let N=[x+h*(W*wx+y*wz-z*wy),y+h*(W*wy+z*wx-x*wz),z+h*(W*wz+x*wy-y*wx),W-h*(x*wx+y*wy+z*wz)];const m=Math.hypot(...N);s.q=N.map(c=>c/m);
  s.p=s.p.map((c,k)=>c+s.v[k]*dt);s.maxAlt=Math.max(s.maxAlt,s.p[1]);
@@ -128,7 +131,7 @@ function stepR(s,i,dt){
  const over=Math.max(0,al-P.st),tq=P.tq*s.pw*s.pw,[p0,y0,r0]=w;
  w[0]+=(48*P.e*(n+pr)*el*(1-.35*sm)-42*n*(al-.06)-26*n*over-(1+9*D)*p0+P.tc*s.pw-1.3*n*ge+tq*.35*y0)*dt;
  w[2]+=(-KR*n*(cL-cR)-66*P.a*pr*ail+n*7*(P.dih||1)*be+tq*(1-.4*Math.min(D,1.5))-r0*(1+1.2*D))*dt;
- w[1]+=(-n*40*be-17*P.y*(lx+i.tm*.05)*s.pw+34*n*(dL-dR)+2.4*n*ail*Math.max(CL,0)+tq*1.6*Math.max(al,0)*Math.min(1,1/D)-tq*.35*p0-(1+6*D)*y0)*dt;
+ w[1]+=(-n*40*be-17*P.y*(lx+i.tm*.05)*yaw(s,n)+34*n*(dL-dR)+2.4*n*ail*Math.max(CL,0)+tq*1.6*Math.max(al,0)*Math.min(1,1/D)-tq*.35*p0-(1+6*D)*y0)*dt;
  for(let j=0;j<3;j++)w[j]=cl(w[j],-22,22);
  const h=dt/2,[x,y,z,Wq]=s.q,[wx,wy,wz]=w,N=[x+h*(Wq*wx+y*wz-z*wy),y+h*(Wq*wy+z*wx-x*wz),z+h*(Wq*wz+x*wy-y*wx),Wq-h*(x*wx+y*wy+z*wz)],m=Math.hypot(...N);s.q=N.map(c=>c/m);
  s.p=s.p.map((c,j)=>c+s.v[j]*dt);s.maxAlt=Math.max(s.maxAlt,s.p[1]);
