@@ -86,13 +86,18 @@ $('sco').onclick=()=>{G.score=!G.score;press('sco',G.score);if(!G.score)SC.ls.sp
 const hintOn=v=>{Store.set('hints',v);press('hin',v)};$('hin').onclick=()=>hintOn(!Store.get('hints'));$('sta').onclick=()=>{const v=!Store.get('stats');Store.set('stats',v);press('sta',v)};$('hintX').onclick=()=>hintOn(false);
 /* mappa e modalità di partenza: solo quelle, il resto delle preferenze non si tocca */
 $('quick').onclick=()=>{if(guest())return only();G.lesson=-1;if(G.crook)crook(false);setW(Store.def('wind'));setE(Store.def('easy')?1:0);G.gnd=Store.def('runway');Store.set('runway',G.gnd);gear();const m=Store.def('map'),h=Store.def('time'),c=m!==G.map||h!==G.time;G.map=Store.set('map',m);G.time=Store.set('time',h);mark();if(c)world();else restart();tell();const e=$('quickS');e.textContent=t('set.quick.ok');e.hidden=false;clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},4000)};
+/* frequenza dello schermo, dal ritmo migliore visto finora: 60 Hz se non si vede di meglio */
+let hzT=16.67;const RB=new Float32Array(48);let rbN=0;const seeHz=ms=>{if(ms<4||ms>60)return;RB[rbN++]=ms;if(rbN<48)return;rbN=0;RB.sort();const m=RB[12];/* un quarto delle immagini arriva con questo ritmo: è quello dello schermo */if(m<hzT-.8)hzT=Math.max(m,6.9)};
 /* gradini di qualità: [livello, pixel al massimo]. In automatico si scende appena le immagini rallentano e si risale solo se c'è margine */
 const TIER=[[0,.6e6],[0,1e6],[1,.8e6],[1,1.3e6],[2,1.6e6],[2,2.3e6],[2,3.1e6]];let tier=Store.get('tier2'),cap=6,wn=0,wt=0,bad=0,good=0,was=0,calm=0;
 const setT2=v=>{tier=cl(v,0,6);R3?.quality(...TIER[tier]);bad=good=wn=wt=0;Store.set('tier2',tier)},setQ=v=>{G.q=String(v);seg('cQ',G.q);if(G.q==='auto'){cap=6;setT2(tier)}else if(G.q==='lite')R3?.quality(0,.8e6,true);else R3?.quality(+v,[.9e6,1.4e6,3.1e6][+v])};
 /* una finestra ogni 45 immagini; se scendere non aiuta, il limite non è la scheda video e si torna indietro */
-const pace=ms=>{if(ms>120){wn=wt=0;calm=Math.max(calm,1);return}wn++;wt+=ms;if(wn<45&&(wt<1500||wn<4))return;const a=wt/wn;wn=wt=0;if(calm>0){calm--;return}
- if(was){const w=was;was=0;if(a>w.a*.94&&a>18.6){if(++w.n>1){setT2(w.t);cap=w.t;calm=60;return}was=w}}
- if(a>18.6){good=0;if(++bad>1&&tier>0){const q=tier;was=was||{a,t:q,n:0};cap=Math.max(1,tier-1);setT2(tier-(a>26?2:1));if(q===tier)was=0;calm=1}}else{bad=0;if(a<17.3&&++good>(S.mode!=='fly'||G.pause||G.menu?14:34)&&tier<cap){setT2(tier+1);calm=1}}};
+let slow=60;const pace=ms=>{seeHz(ms);if(ms>120){wn=wt=0;calm=Math.max(calm,1);return}wn++;wt+=ms;if(wn<45&&(wt<1500||wn<4))return;const a=wt/wn;wn=wt=0;if(calm>0){calm--;return}
+ /* schermi veloci: si rinuncia a un po' di risoluzione per i 90-120 fotogrammi, mai ai dettagli (gradino 4) */
+ const lag=a>18.6,fast=!lag&&hzT<15&&a>hzT*1.18,low=lag?0:4;
+ if(was){if(a<was.a*.94||!lag&&!fast)was=0;else if(tier<=low){/* sceso fin qui senza guadagno: il limite non è la scheda video. Si torna su e si riprova sempre più di rado */setT2(was.t);cap=was.t;was=0;calm=slow;slow=Math.min(960,slow*2);return}}
+ if(lag||fast&&tier>4){good=0;if((was||++bad>1)&&tier>low){const q=tier;was=was||{a,t:q};cap=Math.max(low,1,tier-1);setT2(Math.max(low,tier-(a>26?2:1)));calm=1}}
+ else{bad=0;if(a<(tier>3?Math.min(17.3,hzT*1.06):17.3)&&++good>(S.mode!=='fly'||G.pause||G.menu?14:34)&&tier<cap){setT2(tier+1);calm=1}}};
 let fsx=false;$('full').onclick=()=>{const d=document;if(d.fullscreenElement){fsx=true;d.exitFullscreen()}else d.documentElement.requestFullscreen?.().then(()=>navigator.keyboard?.lock?.(['Escape'])).catch(()=>{})};
 /* dove il browser tiene Esc per sé, uscire dallo schermo intero apre anche il menu */
 document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenElement;press('full',f);if(!f&&!fsx&&!open())openMenu();fsx=false});
@@ -457,7 +462,7 @@ const points=(p0,q0,m0,vy,dt,n)=>{comboT(n);while(SC.ls.length&&n-SC.ls[0].at>22
 
 /* ---------- ciclo ----------
    La fisica va a passi fissi di 1/240 s; l'aereo si disegna nella posizione esatta del fotogramma, senza scatti fra un passo e l'altro. */
-let bOn=false,bFull=true,sT=0,pt=0,acc=0,lf=0,mt=0,ld0=0,est=16.67,drift=0,fps=0,cpu=0;const VP=[0,0,0],VQ=[0,0,0,1],P0=[0,0,0];
+let bOn=false,bFull=true,sT=0,pt=0,acc=0,lf=0,mt=0,ld0=0,est=16.67,drift=0,fps=0,cpu=0;const VP=[0,0,0],VQ=[0,0,0,1],P0=[0,0,0],Q0=[0,0,0,1];
 /* assetto dopo t secondi alla rotazione attuale: stessa formula della fisica */
 const spin=(q,w,t)=>{const h=t/2,[x,y,z,W]=q,[a,b,c]=w;VQ[0]=x+h*(W*a+y*c-z*b);VQ[1]=y+h*(W*b+z*a-x*c);VQ[2]=z+h*(W*c+x*b-y*a);VQ[3]=W-h*(x*a+y*b+z*c);const l=Math.hypot(VQ[0],VQ[1],VQ[2],VQ[3]);for(let k=0;k<4;k++)VQ[k]/=l;return VQ};
 const busy3=n=>{if(!$('load').hidden)ld0=n;return n-ld0<2500};
@@ -473,7 +478,8 @@ function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-
   if(G.tx&&G.plane&&!G.bound){if(I.thr>.92)G.up=true;if(G.up&&I.thr<.04){G.bound=true;G.up=false;beep(2);flash(t('msg.paired'))}}
   S.lost=!G.tx||!G.bound||Math.hypot(S.p[0],S.p[2])>1800||S.p[1]>700;
   if(G.arm&&S.mode==='fly'){if(Math.abs(I.rx)>.5){S.stunt={k:'roll',s:Math.sign(I.rx),a:0,t:0};G.arm=false}else if(I.ry<-.5){S.stunt={k:'loop',s:1,a:0,t:0};G.arm=false}}
-  P0[0]=S.p[0];P0[1]=S.p[1];P0[2]=S.p[2];const q0=S.q,m0=S.mode,vy=S.v[1];acc+=dt;HL.l-=dt;while(acc>=1/240){const h=S.head;Sim.step(S,I,1/240);acc-=1/240;if(S.mode==='fly'&&!S.stunt)G.turn+=wrap(S.head-h)}
+  P0[0]=S.p[0];P0[1]=S.p[1];P0[2]=S.p[2];const m0=S.mode,vy=S.v[1],q0=Q0;for(let k=0;k<4;k++)q0[k]=S.q[k];acc+=dt;HL.l-=dt;while(acc>=1/240){const h=S.head;Sim.step(S,I,1/240);acc-=1/240;if(S.mode==='fly'&&!S.stunt)G.turn+=wrap(S.head-h)}
+  if(HL.l>0&&(S.rest>.8||S.mode==='ground'&&S.hp>=100))HL.l=0;/* riparato a terra: il vecchio colpo non conta più */
   if(R3&&S.mode==='fly'){const px=S.p[0],pz=S.p[2],y=S.p[1]-Sim.world.h(px,pz);if(y<14)for(const c of R3.trees){const r=c[2],dx=px-c[0],dz=pz-c[1],q=y>r*.6?r*.5:.3;if(y<r*2&&dx*dx+dz*dz<q*q){strike({tree:1});break}}const h=S.mode==='fly'?R3.touch(P0,S.p,S.q):[0,1];if(h[0])strike({obj:1});SC.nr=h[1]}
   else if(R3&&S.mode==='ground'&&m0==='ground'&&S.V>4&&R3.touch(P0,S.p,S.q)[0])strike({obj:1});
   if(S.bo>.4&&!bOn){bOn=true;fx('boost',side(),camD(S.p));rumble(.35,160)}else if(S.bo<.1)bOn=false;if(S.bf>=1&&!bFull){bFull=true;if(S.mode==='fly')fx('pieno')}else if(S.bf<.9)bFull=false;
