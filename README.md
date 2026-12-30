@@ -56,7 +56,7 @@ Every key and controller button can be changed under **Settings**, **Controls**.
 2. Copy the invite link and send it.
 3. Your friend opens it, types a name and presses **Join**.
 
-The room's creator picks the map, time, wind and flight model, and can switch the guns off.
+The room's creator picks the map, time, wind and flight model, and can switch the guns off. If the creator leaves, the room stays open and the next pilot takes over; the link keeps working.
 
 ### How it connects
 
