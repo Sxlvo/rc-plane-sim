@@ -5,15 +5,16 @@
 <title>RC Plane Sim</title>
 <meta name="description" content="Free 3D radio-control plane simulator in the browser: 9 planes including the Cessna 172, Piper Cub, Extra 300 and P-51 Mustang, 5 maps, working cockpits and online flying with friends. English and Italian.">
 <meta name="claude:search" content="3D radio-control plane simulator in English and Italian: F-22S foam jet, trainer, Cessna 172 Skyhawk, Piper J-3 Cub, Extra 300, P-51D Mustang, aerobatic plane, glider and flying wing. Five maps by day, at sunset and at night, working 3D cockpits, a guided flying lesson. Fly with on-screen sticks, keyboard, PS5 controller or the real F22S transmitter through a USB receiver.">
-<link rel="stylesheet" href="style.css?v=4891b16b89">
+<link rel="stylesheet" href="style.css?v=9cf5f64ddf">
 </head><body><div id="app">
 <main id="view"><canvas id="gl"></canvas>
 <div id="hud" class="fly out" aria-hidden="true"><div id="gThr" class="g sm"></div><div id="gBat" class="g sm"></div><div id="gHdg"></div><div id="gSpd" class="g"></div><div id="gAtt" class="g"></div><div id="gAlt" class="g"></div><div id="gVs" class="g sm"></div>
-<div id="inf"><b id="hM"></b><span id="hD"></span><span id="hP"></span><span class="w" id="hN"></span><span class="w hp"><span data-i18n="hud.health"></span><i><u id="xH"></u></i></span></div><div id="pts"></div></div>
-<div id="hurt"></div><div id="mk" class="fly out"></div><div id="ret" class="fly out" hidden></div>
+<div id="inf"><b id="hM"></b><span id="hD"></span><span id="hP"></span><span class="bo"><span data-i18n="hud.boost"></span><i><u id="bO"></u></i></span><span class="w" id="hN"></span><span class="w hp"><span data-i18n="hud.health"></span><i><u id="xH"></u></i></span></div><div id="pts"></div></div>
+<div id="hurt"></div><div id="mk" class="fly"></div><div id="ret" class="fly" hidden></div>
 <button id="map" class="fly out" data-i18n-aria="map.open"><canvas></canvas><span id="mzt"></span></button>
 <aside id="hint" class="fly out" hidden><header><h2 data-i18n="hint.title"></h2><button id="hintX" data-i18n-aria="hint.hide">✕</button></header><div id="hintK"></div><p id="hintT"></p></aside>
 <button id="fire" class="fly" data-i18n="btn.fire" hidden></button>
+<button id="boost" class="fly" data-i18n="btn.boost" hidden></button>
 <div id="pip" class="fly"></div>
 <div id="top" class="fly"><button id="rec" hidden><i></i><span data-i18n="btn.stoprec"></span></button><button id="mb" data-i18n="btn.menu"></button></div>
 <div id="board" class="fly out" hidden><ul id="bl"></ul><div id="qk"></div></div>
@@ -67,19 +68,19 @@
 <div id="load" data-i18n="app.loading"></div>
 </div>
 <script src="lib/three.min.js?v=9274bbcec8"></script>
-<script src="i18n.js?v=c465d0d6e1"></script>
+<script src="i18n.js?v=c43bf81a50"></script>
 <script src="store.js?v=d598d31ae1"></script>
-<script src="sim.js?v=7f454d2ac9"></script>
+<script src="sim.js?v=ae1586bae8"></script>
 <script src="instruments.js?v=688c09f5bb"></script>
 <script src="planes.js?v=d9b4320370"></script>
 <script src="terra.js?v=ed9cbfc7f2"></script>
-<script src="cinema.js?v=198ec8dbe1"></script>
+<script src="cinema.js?v=5554fd4540"></script>
 <script src="life.js?v=09b60d24a2"></script>
-<script src="cockpit.js?v=a60c155dd4"></script>
-<script src="scene.js?v=b828f39975"></script>
-<script src="audio.js?v=c442d83060"></script>
+<script src="cockpit.js?v=c73962d40c"></script>
+<script src="scene.js?v=f97e043465"></script>
+<script src="audio.js?v=f0a9841cb6"></script>
 <script src="config.js?v=6f1d2621f6"></script>
 <script src="relay.js?v=4f211da7b9"></script>
-<script src="net.js?v=05e8f0ef04"></script>
-<script src="game.js?v=d5872b3b7a"></script>
+<script src="net.js?v=f402abab25"></script>
+<script src="game.js?v=e829765c6a"></script>
 </body></html>

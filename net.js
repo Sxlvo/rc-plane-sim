@@ -10,7 +10,7 @@ const say=(k,v,bad)=>on.status?.(k,v,bad),nm=s=>Store.name(s)||I18n.t('mp.pilot'
 /* ---- controlli sui pacchetti ---- */
 /* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, vita, abbattuti */
 function state(d){if(!Array.isArray(d)||d.length!==18||!d.every(num))return null;const m=Math.hypot(d[3],d[4],d[5],d[6]);if(m<.5||m>1.5||!int(d[14])||!KEYS[d[15]])return null;
- return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&255,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999)}}
+ return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&511,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999)}}
 const r2=v=>Math.round(v*100)/100,r4=v=>Math.round(v*1e4)/1e4;
 const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2]),r4(o.q[3]),r2(o.v[0]),r2(o.v[1]),r2(o.v[2]),r2(o.pw),r2(o.el),r2(o.ail),r2(o.lx),o.fl,Math.max(0,KEYS.indexOf(o.pl)),Math.round(o.hp),o.ko];
 const world=w=>w&&typeof w==='object'&&MAPSET.includes(w.m)&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)?{m:w.m,t:w.t,w:w.w,e:w.e?1:0,g:w.g===0?0:1}:null;

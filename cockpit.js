@@ -49,10 +49,8 @@ function make(k,P){const q=K[k],g=new T.Group(),bag=[],keep=x=>{bag.push(x);retu
  if(q.f==='filo'){tube([[0,ed+.15,-.98],[.004,ed+.25,-.93],[.02,ed+.32,-.84]],.0032,mat(0xe02a2a),12);A(new T.SphereGeometry(.012,10,8),blk,0,ed+.15,-.98)}
  if(q.f==='pod'){arch(-.5,.8,.014,side,hw+.05,0);for(const s of[-1,1])A(new T.BoxGeometry(.03,.02,.02),mat(0xff4d6d),s*.34,top+.006,-.63)}
  if(k==='f22'||k==='mu'){const m=keep(zed(new T.MeshBasicMaterial({color:k==='mu'?0xffe0a0:0x7dffb0,transparent:true,opacity:.045,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})));A(new T.PlaneGeometry(.2,.17),m,0,top+.115,-.74).rotation.x=-.35;if(k==='f22')for(const s of[-1,1])tube([[s*.105,top-.01,-.68],[s*.105,top+.19,-.77]],.004,met,3)}
- /* mirino: solo quando le armi sono pronte */
- const sm=keep(zed(new T.MeshBasicMaterial({color:0xffd070,transparent:true,opacity:.85,depthWrite:false}))),sight=new T.Group();A(new T.RingGeometry(.021,.0235,40),sm,0,0,0,sight);A(new T.CircleGeometry(.0024,12),sm,0,0,0,sight);for(const a of[0,1,2,3]){const e=A(new T.PlaneGeometry(.0018,.009),sm,Math.sin(a*1.5708)*.028,Math.cos(a*1.5708)*.028,0,sight);e.rotation.z=a*1.5708}sight.position.set(0,0,-1.1);sight.visible=false;g.add(sight);
  g.scale.setScalar(.3);g.rotation.x=.065;g.traverse(e=>{if(e.isMesh){e.userData.keep=1;e.onBeforeRender=near;e.onAfterRender=far}});
- return{k,g,N,q,lamp,sight,sm,mf,bag,redraw(){for(const f of dirty)f()},v:{}}}
+ return{k,g,N,q,lamp,mf,bag,redraw(){for(const f of dirty)f()},v:{}}}
 /* dati: gli stessi dei quadranti sullo schermo */
 const ease=(c,k,v,a)=>c.v[k]=c.v[k]===undefined?v:c.v[k]+(v-c.v[k])*a,rad=Math.PI/180;
 function tick(c,d,P,vib,dt){const N=c.N,a=Math.min(1,dt*10),sp=c.sp||(c.sp=D.speeds(P));

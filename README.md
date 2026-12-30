@@ -10,8 +10,9 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
 - explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
+- a boost with a 5-second reserve: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
-- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The screen overlay disappears and every instrument is a working dial or display in the panel
+- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The gauges on screen disappear and every instrument is a working dial or display in the panel; only the gun sight and the arrows to other pilots stay on screen
 - tight gaps to fly through: barns, a pipe, rock arches, viaducts, open hangars, a bell tower. Collisions follow the real shape of every object, and the full map marks the gaps in orange
 - a quiet score for gaps, low passes, close calls, rolls, loops, inverted flight and landings (switch it off in Settings)
 - airspeed, altitude, climb, attitude, heading, throttle and battery instruments around the edges of the screen
@@ -34,6 +35,7 @@ Press **Esc** at any time for the menu: planes, map and weather, multiplayer, le
 | ← / → | turn |
 | Enter | launch, take off again after landing, or try again |
 | F | fire the guns (hold) |
+| Left Shift | boost (hold), L1 on the controller |
 | Space | stunt, then an arrow key |
 | C | camera |
 | + / − / Z | chase camera nearer, farther, reset (or drag and scroll) |

@@ -22,7 +22,7 @@ const inv=q=>[-q[0],-q[1],-q[2],q[3]];
 const expo=v=>v*(.55+.45*v*v);
 const RW={x:4,z0:3,z1:-95}; /* pista asfaltata */
 const onRw=p=>Math.abs(p[0])<RW.x&&p[2]<RW.z0&&p[2]>RW.z1;
-function fresh(gnd){gnd=gnd&&P.gear;return{flown:false,p:gnd?[0,P.h,-5]:[.5,1.7,-.4],v:[0,0,0],q:[0,0,0,1],w:[0,0,0],t:0,air:0,bat:1,mode:gnd?'ground':'hand',el:0,ail:0,pw:0,al:0,V:0,roll:0,pitch:0,head:0,stunt:null,maxAlt:0,why:'',lost:false,wind:[0,0,0],tb:[0,0,0,0,0,0],asy:(Math.random()-.5)*.14,hp:100,rest:0}}
+function fresh(gnd){gnd=gnd&&P.gear;return{flown:false,p:gnd?[0,P.h,-5]:[.5,1.7,-.4],v:[0,0,0],q:[0,0,0,1],w:[0,0,0],t:0,air:0,bat:1,mode:gnd?'ground':'hand',el:0,ail:0,pw:0,al:0,V:0,roll:0,pitch:0,head:0,stunt:null,maxAlt:0,why:'',lost:false,wind:[0,0,0],tb:[0,0,0,0,0,0],asy:(Math.random()-.5)*.14,hp:100,rest:0,bo:0,bf:1,bl:false}}
 function launch(s){s.mode='fly';s.flown=true;s.air=0;s.v=[0,.5,-Math.max(7,P.vr*.92)];}
 /* a terra: si sterza anche con lo stick destro; da fermi l'aereo si ripara, si ricarica e può ripartire da dove si trova */
 function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*dt;
@@ -30,11 +30,15 @@ function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*
 /* lancio a mano dal punto in cui è atterrato, nella direzione del muso */
 function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;s.p[1]+=1.5;s.v=[f[0]/h*v,1,f[2]/h*v];s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}
 /* i: thr 0..1, lx, rx (+destra), ry (+avanti), g6, tp,tr,tm (scatti), bp,br (difetto da correggere), wind m/s */
+/* boost: tutto gas, più spinta e più velocità massima finché dura la riserva (5 secondi, 9 per ricaricarla).
+   bo quanto spinge adesso, bf riserva, bl riserva finita: bisogna lasciare il tasto prima di riusarlo */
+const boost=(s,i,link,dt)=>{const on=!!i.bo&&link&&!s.bl&&s.bat>.06&&(s.bo>.05||s.bf>.1)&&(s.mode==='fly'||s.mode==='ground');s.bf=on?Math.max(0,s.bf-dt/5):Math.min(1,s.bf+dt/9);
+ if(s.bf<=0)s.bl=true;if(!i.bo)s.bl=false;if(on||s.bo)s.bo+=((on?1:0)-s.bo)*(1-Math.exp(-dt*7));if(!on&&s.bo<.001)s.bo=0;if(on)s.bat=Math.max(0,s.bat-dt*P.bat*.004);return on};
 const step=(s,i,dt)=>(i.easy?stepE:stepR)(s,i,dt);
 function stepE(s,i,dt){
  s.t+=dt;const gu=i.wind*(1+.25*Math.sin(s.t*.9)+.18*Math.sin(s.t*2.3+1));
  s.wind=[i.wind*.22*Math.sin(s.t*.5),0,gu];
- const link=!s.lost,thr=link&&s.bat>0?i.thr:0;
+ const link=!s.lost,thr=boost(s,i,link,dt)?1:link&&s.bat>0?i.thr:0;
  s.pw+=(thr-s.pw)*(1-Math.exp(-dt*9));
  s.bat=Math.max(0,s.bat-dt*P.bat*(.0004+.0024*s.pw*s.pw+.0013*s.pw));
  const f=rot(s.q,[0,0,-1]),r=rot(s.q,[1,0,0]),u=rot(s.q,[0,1,0]);
@@ -60,7 +64,7 @@ function stepE(s,i,dt){
  const Q=P.rs*V*V,vd=a.map(c=>c/V);
  /* portanza: perpendicolare al moto, nel piano di simmetria */
  let L=[r[1]*vd[2]-r[2]*vd[1],r[2]*vd[0]-r[0]*vd[2],r[0]*vd[1]-r[1]*vd[0]];const ln=Math.hypot(...L)||1;L=L.map(c=>c/ln);
- const T=P.t*Math.pow(s.pw,1.1)*Math.max(0,1-V/P.vp)*(s.bat<.06?.4:1)*(s.hp<25?.8:1);
+ const T=P.t*(1+1.1*s.bo)*Math.pow(s.pw,1.1)*Math.max(0,1-V/(P.vp*(1+.4*s.bo)))*(s.bat<.06?.4:1)*(s.hp<25?.8:1);
  const F=[0,1,2].map(k=>L[k]*Q*CL-vd[k]*Q*CD+f[k]*T-r[k]*Q*be*.9);F[1]-=M*G;
  s.v=s.v.map((c,k)=>c+F[k]/M*dt);
  const n=Math.min((V/P.vr)**2,2.2),D=V/P.vr,pr=.25*s.pw*(P.a>1.2?1:0);
@@ -99,7 +103,7 @@ function stepR(s,i,dt){
  for(let j=0;j<4;j++)tb[j]=tb[j]*k+q0*sg*gs();for(let j=4;j<6;j++)tb[j]=tb[j]*Math.exp(-dt*.25)+Math.sqrt(dt)*.012*gs();
  let up=0;for(const[x,z,rr,w]of world.th)up+=w*Math.exp(-((s.p[0]-x)**2+(s.p[2]-z)**2)/(rr*rr))*Math.min(1,hg/14);
  const nf=Math.min(1,hg/2.5);s.wind=[i.wind*.22*Math.sin(s.t*.5)+tb[0],tb[1]*nf+up,W+tb[2]];
- const link=!s.lost,thr=link&&s.bat>0?i.thr:0;
+ const link=!s.lost,thr=boost(s,i,link,dt)?1:link&&s.bat>0?i.thr:0;
  /* il motore impiega tempo a salire di giri; la batteria perde tensione */
  s.pw+=(thr-s.pw)*(1-Math.exp(-dt*(thr>s.pw?7:5)));
  s.bat=Math.max(0,s.bat-dt*P.bat*(.0004+.0024*s.pw*s.pw+.0013*s.pw));
@@ -119,7 +123,7 @@ function stepR(s,i,dt){
  /* effetto suolo: più portanza e meno resistenza indotta vicino a terra */
  const ge=Math.exp(-Math.max(hg-P.h,0)/P.b*2.6),dr=(c,x,z)=>P.d0+P.dk*Math.min(c*c,2)*(1-.45*ge)+1.15*Math.sin(x)**2*(z?1:.2),dL=dr(cL,al+dw,sL),dR=dr(cR,al-dw,sR),CD=(dL+dR)/2+.55*be*be+.015*(1-s.pw);
  const Q=P.rs*V*V,vd=a.map(c=>c/V);let L=[r[1]*vd[2]-r[2]*vd[1],r[2]*vd[0]-r[0]*vd[2],r[0]*vd[1]-r[1]*vd[0]];const ln=Math.hypot(...L)||1;L=L.map(c=>c/ln);
- const T=P.t*Math.pow(s.pw,1.3)*Math.max(0,1-V/P.vp)*(s.bat<.06?.4:.78+.22*Math.pow(s.bat,.6)-.05*s.pw)*(s.hp<25?.8:1),F=[0,1,2].map(j=>L[j]*Q*CL*(1+.13*ge)-vd[j]*Q*CD+f[j]*T-r[j]*Q*be*.9);F[1]-=M*G;s.v=s.v.map((c,j)=>c+F[j]/M*dt);
+ const T=P.t*(1+1.1*s.bo)*Math.pow(s.pw,1.3)*Math.max(0,1-V/(P.vp*(1+.4*s.bo)))*(s.bat<.06?.4:.78+.22*Math.pow(s.bat,.6)-.05*s.pw)*(s.hp<25?.8:1),F=[0,1,2].map(j=>L[j]*Q*CL*(1+.13*ge)-vd[j]*Q*CD+f[j]*T-r[j]*Q*be*.9);F[1]-=M*G;s.v=s.v.map((c,j)=>c+F[j]/M*dt);
  /* momenti: stallo che abbassa il muso, imbardata inversa, coppia e trazione asimmetrica dell'elica, precessione */
  const over=Math.max(0,al-P.st),tq=P.tq*s.pw*s.pw,[p0,y0,r0]=w;
  w[0]+=(48*P.e*(n+pr)*el*(1-.35*sm)-42*n*(al-.06)-26*n*over-(1+9*D)*p0+P.tc*s.pw-1.3*n*ge+tq*.35*y0)*dt;
