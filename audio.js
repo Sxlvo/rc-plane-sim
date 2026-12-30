@@ -62,7 +62,7 @@ update(me,oth,c,E,dt,mute){if(!live()||!(dt>0))return;acc+=dt;if(acc<.04)return;
  weather(E,dt);roll=roll||ns(B.soft,'lowpass',260,.4,0,out);const gs=me.mode==='ground'&&!mute?Math.hypot(me.v[0],me.v[2]):0;to(roll.g,cl(gs*.018,0,.14));to(roll.b.frequency,160+gs*20)},
 /* x: lato, d: distanza */
 fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/18,1.3));
- if(k==='colpo')return play(B.shot,.26*far,x,R(.94,1.06));if(k==='segno')return play(B.hit,.22,x,R(.98,1.04));if(k==='preso')return play(B.hit,.4,x,.55);
+ if(k==='scoppio')d=d||0;if(k==='colpo')return play(B.shot,.26*far,x,R(.94,1.06));if(k==='segno')return play(B.hit,.22,x,R(.98,1.04));if(k==='preso')return play(B.hit,.4,x,.55);
  if(k==='urto')return play(B.crash,.6*far,x,R(.92,1.05));if(k==='esplosione')return play(B.boom,.85/(1+Math.pow(d/45,1.3)),x,R(.94,1.05));if(k==='tonfo')return play(B.splash,.5*far,x);if(k==='tocco')return play(B.touch,.35*far,x);if(k==='applauso')return play(B.clap,.16,x);
  const p=pan(x);
  if(k==='bip')tone(880,880,t,.006,.05,.09,p);
@@ -72,6 +72,16 @@ fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/1
  else if(k==='conto')tone(523,523,t,.008,.14,.2,p);else if(k==='via')tone(1047,1047,t,.008,.15,.6,p);
  else if(k==='lancio'){const s=ns(B.air,'bandpass',420,.7,0,p);s.g.setTargetAtTime(.22,t,.06);s.g.setTargetAtTime(0,t+.16,.09);to(s.b.frequency,1200,.12);s.s.stop(t+.8)}
  else if(k==='boost'){const s=ns(B.air,'bandpass',300,.6,0,p);s.g.setTargetAtTime(.34*far,t,.04);s.g.setTargetAtTime(0,t+.22,.16);to(s.b.frequency,1500,.16);s.s.stop(t+1.2)}
- else if(k==='abbattuto'){tone(523,523,t,.01,.13,.25,p);tone(784,784,t+.1,.01,.13,.5,p)}
+ else if(k==='kill'){/* colpo basso, poi accordo che sale */tone(110,52,t,.004,.34,.5,p);[392,523,659,784].forEach((f,i)=>{tone(f,f,t+.05+i*.075,.008,.13,i>2?.9:.28,p,'triangle');tone(f*2,f*2,t+.05+i*.075,.008,.035,.3,p)})}
+ else if(k==='punto'){/* d: gradino della combo, il tono sale */const f=523*Math.pow(1.1225,Math.min(d,6)*1.5);tone(f,f,t,.004,.11,.12,p,'triangle');tone(f*1.5,f*1.5,t+.07,.004,.12,.32,p,'triangle')}
+ else if(k==='combo'){[1,1.25,1.5,2].forEach((r,i)=>tone(523*r,523*r,t+i*.055,.005,.09,.35,p,'triangle'))}
+ else if(k==='ricarica'){/* caricatore fuori, scorre, dentro, otturatore */const c=(w,r,g)=>play(B.hit,g,x,r,w),b=(w,r,g)=>play(B.touch,g,x,r,w);c(0,.62,.5);b(.02,1.7,.4);c(.75,.9,.22);c(1.35,.55,.55);b(1.37,1.4,.5);c(1.78,1.15,.45);c(1.92,.8,.6)}
+ else if(k==='pieno'){tone(392,784,t,.02,.06,.16,p);tone(988,988,t+.15,.006,.05,.2,p)}
+ else if(k==='allarme'){tone(1480,1480,t,.003,.15,.05,p,'square');tone(1180,1180,t+.06,.003,.13,.05,p,'square')}
+ else if(k==='cerca')tone(720,720,t,.003,.045,.035,p,'square');
+ else if(k==='aggancio')tone(1040,1040,t,.004,.06,.2,p,'square');
+ else if(k==='schivato'){tone(440,880,t,.01,.12,.2,p);tone(1175,1175,t+.16,.008,.11,.4,p)}
+ else if(k==='missile'){const s=ns(B.air,'bandpass',900,.5,0,p);s.g.setTargetAtTime(.6*far,t,.015);s.g.setTargetAtTime(0,t+.18,.28);to(s.b.frequency,260,.35);s.s.stop(t+1.8);play(B.touch,.6*far,x,.7)}
+ else if(k==='scoppio'){play(B.boom,.42/(1+Math.pow(d/40,1.3)),x,1.5)}
  else if(k==='scarico')tone(330,300,t,.004,.05,.07,p);
  else if(k==='msg'){tone(784,784,t,.008,.07,.16,p);tone(1047,1047,t+.1,.008,.07,.22,p)}}}})();

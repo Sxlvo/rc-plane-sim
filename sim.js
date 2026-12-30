@@ -30,10 +30,10 @@ function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*
 /* lancio a mano dal punto in cui è atterrato, nella direzione del muso */
 function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;s.p[1]+=1.5;s.v=[f[0]/h*v,1,f[2]/h*v];s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}
 /* i: thr 0..1, lx, rx (+destra), ry (+avanti), g6, tp,tr,tm (scatti), bp,br (difetto da correggere), wind m/s */
-/* boost: tutto gas, più spinta e più velocità massima finché dura la riserva (5 secondi, 9 per ricaricarla).
+/* boost: tutto gas, più spinta e più velocità massima finché dura la riserva (2,5 secondi, 9 per ricaricarla).
    bo quanto spinge adesso, bf riserva, bl riserva finita: bisogna lasciare il tasto prima di riusarlo */
-const boost=(s,i,link,dt)=>{const on=!!i.bo&&link&&!s.bl&&s.bat>.06&&(s.bo>.05||s.bf>.1)&&(s.mode==='fly'||s.mode==='ground');s.bf=on?Math.max(0,s.bf-dt/5):Math.min(1,s.bf+dt/9);
- if(s.bf<=0)s.bl=true;if(!i.bo)s.bl=false;if(on||s.bo)s.bo+=((on?1:0)-s.bo)*(1-Math.exp(-dt*7));if(!on&&s.bo<.001)s.bo=0;if(on)s.bat=Math.max(0,s.bat-dt*P.bat*.004);return on};
+const boost=(s,i,link,dt)=>{const on=!!i.bo&&link&&!s.bl&&s.bat>.06&&(s.bo>.05||s.bf>.1)&&(s.mode==='fly'||s.mode==='ground');s.bf=on?Math.max(0,s.bf-dt/2.5):Math.min(1,s.bf+dt/9);
+ if(s.bf<=0)s.bl=true;if(!i.bo)s.bl=false;if(on||s.bo)s.bo+=((on?1:0)-s.bo)*(1-Math.exp(-dt*7));if(!on&&s.bo<.001)s.bo=0;if(on)s.bat=Math.max(0,s.bat-dt*P.bat*.022);return on};
 const step=(s,i,dt)=>(i.easy?stepE:stepR)(s,i,dt);
 function stepE(s,i,dt){
  s.t+=dt;const gu=i.wind*(1+.25*Math.sin(s.t*.9)+.18*Math.sin(s.t*2.3+1));

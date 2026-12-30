@@ -170,7 +170,7 @@ ${DK}void main(){float z=texture2D(d,u).r;vec4 h=iv*vec4(u*2.-1.,z*2.-1.,1.);h.x
   float hzT=exp(-a*.00019)*smoothstep(.012,.06,rd.y);K=mix(sk*(1.-TL),K,hzT);C+=TC*K;TC*=TL;}}
  /* l'aria dietro la nuvola è coperta, quella davanti no */
  float bh=clamp(1.-tc/max(M,1.),0.,1.);vec3 A=L*mix(1.,T1,bh);gl_FragColor=vec4(C+A,Ta*TC);}`,AU);
-let airM=null,airQ=-1;const setAir=q=>{if(q===airQ)return;airQ=q;airM?.dispose();airM=q>1?mkAir(18,22,14,3):mkAir(12,14,10,2)};
+let airM=null,airQ=-1;const setAir=q=>{if(q===airQ)return;airQ=q;airM?.dispose();airM=q>1?mkAir(18,22,14,3):q?mkAir(12,14,10,2):mkAir(8,11,10,2)};
 const tM=fsM(`uniform sampler2D c,h,d;uniform mat4 iv,pv;uniform vec3 ro;uniform vec2 px;uniform float k;void main(){vec4 a=texture2D(c,u),lo=a,hi=a,s=a;for(int i=0;i<8;i++){float g=float(i)*.7854;vec4 b=texture2D(c,u+vec2(cos(g),sin(g))*px*1.4);lo=min(lo,b);hi=max(hi,b);s+=b;}s/=9.;vec4 q=iv*vec4(u*2.-1.,min(texture2D(d,u).r,.99999)*2.-1.,1.);vec4 p=pv*vec4(q.xyz/q.w,1.);vec2 w=p.xy/p.w*.5+.5;if(p.w<=0.||w.x<0.||w.y<0.||w.x>1.||w.y>1.||k<.01){gl_FragColor=s;return;}vec4 e=(hi-lo)*.35;gl_FragColor=mix(s,clamp(texture2D(h,w),lo-e,hi+e),k);}`,{c:{value:null},h:{value:null},d:{value:null},iv:AU.iv,pv:{value:new T.Matrix4()},ro:AU.ro,px:{value:V2()},k:{value:0}});
 /* unisce scena e aria rispettando i bordi. L'aria è calcolata a bassa risoluzione: per gli oggetti piccoli e vicini (aerei, uccelli)
    quei punti contengono la nuvola che sta dietro, quindi per loro si ricalcola quanta nuvola c'è davvero davanti */

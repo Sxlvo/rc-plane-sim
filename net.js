@@ -2,7 +2,7 @@
    dal codice della stanza si ricavano la chiave e il nome del canale, che il relay vede solo come un numero a caso.
    Chi crea la stanza tiene l'elenco dei piloti e sceglie il mondo. Ogni pacchetto è controllato prima di usarlo. */
 const Net=(()=>{
-const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=3,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=4,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
 const KEYS=['f22','tr','ac','al','av','cs','cb','ex','mu'],MAPSET=['festa','campo','costa','monti','deserto'],TIMESET=['giorno','tramonto','sera'],WINDSET=[0,2,4,6.5];
 let link=null,role='',code='',me=0,myId='',name='',host='',W=null,gen=0,seq=0,key=null,room='',url='',tick=0,ivP=null,ivN=0,chain=Promise.resolve(),retry=0,joinT=0;
 const on={},pals=new Map(),ids=new Map(),gate=new Map(),lastSeq=new Map(),enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
@@ -10,7 +10,7 @@ const say=(k,v,bad)=>on.status?.(k,v,bad),nm=s=>Store.name(s)||I18n.t('mp.pilot'
 /* ---- controlli sui pacchetti ---- */
 /* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, vita, abbattuti */
 function state(d){if(!Array.isArray(d)||d.length!==18||!d.every(num))return null;const m=Math.hypot(d[3],d[4],d[5],d[6]);if(m<.5||m>1.5||!int(d[14])||!KEYS[d[15]])return null;
- return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&511,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999)}}
+ return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&2047,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999)}}
 const r2=v=>Math.round(v*100)/100,r4=v=>Math.round(v*1e4)/1e4;
 const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2]),r4(o.q[3]),r2(o.v[0]),r2(o.v[1]),r2(o.v[2]),r2(o.pw),r2(o.el),r2(o.ail),r2(o.lx),o.fl,Math.max(0,KEYS.indexOf(o.pl)),Math.round(o.hp),o.ko];
 const world=w=>w&&typeof w==='object'&&MAPSET.includes(w.m)&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)?{m:w.m,t:w.t,w:w.w,e:w.e?1:0,g:w.g===0?0:1}:null;
@@ -46,8 +46,10 @@ function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now()
  if(!bucket('e'+i,8,12))return;
  if(m.t==='x'){if(id===host&&role==='guest')quit('mp.s.hostleft',null,1);else if(role==='host'){drop(i);tell()}return}
  if(m.t==='h'){if(m.to===me&&num(m.d))on.hit?.(i,cl(m.d,1,40));return}
- if(m.t==='k'){if(int(m.by)&&m.by>=0&&m.by<CAP)on.kill?.(i,m.by);return}
- if(m.t==='q'){if(int(m.k)&&m.k>=0&&m.k<4)on.quick?.(p.n,m.k);return}
+ if(m.t==='k'){if(int(m.by)&&m.by>=0&&m.by<CAP)on.kill?.(i,m.by,m.w===1?1:0);return}
+ /* missile: partenza dichiarata da chi lancia, esito deciso da chi è inseguito */
+ if(m.t==='m'){const v=q=>Array.isArray(q)&&q.length===3&&q.every(num);if(bucket('m'+i,.4,3)&&int(m.n)&&m.n>=0&&m.n<1e6&&int(m.to)&&m.to>=0&&m.to<CAP&&m.to!==i&&v(m.p)&&v(m.v)&&num(m.c)&&Math.hypot(...m.v)<70)on.missile?.(i,m.n,m.to,m.p.map(q=>cl(q,-2300,2300)),m.v,cl(t+p.off-m.c,0,400));return}
+ if(m.t==='e'){if(int(m.n)&&int(m.by)&&m.by>=0&&m.by<CAP&&m.by!==i)on.mres?.(i,m.by,m.n,m.h===1);return}
  /* urto in volo: normale e impulso calcolati da chi se ne accorge per primo */
  if(m.t==='c'){if(m.to===me&&Array.isArray(m.n)&&m.n.length===3&&m.n.every(num)&&num(m.j)&&num(m.v)&&Math.abs(Math.hypot(...m.n)-1)<.02)on.bump?.(i,m.n,cl(m.j,0,60),cl(m.v,0,120))}}
 const sync=n=>{for(let k=0;k<(n?4:1);k++)setTimeout(()=>{if(role&&role!=='joining')out({t:'p',c:r2(now())})},k*280)};
@@ -72,4 +74,4 @@ addEventListener('pagehide',()=>quit());
 return{on,host:make,join,quit,clean,valid,LEN,get role(){return live()?role:''},get code(){return live()?code:''},get me(){return me},get pals(){return pals},
  send(o){if(live())out({t:'s',c:r2(now()),d:pack(o)})},world(w){W=world(w)||W;if(role==='host')tell()},
  /* colpi a segno: li dichiara chi spara, chi li riceve li verifica e toglie la vita */
- hit(to,d){if(live())out({t:'h',to,d:r2(d)})},kill(by){if(live())out({t:'k',by})},quick(k){if(live()&&bucket('me',1,3)){out({t:'q',k});return true}return false},bump(to,n,j,v){if(live())out({t:'c',to,n:n.map(r4),j:r2(j),v:r2(v)})}}})();
+ hit(to,d){if(live())out({t:'h',to,d:r2(d)})},kill(by,w){if(live())out({t:'k',by,w:w?1:0})},missile(n,to,p,v){if(live())out({t:'m',n,to,p:p.map(r2),v:v.map(r2),c:r2(now())})},mres(by,n,h){if(live())out({t:'e',by,n,h:h?1:0})},bump(to,n,j,v){if(live())out({t:'c',to,n:n.map(r4),j:r2(j),v:r2(v)})}}})();
