@@ -430,7 +430,7 @@ const killed=(i,w)=>{const n=performance.now();SC.ks=n-SC.kt<14000?SC.ks+1:1;SC.
 const scOut=()=>{if(SC.sv){SC.sv=0;Store.set('best',SC.b)}},scNew=()=>{scOut();SC.t=0;SC.low=SC.inv=SC.ro=SC.lo=SC.cl=0;SC.cx=0;comboUI();SC.gp.clear()};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const points=(p0,q0,m0,vy,dt,n)=>{comboT(n);while(SC.ls.length&&n-SC.ls[0].at>2200)SC.ls.shift().e.remove();for(const l of SC.ls)if(n-l.at>1700&&!l.o){l.o=1;l.e.classList.add('off')}if(!R3||!G.score)return;if(S.mode==='crash'){scOut();SC.low=SC.inv=SC.ro=SC.lo=SC.cl=0;return}
- /* atterraggio */if(m0==='fly'&&S.mode==='ground'){const run=Math.abs(S.p[0])<4.2&&S.p[2]<3&&S.p[2]>-96;if(SC.air>8&&-vy<1.6)award(-vy<.7?'pt.smooth':'pt.land',(-vy<.7?60:30)+(run?20:0));SC.ro=SC.lo=0;scOut()}
+ /* atterraggio */if(m0==='fly'&&S.mode==='ground'){const run=Math.abs(S.p[0])<4.2&&S.p[2]<3&&S.p[2]>-96,iv=S.touch?.vs??-vy;/* velocità contro il terreno, non in verticale: vale anche sui pendii */if(SC.air>8&&iv<1.6)award(iv<.7?'pt.smooth':'pt.land',(iv<.7?60:30)+(run?20:0));SC.ro=SC.lo=0;scOut()}
  if(S.mode!=='fly'){SC.air=S.mode==='ground'?0:SC.air;return}SC.air=S.air;
  const u=Sim.rot(S.q,[0,1,0]),u0=Sim.rot(q0,[0,1,0]),f=Sim.rot(S.q,[0,0,-1]),x=Sim.rot(S.q,[1,0,0]);
  /* giri completi attorno alla fusoliera e in verticale */
@@ -512,7 +512,7 @@ const board=()=>{const b=$('board');b.hidden=!Net.role;if(!Net.role||open())retu
 const nst=(m,bad)=>{const e=$('nS');if(!e)return;e.textContent=m;e.hidden=!m;e.classList.toggle('bad',!!bad)},nsk=(k,v,bad)=>{nst.redo=()=>nst(t(k,v),bad);nst.redo()};
 const nui=()=>{const on=!!Net.role;$('hFriendsV').textContent=on?Net.code:'';if(!$('nA'))return;$('nA').hidden=on;$('nB').hidden=!on;$('nC').textContent=Net.code;if(!on)$('nU').hidden=true;for(const b of document.querySelectorAll('#cM button,#cT button,#cW button,#cE button'))b.style.opacity=guest()?.5:1;$('nP').replaceChildren(...(on?[[Net.me,t('mp.you')],...[...Net.pals].map(([i,p])=>[i,p.n])].map(([i,n])=>li(i,n)):[]));$('pFoot').hidden=!(scr==='plane'||scr==='friends'&&on);board()};
 let wasG=false,lent=false;Object.assign(Net.on,{status:nsk,pals:nui,state:()=>{nui();G.ko=0;MS.n=2;MS.L.length=0;BT.clear();const g=Net.role==='guest';if(g&&!wasG)restart();/* uscendo tornano le mie scelte, anche se nel frattempo la stanza era passata a me */if(g)lent=true;else if(!Net.role&&lent){lent=false;setW(Store.get('wind'),1);setE(Store.get('easy')?1:0,1);setGuns(Store.get('guns'),1);const m=Store.get('map'),h=Store.get('time');if(m!==G.map||h!==G.time){G.map=m;G.time=h;mark();world()}}wasG=g},hit:hurt,bump:bumped,
- /* la stanza passa di mano: mondo, punti e missili restano come sono */heir:(n,o)=>{wasG=Net.role==='guest';nui();flash((o?t('mp.out',{n:o})+' ':'')+t(n?'mp.heir2':'mp.heir',{n}));fx('msg')},
+ /* la stanza passa di mano: mondo, punti e missili restano come sono */heir:(n,o)=>{wasG=Net.role==='guest';if(wasG)lent=true;nui();flash((o?t('mp.out',{n:o})+' ':'')+t(n?'mp.heir2':'mp.heir',{n}));fx('msg')},
  kill:(i,b,w)=>{if(b===i)return;feed(b,i,w);if(b===Net.me){G.ko++;killed(i,w)}},join:n=>{flash(t('mp.in',{n}));fx('msg')},left:n=>flash(t('mp.out',{n})),
  world:w=>{if(!w)return;const c=w.m!==G.map||w.t!==G.time;setW(w.w,1);setE(w.e,1);setGuns(w.g,1);if(c){G.map=w.m;G.time=w.t;mark();world()}}});
 if($('nA')){const nn=()=>{const v=Store.set('name',Store.name($('nN').value))||'';$('nN').value=v;return v};$('nN').value=Store.get('name');

@@ -19,7 +19,7 @@ const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2])
 const world=w=>w&&typeof w==='object'&&MAPSET.includes(w.m)&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)?{m:w.m,t:w.t,w:w.w,e:w.e?1:0,g:w.g===0?0:1}:null;
 const roster=a=>{if(!Array.isArray(a)||!a.length||a.length>CAP)return null;const o=[],s=new Set();for(const p of a){if(!Array.isArray(p)||!int(p[0])||p[0]<0||p[0]>=CAP||s.has(p[0])||typeof p[1]!=='string'||!/^[0-9a-f]{12}$/.test(p[1])||typeof p[2]!=='string')return null;s.add(p[0]);o.push([p[0],p[1],nm(p[2])])}return o};
 /* secchio che si riempie nel tempo: al massimo n al secondo, con una riserva */
-const bucket=(k,n,cap)=>{let b=gate.get(k);const t=now();if(!b){if(gate.size>40)return false;gate.set(k,b={v:cap,t})}b.v=Math.min(cap,b.v+(t-b.t)*n/1000);b.t=t;if(b.v<1)return false;b.v--;return true};
+const bucket=(k,n,cap)=>{let b=gate.get(k);const t=now();if(!b){if(gate.size>40){for(const[q,o]of gate)if(t-o.t>20000)gate.delete(q);if(gate.size>60)return false}gate.set(k,b={v:cap,t})}b.v=Math.min(cap,b.v+(t-b.t)*n/1000);b.t=t;if(b.v<1)return false;b.v--;return true};
 /* ---- cifratura ---- */
 async function derive(c){const m=await crypto.subtle.importKey('raw',enc.encode(c),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('rc-plane-sim/'+VER),iterations:150000},m,384));return{key:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),room:[...b.slice(32)].map(v=>v.toString(16).padStart(2,'0')).join('')}}
 const aad=id=>enc.encode(VER+'/'+id);
@@ -35,7 +35,7 @@ function got(id,b){if(id===myId||!/^[0-9a-f]{12}$/.test(id)||b.length<30||b.leng
 /* ---- messaggi ---- */
 const list=()=>[[me,myId,name],...[...pals.values()].map(p=>[p.id,p.k,p.n])],tell=()=>out({t:'r',e:epoch,w:W,ps:list()});
 const add=(i,k,n)=>{pals.set(i,{id:i,k,n,s:null,at:now(),gr:0,st:0,off:0,rtt:1e9,pk:[]});ids.set(k,i);if(met.size>11)met.clear();met.add(k);on.pals?.()},drop=(i,hush)=>{const p=pals.get(i);if(!p)return;pals.delete(i);ids.delete(p.k);on.pals?.();if(!hush)on.left?.(p.n)};
-const beHost=()=>{role='host';host=myId;epoch++;wait=0;skip.clear();tell();on.heir?.('',gone);say('mp.s.heir')};
+const beHost=()=>{role='host';host=myId;epoch++;wait=0;skip.clear();tell();on.heir?.('',gone);gone='';say('mp.s.heir')};
 /* chi ospitava non c'è più: tocca al numero più basso fra i rimasti. Se non sono io aspetto il suo elenco */
 const succ=()=>{const c=Math.min(me,...[...pals].filter(([,p])=>!skip.has(p.k)).map(([i])=>i));if(c===me)return beHost();host=pals.get(c).k;wait=now()};
 /* la stanza va avanti senza di me: rientro come un nuovo arrivato */
@@ -46,8 +46,10 @@ const yields=(e,slot,t)=>{const h=role==='host'?me:ids.get(host)??CAP;if(e===epo
 function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now();
  if(m.t==='hi'){if(role!=='host'||typeof m.n!=='string'||!bucket('hi',4,6))return;if(p){tell();return}/* stanza piena: lascia il posto chi tace da più di 15 secondi */if(pals.size>=CAP-1)for(const[k,o]of[...pals])if(t-o.at>15000){drop(k);break}for(let k=0;k<CAP;k++)if(k!==me&&!pals.has(k)){add(k,id,nm(m.n));tell();on.join?.(pals.get(k).n);return}out({t:'full',to:id});return}
  if(m.t==='full'){if(role==='joining'&&m.to===myId)quit('mp.s.full',null,1);return}
- if(m.t==='r'){if(!bucket('ro',6,10))return;const L=roster(m.ps),w=world(m.w),e=int(m.e)&&m.e>=0&&m.e<1e6?m.e:0,from=L?.find(q=>q[1]===id);if(!w||!from)return;const mine=L.find(q=>q[1]===myId);
-  if(role!=='joining'){const was=role==='host'||id!==host;if(was&&!yields(e,from[0],t)||!was&&e<epoch)return;if(!mine)return ask();if(was||wait){host=id;wait=0;skip.clear();if(role==='host'){role='guest';on.state?.()}on.heir?.(from[2],gone)}epoch=e}
+ if(m.t==='r'){if(!bucket('ro'+id,4,8))return;const L=roster(m.ps),w=world(m.w),e=int(m.e)&&m.e>=0&&m.e<1e6?m.e:0,from=L?.find(q=>q[1]===id);if(!w||!from)return;const mine=L.find(q=>q[1]===myId);
+  if(role!=='joining'){const was=role==='host'||id!==host;if(was&&!yields(e,from[0],t)||!was&&e<epoch)return;/* fuori dall'elenco, o con il mio numero dato a un altro: si rientra */if(!mine||mine[0]!==me)return ask();
+   if(was||wait){/* chi ospitava prima esce in silenzio: il suo avviso coprirebbe quello del nuovo host */const o=pals.get(ids.get(host));if(o&&o.k!==id&&!L.some(q=>q[1]===o.k)){gone=gone||o.n;drop(o.id,1)}
+    /* chi cede il posto continua a volare: stessi punti, stessi missili */host=id;wait=0;skip.clear();role='guest';on.heir?.(from[2],gone);gone=''}epoch=e}
   if(role==='joining'){if(!mine)return;role='guest';host=id;epoch=e;me=mine[0];clearInterval(joinT);for(const q of L)if(q[1]!==myId)add(q[0],q[1],q[2]);W=w;beat();on.state?.();on.world?.(W);say('mp.s.joined',{c:code});sync(1);return}
   for(const q of L){if(q[1]===myId)continue;const o=pals.get(q[0]);if(o&&o.k===q[1])continue;if(o)drop(q[0],1);add(q[0],q[1],q[2]);on.join?.(q[2]);sync(1)}for(const[k,o]of[...pals])if(!L.some(q=>q[1]===o.k))drop(k);
   const h=ids.get(host),hp=pals.get(h);if(hp){hp.at=t;hp.gr=0}if(JSON.stringify(w)!==JSON.stringify(W)){W=w;on.world?.(W)}return}
