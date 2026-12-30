@@ -139,7 +139,7 @@ let busy2=0;const world=()=>{if(!R3)return;const n=++busy2;$('load').hidden=fals
 /* torna alla partenza senza uscire dal menu */
 const restart=()=>{reset();if(open()){paus(true);label()}};
 let tch=true,lm0='';
-function reset(cold){scNew();bigMap(false,1);S=Sim.fresh(G.gnd);G.ox=Net.role?[0,-2.4,2.4,-1.2][Net.me]:0;S.p[0]+=G.ox;tch=true;lm0=S.mode;I.thr=0;I.lx=I.rx=I.ry=0;G.arm=false;G.over=false;G.turn=0;G.up=false;gunR();MS.L.length=0;MS.k=0;if(!Net.role)MS.n=2;if(G.lesson>=0)G.lesson=0;setMode(true);R3?.clear();
+function reset(cold){scNew();bigMap(false,1);S=Sim.fresh(G.gnd);G.ox=Net.role?[0,-2.4,2.4,-1.2][Net.me]:0;S.p[0]+=G.ox;tch=true;lm0=S.mode;I.thr=0;I.lx=I.rx=I.ry=0;G.arm=false;G.over=false;G.turn=0;G.up=false;gunR();MS.L.length=0;MS.k=0;HL.l=0;if(!Net.role)MS.n=2;if(G.lesson>=0)G.lesson=0;setMode(true);R3?.clear();
  if(cold){G.plane=false;G.bound=false;power(false)}else{G.plane=true;power(true);G.bound=true}paus(false)}
 const begin=(l,c)=>{G.lesson=l;setCam(Store.get('view'));reset(c)};
 function primary(){if(open()){const e=document.activeElement;return box0().contains(e)&&e.click?e.click():play()}
@@ -252,7 +252,7 @@ function coach(n){
  if(pre()&&!G.tx)return t('co.txon');
  if(!G.bound)return t(G.up?'co.pairdn':'co.pairup');
  if(pre()&&!I.g6&&I.thr<.05)return t('co.3d');
- if(S.mode==='crash'){const h=S.hit;return why(h)+(h.thr>.15&&!h.shot&&!h.air?t('cr.thr'):'')+(G.score&&SC.t>0?t('cr.score',{n:SC.t,b:SC.b}):'')}
+ if(S.mode==='crash'){const h=S.hit;return why(h)+(h.by?t('cr.by',{n:h.by}):'')+(h.thr>.15&&!h.shot&&!h.air?t('cr.thr'):'')+(G.score&&SC.t>0?t('cr.score',{n:SC.t,b:SC.b}):'')}
  if(S.rest>.3){const c=S.touch,b=c?.b;return(c?.tail?t('ld.tail'):b?t(b===1?'ld.bounce1':'ld.bounce',{n:b}):c?.vs<1?t('ld.soft',{d:Math.round(Math.hypot(S.p[0],S.p[2]))}):t('ld.hard'))+(S.hp<100||S.bat<.99?t('ld.fix'):'')+t(Sim.PL[G.pl].gear?'ld.again2':'ld.again',{h:HOW.off()})}
  if(S.stunt)return t('co.stunt');
  if(G.arm)return gpOn||touchy?t('co.armp'):t('co.armk',{a:kn('pu'),b:kn('rl'),c:kn('rr')});
@@ -288,12 +288,15 @@ function hud(n,dt){data(dt);const m=coach(n);const d=Math.hypot(S.p[0],S.p[2]),l
 const sysUI=()=>{bar('hp',S.hp/100,S.hp<30?'lo':S.hp<60?'mid':'');bar('th',I.thr,S.bo>.3?'on':'');bar('ba',S.bat,S.bat<.2?'lo':S.bat<.4?'mid':'');bar('bo',S.bf,S.bl||S.bf<.1?'lo':S.bo>.3?'on':'')};
 /* schermo nel cruscotto: mappa in movimento, stato e messaggi. Sei volte al secondo */
 let mT=0;
-function mfd(n,m){const ck=R3.cockpit;if(!ck)return;if(n-mT<160)return;mT=n;const war=warOn(n),x=ck.mf.x,W=512,H=476,h=236,F=z=>`600 ${z}px ${Dials.F}`;x.setTransform(1,0,0,1,0,0);x.fillStyle='#071018';x.fillRect(0,0,W,H);if(R3.mini){x.save();x.beginPath();x.rect(0,0,W,h);x.clip();x.translate(W/2,h/2);radarIn(x,W,h);x.restore()}
- x.fillStyle='#12202b';x.fillRect(0,h,W,H-h);x.textBaseline='middle';x.textAlign='left';x.fillStyle='#7fe08a';x.font=F(27);const d=Math.hypot(S.p[0],S.p[2]);x.fillText([G.arm||S.stunt?t('hud.stunt'):I.g6?'6G':'3D',t('hud.away',{d:d<1000?d.toFixed(0)+' m':(d/1000).toFixed(1)+' km'})].join('   '),14,h+20);x.textAlign='right';x.fillStyle='#ffd0a8';if(Net.role)x.fillText(t('board.k',{n:G.ko}),W-14,h+20);else if(G.score&&SC.t)x.fillText(t('hud.pts',{n:SC.t}),W-14,h+20);
- /* salute grande e boost sotto */const hp=S.hp/100;x.fillStyle='#04090d';x.fillRect(12,h+40,W-24,40);x.fillStyle=hp<.3?'#ff3b2f':hp<.6?'#ffb03a':'#3fc45e';x.fillRect(12,h+40,(W-24)*hp,40);x.fillStyle='#fff';x.font=F(29);x.textAlign='left';x.fillText(t('hud.health'),22,h+61);x.textAlign='right';x.fillText(Math.ceil(S.hp)+'%',W-22,h+61);
- x.fillStyle='#04090d';x.fillRect(12,h+85,W-24,9);x.fillStyle=S.bl||S.bf<.1?'#ff3b2f':S.bo>.3?'#ffb03a':'#5fb4ff';x.fillRect(12,h+85,(W-24)*S.bf,9);
- let y=h+118;if(war){x.fillStyle='#f3f1e6';x.font=F(28);x.textAlign='left';x.fillText(GN.rl?t('hud.reload'):t('hud.ammo',{n:GN.am}),14,y);x.textAlign='right';x.fillText(t('hud.mis',{n:MS.n}),W-14,y);y+=36}
- const s=MS.in?t('ms.warn'):warn||m;x.textAlign='left';x.fillStyle=MS.in||warn?'#ff6a55':'#f3f1e6';x.font=F(27);let l='';for(const w of s.split(' ')){const q=l?l+' '+w:w;if(x.measureText(q).width>W-28&&l){x.fillText(l,14,y);y+=31;l=w;if(y>H-10)break}else l=q}if(y<=H-8)x.fillText(l,14,y);ck.mf.t.needsUpdate=true}
+function mfd(n,m){const ck=R3.cockpit;if(!ck)return;if(n-mT<160)return;mT=n;const war=warOn(n),x=ck.mf.x,W=512,H=476,h=G.score?196:236,b=G.score?h+44:h,F=z=>`600 ${z}px ${Dials.F}`;x.setTransform(1,0,0,1,0,0);x.fillStyle='#071018';x.fillRect(0,0,W,H);if(R3.mini){x.save();x.beginPath();x.rect(0,0,W,h);x.clip();x.translate(W/2,h/2);radarIn(x,W,h);x.restore()}
+ x.fillStyle='#12202b';x.fillRect(0,h,W,H-h);x.textBaseline='middle';
+ /* contapunti: totale, serie in corso e tempo che resta per allungarla */if(G.score){const on=SC.cx>1&&n<SC.cu;x.fillStyle='#04090d';x.fillRect(0,h,W,44);x.textAlign='left';x.fillStyle='#8fb3c7';x.font=F(24);const l=t('hud.score');x.fillText(l,14,h+22);const w0=x.measureText(l).width;x.fillStyle='#ffd24a';x.font=F(38);x.fillText(String(SC.t),26+w0,h+23);
+  if(on){x.fillStyle='#ff6a1f';x.fillRect(W-84,h+4,72,33);x.fillStyle='#10161c';x.font=F(32);x.textAlign='center';x.fillText('×'+SC.cx,W-48,h+22);x.textAlign='right';x.fillStyle='#ffb48a';x.font=F(26);x.fillText('+'+SC.cs,W-94,h+22);x.fillStyle='#ff6a1f';x.fillRect(0,h+40,W*cl((SC.cu-n)/5000,0,1),4)}}
+x.textAlign='left';x.fillStyle='#7fe08a';x.font=F(27);const d=Math.hypot(S.p[0],S.p[2]);x.fillText([G.arm||S.stunt?t('hud.stunt'):I.g6?'6G':'3D',t('hud.away',{d:d<1000?d.toFixed(0)+' m':(d/1000).toFixed(1)+' km'})].join('   '),14,b+20);x.textAlign='right';x.fillStyle='#ffd0a8';if(Net.role)x.fillText(t('board.k',{n:G.ko}),W-14,b+20);
+ /* salute grande e boost sotto */const hp=S.hp/100;x.fillStyle='#04090d';x.fillRect(12,b+40,W-24,40);x.fillStyle=hp<.3?'#ff3b2f':hp<.6?'#ffb03a':'#3fc45e';x.fillRect(12,b+40,(W-24)*hp,40);x.fillStyle='#fff';x.font=F(29);x.textAlign='left';x.fillText(t('hud.health'),22,b+61);x.textAlign='right';x.fillText(Math.ceil(S.hp)+'%',W-22,b+61);
+ x.fillStyle='#04090d';x.fillRect(12,b+85,W-24,9);x.fillStyle=S.bl||S.bf<.1?'#ff3b2f':S.bo>.3?'#ffb03a':'#5fb4ff';x.fillRect(12,b+85,(W-24)*S.bf,9);
+ let y=b+118;if(war){x.fillStyle='#f3f1e6';x.font=F(28);x.textAlign='left';x.fillText(GN.rl?t('hud.reload'):t('hud.ammo',{n:GN.am}),14,y);x.textAlign='right';x.fillText(t('hud.mis',{n:MS.n}),W-14,y);y+=36}
+ const lp=SC.ls[SC.ls.length-1],s=MS.in?t('ms.warn'):warn||m||(lp?'+'+lp.v+'  '+lp.t:'');x.textAlign='left';x.fillStyle=MS.in||warn?'#ff6a55':'#f3f1e6';x.font=F(27);let l='';for(const w of s.split(' ')){const q=l?l+' '+w:w;if(x.measureText(q).width>W-28&&l){x.fillText(l,14,y);y+=31;l=w;if(y>H-10)break}else l=q}if(y<=H-8)x.fillText(l,14,y);ck.mf.t.needsUpdate=true}
 
 /* ---------- armi ---------- */
 const GN={am:60,rl:0,nx:0,on:false,L:[],lk:null,tr:false,lt:-1e9,hf:0,hm:0},HA=new Map(),HR=new Map(),MAG=60;
@@ -318,7 +321,9 @@ let wO=null;function gunUI(n,f){const war=warOn(n);if(war!==wO){wO=war;E_.hud.cl
  const fr=!(touchy&&armed());if($('fire').hidden!==fr)$('fire').hidden=fr;const nm=!(touchy&&armed()&&MS.n>0);if($('mis').hidden!==nm)$('mis').hidden=nm;const nb=!(touchy&&(S.mode==='fly'||S.mode==='ground')&&!G.over);if($('boost').hidden!==nb)$('boost').hidden=nb;const o=Math.max(cl(1-(n-(GN.ht||-1e9))/450,0,1)*.45,MS.in?.16+.16*Math.sin(n*.02):0,S.hp<30&&S.mode==='fly'?.12+.06*Math.sin(n*.006):0);if(o!==gunUI.o)$('hurt').style.opacity=gunUI.o=o}
 /* un amico dichiara di avermi colpito: vale solo se è vicino e non spara più in fretta del possibile */
 function hurt(i,d){const n=performance.now(),a=mateOf(i);if(!Net.role||!G.guns||safe()||!a||Math.hypot(a.p[0]-S.p[0],a.p[1]-S.p[1],a.p[2]-S.p[2])>220)return;const h=HR.get(i)||{t:n,s:0};if(n-h.t>1000){h.t=n;h.s=0}if((h.s+=d)>75)return;HR.set(i,h);
- S.hp-=d*100/Sim.PL[G.pl].hp;GN.ht=n;fx('preso');rumble(.5,80);R3?.shake(.06);downed(i,0)}
+ S.hp-=d*100/Sim.PL[G.pl].hp;GN.ht=n;fx('preso');rumble(.5,80);R3?.shake(.06);mark10(i,0);downed(i,0)}
+/* chi mi ha colpito per ultimo: se entro dieci secondi di volo mi schianto da solo, l'abbattimento è suo. In pausa il tempo non scorre */
+const HL={i:-1,k:'',l:0,w:0},mark10=(i,w)=>{HL.i=i;HL.k=mateOf(i)?.k;HL.l=10;HL.w=w};
 const downed=(i,w)=>{if(S.hp>0)return;S.hp=0;S.mode='crash';S.hit={shot:nameOf(i),mis:w,thr:0,al:0,pitch:0,roll:0};Net.kill(i,w);feed(i,Net.me,w)};
 for(const[id,k]of[['fire','tr'],['boost','bt'],['mis','mt']]){const e=$(id),v=x=>q=>{GN[k]=x;if(x&&id==='mis')launchM();q.preventDefault()};e.onpointerdown=v(true);e.onpointerup=e.onpointercancel=e.onpointerleave=v(false)}
 
@@ -326,36 +331,39 @@ for(const[id,k]of[['fire','tr'],['boost','bt'],['mis','mt']]){const e=$(id),v=x=
    Due per volta, altri due solo dopo un abbattimento. Si tiene l'avversario nel mirino per agganciarlo, poi si lancia.
    Tutti simulano lo stesso volo, ma se il missile colpisce lo decide solo l'aereo inseguito.
    Curva meno di un aereo: un'acrobazia, il 3D o una virata stretta all'ultimo lo fanno passare oltre. */
-const MS={n:2,L:[],c:null,k:0,on:false,id:0,in:null,al:0,sk:0},MIS={v:33,w:1.75,life:5.5,dmg:42,r:1.15};
+const MS={n:2,L:[],c:null,k:0,on:false,id:0,in:null,al:0,sk:0},MIS={v:31,w:.95,life:5,dmg:42,r:.9,lead:.6,fov:.35};
 /* manovra che confonde il missile */
-const evading=()=>S.mode==='fly'&&(!!S.stunt||!I.g6&&Math.hypot(S.w[0],S.w[1],S.w[2])>2.4);
 function seek(n,dt,pl){let b=null,ba=.17;if(armed()&&Net.role&&MS.n>0&&!open()){const f=Sim.rot(S.q,[0,0,-1]);for(const m of pl){if(!m.on||!m.fly||m.crash||m.safe)continue;const x=m.p[0]-S.p[0],y=m.p[1]-S.p[1],z=m.p[2]-S.p[2],d=Math.hypot(x,y,z);if(d>170||d<9)continue;const a=Math.acos(cl((x*f[0]+y*f[1]+z*f[2])/d,-1,1))-(m===MS.c?.05:0);if(a<ba){ba=a;b=m}}}
  if(b!==MS.c){MS.c=b;MS.k=0}if(b)MS.k=Math.min(1,MS.k+dt/1.05);const on=!!b&&MS.k>=1;if(on&&!MS.on)fx('aggancio');else if(b&&!on&&n>MS.sk){MS.sk=n+190;fx('cerca')}MS.on=on;
  const e=$('sk');if(e.hidden===!!b)e.hidden=!b;if(b){const q=R3.project(b.p),z=(on?1:2.1-1.1*MS.k).toFixed(2);if(q.b)e.hidden=true;e.style.transform=`translate(${(innerWidth*(.5+q.x*.5)).toFixed(1)}px,${(innerHeight*(.5-q.y*.5)).toFixed(1)}px) scale(${z})`;e.classList.toggle('on',on)}
  fly2(n,G.pause&&!Net.role?0:dt,pl)}
 function launchM(){if(!armed()||open()||S.air<1)return;if(MS.n<=0){flash(t('ms.none'));fx('scarico');return}if(Net.role&&!MS.on){flash(t('ms.lock'));return}
  const f=Sim.rot(S.q,[0,0,-1]),u=Sim.rot(S.q,[0,1,0]),v0=Math.max(S.V,9)+7,p=S.p.map((v,i)=>v+f[i]*.55-u[i]*.12),v=f.map(a=>a*v0),to=Net.role?MS.c.id:-1;MS.n--;MS.id=(MS.id+1)%1e6;GN.lt=performance.now();
- MS.L.push({n:MS.id,by:Net.role?Net.me:0,to,p,v,t:0,own:true,ev:0});if(Net.role)Net.missile(MS.id,to,p,v);fx('missile',side(),camD(S.p));rumble(.6,180);R3?.shake(.05);MS.k=0}
+ MS.L.push({n:MS.id,by:Net.role?Net.me:0,to,p,v,t:0,own:true});if(Net.role)Net.missile(MS.id,to,p,v);fx('missile',side(),camD(S.p));rumble(.6,180);R3?.shake(.05);MS.k=0}
 /* volo dei missili: accelerano, girano verso il bersaglio quanto possono, si perdono se vengono confusi */
-function fly2(n,dt,pl){let inc=null,near=1e9;for(let i=MS.L.length-1;i>=0;i--){const m=MS.L[i],me=Net.role&&m.to===Net.me,q=m.to<0?null:me?{p:S.p,v:G.pause?ZERO:S.v,ok:S.mode==='fly'&&S.air>=4,ev:!G.pause&&evading()}:(o=>o?{p:o.p,v:o.v,ok:o.on&&o.fly&&!o.crash,ev:o.ev}:null)(mateOf(m.to));m.t+=dt;if(m.pend){if(q&&n-m.pend<700){for(let k=0;k<3;k++)m.p[k]=q.p[k];continue}m.pend=0;m.lost=true}let V=Math.min(MIS.v,Math.hypot(...m.v)+26*dt),d=1e9,dead=false;
-  if(q&&q.ok&&!m.lost){const e=[q.p[0]-m.p[0],q.p[1]-m.p[1],q.p[2]-m.p[2]];d=Math.hypot(...e);const tl=Math.min(d/V,1.2),a=e.map((v,k)=>v+q.v[k]*tl*.85),la=Math.hypot(...a)||1,h=m.v.map(v=>v/(Math.hypot(...m.v)||1)),c=cl((h[0]*a[0]+h[1]*a[1]+h[2]*a[2])/la,-1,1),an=Math.acos(c);
-   if(q.ev&&d<60)m.ev+=dt;else m.ev=Math.max(0,m.ev-dt*.5);if(m.ev>.32||c<-.1&&m.t>.7){m.lost=true;if(me)missed(m)}
-   const w=Math.min(1,MIS.w*(q.ev?.25:1)*dt/Math.max(an,1e-3)),s=h.map((v,k)=>v*(1-w)+a[k]/la*w),ls=Math.hypot(...s)||1;for(let k=0;k<3;k++)m.v[k]=s[k]/ls*V;
-   if(d<MIS.r){if(me){dead=true;struck(m)}else m.pend=n}else if(me&&d<near){near=d;inc=m}}
-  else{const l=Math.hypot(...m.v)||1;for(let k=0;k<3;k++)m.v[k]*=V/l;if(m.lost)m.v[1]-=5*dt}
+/* il missile vira al massimo di MIS.w radianti al secondo e vede solo davanti a sé: si semina uscendo dalla sua curva, non c'è altro modo.
+   Restituisce la distanza minima dal bersaglio durante il passo, così non lo attraversa fra un'immagine e l'altra */
+function homing(m,q,dt){const V=Math.min(MIS.v,Math.hypot(...m.v)+26*dt),e=[0,1,2].map(k=>q.p[k]-m.p[k]),d=Math.hypot(...e)||1e-3,tl=Math.min(d/V,1.2)*MIS.lead,a=e.map((v,k)=>v+q.v[k]*tl),la=Math.hypot(...a)||1,l=Math.hypot(...m.v)||1,h=m.v.map(v=>v/l);
+ if(m.t>.5&&(h[0]*e[0]+h[1]*e[1]+h[2]*e[2])/d<MIS.fov){m.lost=true;return d}
+ const an=Math.acos(cl((h[0]*a[0]+h[1]*a[1]+h[2]*a[2])/la,-1,1)),w=Math.min(1,MIS.w*dt/Math.max(an,1e-3)),s=h.map((v,k)=>v*(1-w)+a[k]/la*w),ls=Math.hypot(...s)||1;for(let k=0;k<3;k++)m.v[k]=s[k]/ls*V;
+ const r=[0,1,2].map(k=>q.v[k]-m.v[k]),u=cl(-(e[0]*r[0]+e[1]*r[1]+e[2]*r[2])/(r[0]*r[0]+r[1]*r[1]+r[2]*r[2]||1),0,dt);return Math.hypot(e[0]+r[0]*u,e[1]+r[1]*u,e[2]+r[2]*u)}
+function fly2(n,dt,pl){let inc=null,near=1e9;for(let i=MS.L.length-1;i>=0;i--){const m=MS.L[i],me=Net.role&&m.to===Net.me,q=m.to<0?null:me?{p:S.p,v:G.pause?ZERO:S.v,ok:S.mode==='fly'&&S.air>=4}:(o=>o?{p:o.p,v:o.v,ok:o.on&&o.fly&&!o.crash}:null)(mateOf(m.to));m.t+=dt;if(m.pend){if(q&&n-m.pend<700){for(let k=0;k<3;k++)m.p[k]=q.p[k];continue}m.pend=0;m.lost=true}let d=1e9,dead=false;
+  /* con l'acrobazia automatica la schivata non vale punti */if(me&&S.stunt)m.auto=true;
+  if(q&&q.ok&&!m.lost){d=homing(m,q,dt);if(m.lost){if(me)missed(m)}else if(d<MIS.r){if(me){dead=true;struck(m)}else m.pend=n}else if(me&&d<near){near=d;inc=m}}
+  else{const V=Math.min(MIS.v,Math.hypot(...m.v)+26*dt),l=Math.hypot(...m.v)||1;for(let k=0;k<3;k++)m.v[k]*=V/l;if(m.lost)m.v[1]-=5*dt}
   for(let k=0;k<3;k++)m.p[k]+=m.v[k]*dt;const g=Sim.world.h(m.p[0],m.p[2]);if(m.t>MIS.life||m.p[1]<g+.05||m.t>.12&&R3&&R3.near(m.p,.35)<.25)dead=true;
   if(dead){if(me&&!m.lost&&d>=MIS.r)missed(m);R3?.blast(m.p);const c=camD(m.p);fx('scoppio',side(m.p),c);R3?.shake(.22/(1+c*.1));MS.L.splice(i,1)}}
  if(R3)R3.missiles=MS.L.some(m=>m.pend)?MS.L.filter(m=>!m.pend):MS.L;MS.in=inc;const w=$('mw');if(w.hidden===!!inc)w.hidden=!inc;
  if(inc){if(n>MS.al){MS.al=n+cl(near*9,95,460);fx('allarme')}const q=R3.project(inc.p),a=Math.atan2(q.x*innerWidth,q.y*innerHeight);$('mwA').style.transform=`rotate(${a.toFixed(2)}rad)`;tx($('mwD'),Math.round(near)+' m')}}
 /* mancato: l'esito parte sempre, il premio solo se stavi volando davvero */
-const missed=m=>{Net.mres(m.by,m.n,false);if(!G.pause&&S.mode==='fly'&&S.air>=4)dodged()};
+const missed=m=>{Net.mres(m.by,m.n,false);if(!G.pause&&!m.auto&&S.mode==='fly'&&S.air>=4)dodged()};
 /* scheda nascosta: il gioco si ferma, quindi un missile già in arrivo va a segno subito */
 const hideM=()=>{if(!Net.role||S.mode!=='fly'||S.air<4)return;for(let i=MS.L.length-1;i>=0;i--){const m=MS.L[i];if(m.to===Net.me&&!m.lost){MS.L.splice(i,1);struck(m)}}};
 const dodged=()=>{MS.al=0;fx('schivato');award('pt.dodge',60)};
-function struck(m){const a=mateOf(m.by),n=performance.now();Net.mres(m.by,m.n,true);if(!a||!G.guns)return;S.hp-=MIS.dmg*100/Sim.PL[G.pl].hp;GN.ht=n;for(let k=0;k<3;k++)S.w[k]+=(Math.random()-.5)*5;fx('preso');rumble(1,260);R3?.shake(.3);downed(m.by,1)}
+function struck(m){const a=mateOf(m.by),n=performance.now();Net.mres(m.by,m.n,true);if(!a||!G.guns)return;S.hp-=MIS.dmg*100/Sim.PL[G.pl].hp;GN.ht=n;for(let k=0;k<3;k++)S.w[k]+=(Math.random()-.5)*5;fx('preso');rumble(1,260);R3?.shake(.3);mark10(m.by,1);downed(m.by,1)}
 /* missile di un altro pilota: si accetta solo se parte da dove si trova lui e se gliene restano */
-Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||!G.guns||MS.L.length>7||MS.L.some(m=>m.by===i&&m.n===k)||Math.hypot(p[0]-a.p[0],p[1]-a.p[1],p[2]-a.p[2])>40)return;const e=age/1000;MS.L.push({n:k,by:i,to,p:p.map((q,j)=>q+v[j]*e),v:[...v],t:e,own:false,ev:0});fx('missile',side(p),camD(p))},
- mres:(i,by,k,h)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k&&m.to===i),m=MS.L[j];if(h&&m){R3?.blast(m.p);fx('scoppio',side(m.p),camD(m.p));MS.L.splice(j,1)}else if(m){m.lost=true;m.pend=0}if(by!==Net.me)return;if(h){GN.hm=performance.now();fx('segno');award('pt.mis',60)}else flash(t('ms.miss',{n:nameOf(i)}))}});
+Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||!G.guns||MS.L.length>7||MS.L.some(m=>m.by===i&&m.n===k)||Math.hypot(p[0]-a.p[0],p[1]-a.p[1],p[2]-a.p[2])>40)return;const e=age/1000;MS.L.push({n:k,by:i,to,p:p.map((q,j)=>q+v[j]*e),v:[...v],t:e,own:false});fx('missile',side(p),camD(p))},
+ mres:(i,by,k,h)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k&&m.to===i),m=MS.L[j];if(h&&m){const p=mateOf(i)?.p||m.p;R3?.blast(p);fx('scoppio',side(p),camD(p));MS.L.splice(j,1)}else if(m){m.lost=true;m.pend=0}if(by!==Net.me)return;if(h){GN.hm=performance.now();fx('segno');award('pt.mis',60)}else flash(t('ms.miss',{n:nameOf(i)}))}});
 
 /* ---------- urti in volo fra piloti ----------
    Se ne accorge per primo uno dei due: calcola normale e impulso, applica la sua metà e manda l'altra all'amico.
@@ -426,7 +434,7 @@ const comboT=n=>{if(!SC.cx)return;if(n>SC.cu){if(SC.cx>1){fx('combo');flash(t('p
 /* ---------- abbattimenti: annuncio al centro ed elenco di chi ha colpito chi ---------- */
 const PG={0:'M2 9h13l3-3h4v6h-4l-3-1H9l-2 5H3l2-5H2z',1:'M2 12l5-2h9l6 2-6 2H7zM5 7l4 3H6zM5 17l4-3H6z'},ico=(d,c)=>{const s=document.createElementNS(SVG,'svg'),p=document.createElementNS(SVG,'path');s.setAttribute('viewBox','0 0 24 24');if(c)s.setAttribute('class',c);p.setAttribute('d',d);s.append(p);return s};
 const feed=(a,b,w)=>{const f=$('feed'),N=i=>{const e=el('b',null,nameOf(i));e.style.color=MCOL[i%4];return e},e=el('div',{class:a===Net.me?'me':''},N(a),ico(PG[w?1:0]),N(b));f.prepend(e);while(f.children.length>4)f.lastChild.remove();setTimeout(()=>e.classList.add('off'),5200);setTimeout(()=>e.remove(),5800)};
-const killed=(i,w)=>{const n=performance.now();SC.ks=n-SC.kt<14000?SC.ks+1:1;SC.kt=n;MS.n=2;award('pt.kill',150);fx('kill');rumble(.8,260);R3?.shake(.1);const e=$('kill');$('klN').textContent=nameOf(i);$('klS').textContent=SC.ks>1?t('kill.'+Math.min(SC.ks,4)):'';$('klS').hidden=SC.ks<2;$('klM').textContent=t('ms.full');e.hidden=false;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},3000)};
+const killed=(i,w)=>{const n=performance.now();SC.ks=n-SC.kt<14000?SC.ks+1:1;SC.kt=n;award('pt.kill',150);fx('kill');if(MS.n<2)fx('missili');MS.n=2;rumble(.8,260);R3?.shake(.1);const e=$('kill');$('klN').textContent=nameOf(i);$('klS').textContent=SC.ks>1?t('kill.'+Math.min(SC.ks,4)):'';$('klS').hidden=SC.ks<2;$('klM').textContent=t('ms.full');e.hidden=false;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},3000)};
 const scOut=()=>{if(SC.sv){SC.sv=0;Store.set('best',SC.b)}},scNew=()=>{scOut();SC.t=0;SC.low=SC.inv=SC.ro=SC.lo=SC.cl=0;SC.cx=0;comboUI();SC.gp.clear()};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const points=(p0,q0,m0,vy,dt,n)=>{comboT(n);while(SC.ls.length&&n-SC.ls[0].at>2200)SC.ls.shift().e.remove();for(const l of SC.ls)if(n-l.at>1700&&!l.o){l.o=1;l.e.classList.add('off')}if(!R3||!G.score)return;if(S.mode==='crash'){scOut();SC.low=SC.inv=SC.ro=SC.lo=SC.cl=0;return}
@@ -455,7 +463,8 @@ const spin=(q,w,t)=>{const h=t/2,[x,y,z,W]=q,[a,b,c]=w;VQ[0]=x+h*(W*a+y*c-z*b);V
 const busy3=n=>{if(!$('load').hidden)ld0=n;return n-ld0<2500};
 /* i tempi del browser tremano di qualche decimo: si segue il ritmo dello schermo e si recupera piano la differenza */
 const clock=raw=>{if(!(raw>0))return 0;if(raw>100){drift=0;return 50}est+=(raw-est)*.04;let d=raw;if(Math.abs(raw-est)<est*.35){d=est+drift*.12;drift=cl(drift+raw-d,-8,8)}else drift=0;return Math.min(d,50)};
-const crash=n=>{G.over=true;G.ov=n;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));const big=h.shot||h.boom;R3?.debris(S);R3?.shake((big?1.1:.5)/(1+camD(S.p)*.3));fx(big?'esplosione':h.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,350)};
+const crash=n=>{G.over=true;G.ov=n;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));if(Net.role&&G.guns&&!h.shot&&!h.air&&HL.l>0&&mateOf(HL.i)?.k===HL.k){h.by=nameOf(HL.i);Net.kill(HL.i,HL.w);feed(HL.i,Net.me,HL.w)}HL.l=0;
+ const big=h.shot||h.boom;R3?.debris(S);R3?.shake((big?1.1:.5)/(1+camD(S.p)*.3));fx(big?'esplosione':h.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,350)};
 const strike=o=>{S.mode='crash';S.hit={...o,thr:S.pw,al:0,pitch:0,roll:0}};
 function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-pt;pt=n;fps+=(1000/Math.max(raw,1)-fps)*.05;const dt=clock(raw)/1000;
  pads(dt);keys(dt);const pl=mates(n,dt);
@@ -464,7 +473,7 @@ function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-
   if(G.tx&&G.plane&&!G.bound){if(I.thr>.92)G.up=true;if(G.up&&I.thr<.04){G.bound=true;G.up=false;beep(2);flash(t('msg.paired'))}}
   S.lost=!G.tx||!G.bound||Math.hypot(S.p[0],S.p[2])>1800||S.p[1]>700;
   if(G.arm&&S.mode==='fly'){if(Math.abs(I.rx)>.5){S.stunt={k:'roll',s:Math.sign(I.rx),a:0,t:0};G.arm=false}else if(I.ry<-.5){S.stunt={k:'loop',s:1,a:0,t:0};G.arm=false}}
-  P0[0]=S.p[0];P0[1]=S.p[1];P0[2]=S.p[2];const q0=S.q,m0=S.mode,vy=S.v[1];acc+=dt;while(acc>=1/240){const h=S.head;Sim.step(S,I,1/240);acc-=1/240;if(S.mode==='fly'&&!S.stunt)G.turn+=wrap(S.head-h)}
+  P0[0]=S.p[0];P0[1]=S.p[1];P0[2]=S.p[2];const q0=S.q,m0=S.mode,vy=S.v[1];acc+=dt;HL.l-=dt;while(acc>=1/240){const h=S.head;Sim.step(S,I,1/240);acc-=1/240;if(S.mode==='fly'&&!S.stunt)G.turn+=wrap(S.head-h)}
   if(R3&&S.mode==='fly'){const px=S.p[0],pz=S.p[2],y=S.p[1]-Sim.world.h(px,pz);if(y<14)for(const c of R3.trees){const r=c[2],dx=px-c[0],dz=pz-c[1],q=y>r*.6?r*.5:.3;if(y<r*2&&dx*dx+dz*dz<q*q){strike({tree:1});break}}const h=S.mode==='fly'?R3.touch(P0,S.p,S.q):[0,1];if(h[0])strike({obj:1});SC.nr=h[1]}
   else if(R3&&S.mode==='ground'&&m0==='ground'&&S.V>4&&R3.touch(P0,S.p,S.q)[0])strike({obj:1});
   if(S.bo>.4&&!bOn){bOn=true;fx('boost',side(),camD(S.p));rumble(.35,160)}else if(S.bo<.1)bOn=false;if(S.bf>=1&&!bFull){bFull=true;if(S.mode==='fly')fx('pieno')}else if(S.bf<.9)bFull=false;
@@ -488,13 +497,13 @@ if(R3){const on=()=>location.hash==='#perf',upd=()=>{R3.misura=on();let e=$('per
 let snt=0,INV=null;const ML=[],mateOf=i=>ML.find(m=>m.id===i);
 /* cosa mando agli altri: 15 volte al secondo in volo, 2 quando sono fermo nel menu */
 const OUT={p:null,q:null,v:null,pw:0,el:0,ail:0,lx:0,fl:0,pl:'',hp:100,ko:0},ZERO=[0,0,0];
-const post=n=>{if(!Net.role||n-snt<(G.pause?500:64))return;snt=n;const o=OUT;o.p=S.p;o.q=S.q;o.v=G.pause?ZERO:S.v;o.pw=G.pause?0:S.pw;o.el=S.el;o.ail=S.ail;o.lx=I.lx;o.pl=G.pl;o.hp=S.hp;o.ko=G.ko;o.fl=(S.mode==='fly'||S.mode==='ground'?1:0)|(S.mode==='crash'?2:0)|(G.led?4:0)|(G.smoke?8:0)|(G.title?0:16)|(GN.on?32:0)|(safe()?64:0)|(S.mode==='crash'&&S.hit?.boom?128:0)|(S.bo>.3?256:0)|(G.pause&&!G.title?512:0)|(evading()?1024:0);Net.send(o)};
+const post=n=>{if(!Net.role||n-snt<(G.pause?500:64))return;snt=n;const o=OUT;o.p=S.p;o.q=S.q;o.v=G.pause?ZERO:S.v;o.pw=G.pause?0:S.pw;o.el=S.el;o.ail=S.ail;o.lx=I.lx;o.pl=G.pl;o.hp=S.hp;o.ko=G.ko;o.fl=(S.mode==='fly'||S.mode==='ground'?1:0)|(S.mode==='crash'?2:0)|(G.led?4:0)|(G.smoke?8:0)|(G.title?0:16)|(GN.on?32:0)|(safe()?64:0)|(S.mode==='crash'&&S.hit?.boom?128:0)|(S.bo>.3?256:0)|(G.pause&&!G.title?512:0);Net.send(o)};
 /* gli altri aerei, disegnati dove sono adesso e non dove erano: dall'ultimo messaggio si prosegue con velocità, accelerazione
    e rotazione, poi la posizione mostrata raggiunge quella stimata senza scatti. Gli stessi dati servono agli urti. */
 const qm=(a,b,o)=>{const[x,y,z,w]=a,[X,Y,Z,W]=b;o[0]=w*X+x*W+y*Z-z*Y;o[1]=w*Y-x*Z+y*W+z*X;o[2]=w*Z+x*Y-y*X+z*W;o[3]=w*W-x*X-y*Y-z*Z;return o},qt=[0,0,0,1],qd=[0,0,0,1];
 function mates(n,dt){for(let i=ML.length-1;i>=0;i--)if(Net.pals.get(ML[i].id)?.k!==ML[i].k)ML.splice(i,1);
  for(const[i,p]of Net.pals){let m=mateOf(i);if(!m)ML.push(m={id:i,k:p.k,n:p.n,on:false,p:[0,-99,0],q:[0,0,0,1],v:[0,0,0],a:[0,0,0],w:[0,0,0],s:null,pl:'f22',hp:100,age:0});const s=p.s;if(!s)continue;
-  if(s!==m.s){const o=m.s,h=o?(s.c-o.c)/1000:0;if(h>.02&&h<.4){for(let k=0;k<3;k++)m.a[k]=cl((s.v[k]-o.v[k])/h,-30,30);/* rotazione fra gli ultimi due stati */qt[0]=-o.q[0];qt[1]=-o.q[1];qt[2]=-o.q[2];qt[3]=o.q[3];qm(s.q,qt,qd);const g=qd[3]<0?-1:1,l=Math.hypot(qd[0],qd[1],qd[2]),r=l>1e-5?2*Math.atan2(l,qd[3]*g)*g/l/h:0;for(let k=0;k<3;k++)m.w[k]=cl(qd[k]*r,-11,11)}else m.a.fill(0),m.w.fill(0);const f=s.fl;m.fly=!!(f&1);m.crash=!!(f&2);m.led=!!(f&4);m.smoke=!!(f&8);m.fire=!!(f&32);m.safe=!!(f&64);m.bm=!!(f&128);m.bst=!!(f&256);m.pz=!!(f&512);m.ev=!!(f&1024);m.pl=s.pl;m.hp=s.hp;m.ko=s.ko;m.n=p.n;m.s=s}
+  if(s!==m.s){const o=m.s,h=o?(s.c-o.c)/1000:0;if(h>.02&&h<.4){for(let k=0;k<3;k++)m.a[k]=cl((s.v[k]-o.v[k])/h,-30,30);/* rotazione fra gli ultimi due stati */qt[0]=-o.q[0];qt[1]=-o.q[1];qt[2]=-o.q[2];qt[3]=o.q[3];qm(s.q,qt,qd);const g=qd[3]<0?-1:1,l=Math.hypot(qd[0],qd[1],qd[2]),r=l>1e-5?2*Math.atan2(l,qd[3]*g)*g/l/h:0;for(let k=0;k<3;k++)m.w[k]=cl(qd[k]*r,-11,11)}else m.a.fill(0),m.w.fill(0);const f=s.fl;m.fly=!!(f&1);m.crash=!!(f&2);m.led=!!(f&4);m.smoke=!!(f&8);m.fire=!!(f&32);m.safe=!!(f&64);m.bm=!!(f&128);m.bst=!!(f&256);m.pz=!!(f&512);m.pl=s.pl;m.hp=s.hp;m.ko=s.ko;m.n=p.n;m.s=s}
   /* età del dato: con gli orologi confrontati è esatta, altrimenti si stima dal tempo di arrivo */
   const age=cl(p.ok?n+p.off-s.c:n-p.at+60,0,1500);m.age=age;const live=!m.crash&&m.fly,e=live?Math.min(age,450)/1000:0,er=Math.min(e,.22),v=s.v;m.on=!!(s.fl&16)&&n-p.at<12000;
   const T0=s.p[0]+v[0]*e+m.a[0]*e*e*.5,T1=Math.max(s.p[1]+v[1]*e+m.a[1]*e*e*.5,Sim.world.h(s.p[0],s.p[2])),T2=s.p[2]+v[2]*e+m.a[2]*e*e*.5;

@@ -22,6 +22,12 @@ function init(C){if(ac){if(ac.state!=='running'&&want)ac.resume?.()?.catch?.(()=
  {const a=lp(.14);B.touch=make(.3,t=>Math.sin(6.283*(90*t-60*t*t))*Math.exp(-t*20)+a(N())*Math.exp(-t*22)*.9,.7)}
  {const a=lp(.3);B.hit=make(.12,t=>(N()-a(N()))*Math.exp(-t*90)*.5+Math.sin(6.283*620*t)*Math.exp(-t*48),.6)}
  {const L=[];for(let i=0;i<420;i++)L.push([.1+Math.pow(Math.random(),.75)*3.2,.25+Math.random()*.75,.25+Math.random()*.35]);L.sort((a,b)=>a[0]-b[0]);let j=0;const on=[],a=lp(.42),c=lp(.1);B.clap=make(4,t=>{while(j<L.length&&L[j][0]<=t)on.push(L[j++]);let s=0;for(let i=on.length-1;i>=0;i--){const q=t-on[i][0];if(q>.03)on.splice(i,1);else s+=on[i][1]*Math.exp(-q*190)}const x=N();return(a(x)-c(x))*s*Math.min(1,(4-t)/1.6)},.7)}
+ /* pezzi di metallo: modi che non sono in armonia fra loro, più lo schiocco iniziale. Da qui nascono le ricariche */
+ const met=(sec,M,dn,hit)=>{const a=lp(.6),q=M.map(m=>[...m,Math.random()*6]);return make(sec,t=>{let s=0;for(const[f,g,k,p]of q)s+=Math.sin(6.283*f*t+p)*g*Math.exp(-t*k);const x=N();return s*Math.min(1,t*4000)+(x-a(x))*hit*Math.exp(-t*dn)},.8)};
+ B.latch=met(.14,[[2310,.5,70],[3470,.45,85],[4920,.35,110],[6780,.25,140],[1240,.3,60]],260,1.2);
+ B.bolt=met(.3,[[410,.9,34],[760,.7,40],[1530,.5,48],[2680,.4,60],[4150,.25,80]],120,1.3);
+ B.clunk=met(.5,[[88,1.5,13],[143,1,17],[262,.6,24],[495,.45,30],[1120,.25,42],[2050,.15,60]],90,.8);
+ {/* nastro che scorre: maglie una dopo l'altra, mai a distanza uguale */const a=lp(.5),K=[];let t0=.01;while(t0<.56){K.push([t0,.5+Math.random()*.5,2600+Math.random()*1900]);t0+=.026+Math.random()*.02}B.belt=make(.62,t=>{let s=0;for(const[q,g,f]of K){const u=t-q;if(u>0&&u<.03){const x=N();s+=g*(Math.sin(6.283*f*u)*.5+(x-a(x))*.8)*Math.exp(-u*170)}}return s},.6)}
  B.crowd=loop(6,.16);
  G0();return true}
 const G0=()=>{out.gain.setTargetAtTime(vol,ac.currentTime,.25)};
@@ -33,14 +39,22 @@ function engine(k){const s=SP[k];if(!wave){const h=[0,1,.62,.34,.24,.13,.09,.05,
  const pn=ac.createStereoPanner?ac.createStereoPanner():null,g=G(0,mus),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=.3;if(pn){lp.connect(pn);pn.connect(g)}else lp.connect(g);
  const e={k,pn,g,lp,os:[],bo:0,jet:ns(B.soft,'lowpass',500,.6,0,g),ns:ns(B.air,'bandpass',600,.5,0,lp),pw:0,un:0,D:null,vr:0,am:0};for(const d of[-1,1]){const o=ac.createOscillator(),q=G(.5,lp);o.setPeriodicWave(wave);o.frequency.value=s.f*.3;o.connect(q);o.start();e.os.push({f:o.frequency,o,d})}return e}
 const kill=e=>{to(e.g.gain,0,.05);setTimeout(()=>{try{for(const o of e.os)o.o.stop();e.ns.s.stop();e.jet.s.stop();e.g.disconnect()}catch{}},400)};
+/* motore di un aereo. Per gli altri piloti: si sentono da più lontano, passano da un orecchio all'altro e il tono scende
+   mentre si allontanano. L'effetto Doppler vero, a queste velocità, cambia il tono di pochi punti percentuali: qui è raddoppiato per farlo notare */
+const FAR=150;
 function fly(id,s,c,dt,own){let e=eng[id];if(!e||e.k!==s.pl){if(e)kill(e);e=eng[id]=engine(s.pl)}const P=SP[s.pl],k=1-Math.exp(-dt*7),d=[0,1,2].map(i=>s.p[i]-c.p[i]),D=Math.max(.5,Math.hypot(...d));
  /* effetto Doppler dalla distanza che cambia, molto filtrato: a camera vicina non c'è */
- if(e.D===null||Math.abs(D-e.D)>12)e.D=D;const near=cl((D-7)/15,0,1),v=cl((D-e.D)/dt,-26,26)*near;e.D=D;e.vr+=(v-e.vr)*(1-Math.exp(-dt*3));
- const q=s.on===false?0:s.pw;e.pw+=(q-e.pw)*k;e.un+=(cl((s.V||0)/16,0,1.4)-e.un)*k;e.bo+=((s.on===false?0:s.bo||0)-e.bo)*k;const w=e.pw,f=P.f*(.42+.58*Math.pow(w,.8))*(1+.06*e.un+.16*e.bo)*(1-e.vr/343);to(e.jet.g,1.5*e.bo);to(e.jet.b.frequency,420+700*e.bo);
+ if(own){if(e.D===null||Math.abs(D-e.D)>12)e.D=D;const near=cl((D-7)/15,0,1),v=cl((D-e.D)/dt,-26,26)*near;e.D=D;e.vr+=(v-e.vr)*(1-Math.exp(-dt*3))}
+ else{let v=0;for(let i=0;i<3;i++)v+=((s.v?.[i]||0)-CV[i])*d[i]/D;e.vr+=(cl(v,-60,60)*2-e.vr)*(1-Math.exp(-dt*16))}
+ const q=s.on===false?0:s.pw;e.pw+=(q-e.pw)*k;e.un+=(cl((s.V||0)/16,0,1.4)-e.un)*k;e.bo+=((s.on===false?0:s.bo||0)-e.bo)*k;const w=e.pw,f=P.f*(.42+.58*Math.pow(w,.8))*(1+.06*e.un+.16*e.bo)*343/(343+e.vr);to(e.jet.g,1.5*e.bo);to(e.jet.b.frequency,420+700*e.bo);
  e.os.forEach((o,i)=>to(o.f,Math.max(20,f*(1+o.d*(P.n>1?.006+.03*(s.lx||0)*w:.0025)))));
- const on=cl((w-.01)*18,0,1),fall=1/(1+Math.pow(D/9,1.35)),a=(own?.62:.55)*P.g*on*(.3+.7*w)*fall,air=s.on===false?0:.16*e.un*e.un*fall;
+ const on=cl((w-.01)*18,0,1),fall=own?1/(1+Math.pow(D/9,1.35)):cl((FAR-D)/60,0,1)/(1+Math.pow(D/17,1.5)),a=(own?.62:.8)*P.g*on*(.3+.7*w)*fall,air=s.on===false?0:(own?.16:.3)*e.un*e.un*fall;
  to(e.lp.frequency,cl(f*P.c*(.7+.75*w)/(1+D*.012),260,4200));to(e.ns.b.frequency,cl(420+900*w+500*e.un,300,2600));to(e.ns.g,cl(.5*P.h*on*(.2+.8*w)+air/Math.max(a,.05)*.5,0,1.4));to(e.g.gain,Math.max(a,air*.8));
- if(e.pn){const h=Math.hypot(c.f[0],c.f[2])||1,x=(d[0]*-c.f[2]+d[2]*c.f[0])/h/Math.max(D,4);to(e.pn.pan,cl(x,-1,1)*.7)}}
+ if(e.pn){const h=Math.hypot(c.f[0],c.f[2])||1,x=(d[0]*-c.f[2]+d[2]*c.f[0])/h/Math.max(D,own?4:2);to(e.pn.pan,cl(x,-1,1)*(own?.7:.95),own?.09:.05)}}
+/* velocità della telecamera, per il Doppler degli altri: un cambio di visuale non conta */
+const CV=[0,0,0];let CP=null;const ear=(p,dt)=>{for(let i=0;i<3;i++){const v=CP?(p[i]-CP[i])/dt:0;CV[i]+=((Math.abs(v)<60?v:0)-CV[i])*(1-Math.exp(-dt*10))}CP=[...p]};
+/* i tre piloti più vicini; chi già suona resta finché un altro non è chiaramente più vicino */
+const near3=(L,c)=>L.length<2&&!L[0]?L:L.map(o=>[Math.hypot(o.p[0]-c.p[0],o.p[1]-c.p[1],o.p[2]-c.p[2])*(eng[o.id]?.85:1),o]).filter(q=>q[0]<FAR).sort((a,b)=>a[0]-b[0]).slice(0,3).map(q=>q[1]);
 
 /* ---- ambienti, tenuti bassi ---- */
 const pan=(x,dst=out)=>{const p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=cl(x,-.8,.8);p.connect(dst);setTimeout(()=>{try{p.disconnect()}catch{}},6500);return p};
@@ -58,7 +72,7 @@ return{SP,init,get on(){return!!ac},get ctx(){return ac},vol(v){vol=v;if(ac)to(o
 /* scheda nascosta: si ferma tutto, così non restano code */
 sleep(v){want=!v;if(!ac)return;if(v)ac.suspend?.()?.catch?.(()=>{});else ac.resume?.()?.catch?.(()=>{})},
 update(me,oth,c,E,dt,mute){if(!live()||!(dt>0))return;acc+=dt;if(acc<.04)return;dt=Math.min(acc,.2);acc=0;
- const ids=new Set(['me']);fly('me',{...me,on:!mute},c,dt,1);for(const o of oth){ids.add(o.id);fly(o.id,o,c,dt)}for(const k in eng)if(!ids.has(k)){kill(eng[k]);delete eng[k]}
+ const ids=new Set(['me']);fly('me',{...me,on:!mute},c,dt,1);ear(c.p,dt);for(const o of near3(oth,c)){ids.add(String(o.id));fly(o.id,o,c,dt)}for(const k in eng)if(!ids.has(k)){kill(eng[k]);delete eng[k]}
  weather(E,dt);roll=roll||ns(B.soft,'lowpass',260,.4,0,out);const gs=me.mode==='ground'&&!mute?Math.hypot(me.v[0],me.v[2]):0;to(roll.g,cl(gs*.018,0,.14));to(roll.b.frequency,160+gs*20)},
 /* x: lato, d: distanza */
 fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/18,1.3));
@@ -75,7 +89,11 @@ fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/1
  else if(k==='kill'){/* colpo basso, poi accordo che sale */tone(110,52,t,.004,.34,.5,p);[392,523,659,784].forEach((f,i)=>{tone(f,f,t+.05+i*.075,.008,.13,i>2?.9:.28,p,'triangle');tone(f*2,f*2,t+.05+i*.075,.008,.035,.3,p)})}
  else if(k==='punto'){/* d: gradino della combo, il tono sale */const f=523*Math.pow(1.1225,Math.min(d,6)*1.5);tone(f,f,t,.004,.11,.12,p,'triangle');tone(f*1.5,f*1.5,t+.07,.004,.12,.32,p,'triangle')}
  else if(k==='combo'){[1,1.25,1.5,2].forEach((r,i)=>tone(523*r,523*r,t+i*.055,.005,.09,.35,p,'triangle'))}
- else if(k==='ricarica'){/* caricatore fuori, scorre, dentro, otturatore */const c=(w,r,g)=>play(B.hit,g,x,r,w),b=(w,r,g)=>play(B.touch,g,x,r,w);c(0,.62,.5);b(.02,1.7,.4);c(.75,.9,.22);c(1.35,.55,.55);b(1.37,1.4,.5);c(1.78,1.15,.45);c(1.92,.8,.6)}
+ else if(k==='ricarica'){/* mitragliatrice, 2,2 secondi: coperchio su, nastro che scorre, coperchio giù, otturatore indietro e avanti */const m=(b,w,r,g)=>play(B[b],g,x,r,w);m('latch',0,.85,.34);m('bolt',.05,1.25,.22);m('belt',.42,1,.3);m('belt',.86,1.12,.24);m('bolt',1.34,.95,.42);m('latch',1.36,1,.3);
+  {const s=ns(B.air,'bandpass',2600,1.4,0,p);s.g.setTargetAtTime(.1,t+1.68,.012);s.g.setTargetAtTime(0,t+1.77,.02);s.b.frequency.setTargetAtTime(1500,t+1.68,.05);s.s.stop(t+2.1)}m('latch',1.78,.7,.3);m('bolt',1.96,1.05,.62);m('latch',1.965,1.2,.36)}
+ else if(k==='missili'){/* due missili sui piloni: tonfo, gancio, servo che stringe; poi due note basse, pronto al lancio */const m=(b,w,r,g)=>play(B[b],g,x,r,w),q=.75;for(const o of[0,.62]){m('clunk',q+o,o?1.07:.95,.62);m('latch',q+o+.09,.62,.3);
+   const s=ns(B.air,'bandpass',1500,2.2,0,p),a=ac.createOscillator(),g=G(0,p),f=ac.createBiquadFilter();s.g.setTargetAtTime(.075,t+q+o+.16,.03);s.g.setTargetAtTime(0,t+q+o+.4,.03);s.b.frequency.setTargetAtTime(2500,t+q+o+.16,.12);s.s.stop(t+q+o+.7);f.type='lowpass';f.frequency.value=1100;a.type='sawtooth';a.frequency.setValueAtTime(150,t+q+o+.15);a.frequency.linearRampToValueAtTime(330,t+q+o+.42);a.connect(f).connect(g);g.gain.setTargetAtTime(.028,t+q+o+.16,.02);g.gain.setTargetAtTime(0,t+q+o+.4,.02);a.start(t+q+o+.15);a.stop(t+q+o+.7);m('latch',q+o+.44,.9,.24)}
+  tone(740,740,t+q+1.32,.012,.05,.09,p);tone(988,988,t+q+1.46,.012,.055,.22,p)}
  else if(k==='pieno'){tone(392,784,t,.02,.06,.16,p);tone(988,988,t+.15,.006,.05,.2,p)}
  else if(k==='allarme'){tone(1480,1480,t,.003,.15,.05,p,'square');tone(1180,1180,t+.06,.003,.13,.05,p,'square')}
  else if(k==='cerca')tone(720,720,t,.003,.045,.035,p,'square');

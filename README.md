@@ -10,7 +10,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
 - explore freely: the plane only loses signal about 1.8 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
-- two homing missiles in multiplayer: lock on, fire, and get two more only by shooting someone down. A stunt or hard flying in 3D shakes them off, and an alarm warns you
+- two homing missiles in multiplayer: lock on, fire, and get two more only by shooting someone down. The missile has a real turn limit, so a hard manual break turn in 3D makes it miss; an alarm warns you
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
 - an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The gauges on screen disappear and every instrument is a working dial or display in the panel; only the gun sight and the arrows to other pilots stay on screen
@@ -18,7 +18,9 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - hot-air balloons, a blimp, flying rings, race pylons and tethered balloons to weave through
 - a score with combos for gaps, low passes, close calls, rolls, loops, inverted flight and landings (switch it off in Settings)
 - one flight panel with airspeed, attitude, altitude, heading and climb, and a digital one with health, boost, throttle, battery and weapons
-- a scoreboard and kill feed, also in the cockpit, and an optional FPS and ping readout
+- you hear the other planes fly by, with stereo and Doppler
+- if a plane you hit crashes within 10 seconds, the kill is yours
+- a scoreboard and kill feed, with score and combo on the cockpit screen, and an optional FPS and ping readout
 - a full map with places and friends
 - automatic graphics quality that keeps the flight smooth on slower devices, plus a Lightest mode without 3D clouds and effects for old computers
 - video recording at a steady 30 frames per second
