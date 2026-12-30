@@ -57,6 +57,6 @@ function tick(c,d,P,vib,dt){const N=c.N,a=Math.min(1,dt*10),sp=c.sp||(c.sp=D.spe
  N.spd.rotation.z=-D.ang.spd(ease(c,'spd',d.spd,a),sp)*rad;const al=ease(c,'alt',d.alt,a);N.alt.rotation.z=-D.ang.alt(al)*rad;N.alt2.rotation.z=-D.ang.alt2(al)*rad;N.vs.rotation.z=-D.ang.vs(ease(c,'vs',d.vs,Math.min(1,dt*5)))*rad;N.thr.rotation.z=-D.ang.thr(ease(c,'thr',d.thr,a))*rad;N.bat.rotation.z=-D.ang.bat(d.bat)*rad;
  N.ball.rotation.z=d.roll*rad;N.rp.rotation.z=d.roll*rad;N.ballT.offset.y=cl(d.pitch,-55,55)/260;N.rose.rotation.z=d.hdg*rad;
  const w=d.warn&&performance.now()%700<350;if(c.v.w!==w){c.v.w=w;c.lamp.color.setHex(w?0xff3018:0x3a0c08)}
- c.g.position.set((Math.random()-.5)*vib,(Math.random()-.5)*vib,(Math.random()-.5)*vib*.5)}
+ /* vibrazione legata al tempo: uguale a 60 e a 144 immagini al secondo */const t=c.vt=((c.vt||0)+dt)%600,s=Math.sin;c.g.position.set((s(t*127)*.6+s(t*83+1)*.4)*.45*vib,(s(t*149+2)*.6+s(t*71)*.4)*.45*vib,s(t*97+4)*.22*vib)}
 const free=c=>{c.g.parent?.remove(c.g);for(const b of c.bag)b.dispose()};
 return{K,make,tick,free}}

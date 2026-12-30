@@ -15,6 +15,8 @@ mu:{ru:1,v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo e tipo di superficie */
 const world={th:[],h:()=>0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
+/* pendenza del terreno: la normale, da quattro altezze attorno al punto. Sotto un grado vale come piano */
+const UP=[0,1,0],slope=(x,z)=>{const e=.75,h=world.h,a=(h(x-e,z)-h(x+e,z))/(2*e),b=(h(x,z-e)-h(x,z+e))/(2*e),l=Math.hypot(a,1,b);return l<1.0002?UP:[a/l,1/l,b/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), G=9.81;
 const rot=(q,v)=>{const[x,y,z,w]=q,[a,b,c]=v,tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);
  return[a+w*tx+y*tz-z*ty,b+w*ty+z*tx-x*tz,c+w*tz+x*ty-y*tx]};
@@ -24,11 +26,18 @@ const RW={x:4,z0:3,z1:-95}; /* pista asfaltata */
 const onRw=p=>Math.abs(p[0])<RW.x&&p[2]<RW.z0&&p[2]>RW.z1;
 function fresh(gnd){gnd=gnd&&P.gear;return{flown:false,p:gnd?[0,P.h,-5]:[.5,1.7,-.4],v:[0,0,0],q:[0,0,0,1],w:[0,0,0],t:0,air:0,bat:1,mode:gnd?'ground':'hand',el:0,ail:0,pw:0,al:0,V:0,roll:0,pitch:0,head:0,stunt:null,maxAlt:0,why:'',lost:false,wind:[0,0,0],tb:[0,0,0,0,0,0],asy:(Math.random()-.5)*.14,hp:100,rest:0,bo:0,bf:1,bl:false}}
 function launch(s){s.mode='fly';s.flown=true;s.air=0;s.v=[0,.5,-Math.max(7,P.vr*.92)];}
+/* sui dossi in discesa il peso tiene l'aereo appoggiato: resta a terra finché la portanza non lo solleva davvero */
+const stick=(s,gh,F)=>{if(s.mode!=='ground'||s.p[1]<=gh||s.p[1]>gh+.08)return;const n=slope(s.p[0],s.p[2]),k=dot(s.v,n);if(n===UP||k>.35||dot(F,n)>=0)return;s.p[1]=gh;if(k>0)s.v=s.v.map((c,j)=>c-n[j]*k)};
+/* assetto a terra: il carrello segue il terreno e tiene la rotta. n normale del terreno */
+const level=(s,n,f,r,u,V,dt)=>{const fl=n===UP,pr=fl?s.pitch:Math.asin(cl(dot(f,n),-1,1)),rr=fl?s.roll:Math.atan2(-dot(r,n),dot(u,n));/* in discesa il muso segue il terreno, a meno che si stia tirando per decollare */if(!(pr<0||Math.abs(rr)>.02||V<5||!fl&&s.el<.3))return;
+ const e=1-Math.exp(-dt*8),w=s.w;let y=s.head,q=[0,Math.sin(y/2),0,Math.cos(y/2)];
+ if(!fl){const a=[n[2],0,-n[0],1+n[1]],l=Math.hypot(...a);for(let j=0;j<4;j++)a[j]/=l;const h=[-Math.sin(y),0,-Math.cos(y)];h[1]=-(n[0]*h[0]+n[2]*h[2])/n[1];const d=rot(inv(a),h);y=Math.atan2(-d[0],-d[2]);const S=Math.sin(y/2),C=Math.cos(y/2);q=[a[0]*C-a[2]*S,a[3]*S,a[0]*S+a[2]*C,a[3]*C]}
+ const g=q[0]*s.q[0]+q[1]*s.q[1]+q[2]*s.q[2]+q[3]*s.q[3]<0?-1:1;s.q=s.q.map((c,j)=>c+(q[j]*g-c)*e);const m=Math.hypot(...s.q);s.q=s.q.map(c=>c/m);w[0]*=1-e;w[2]*=1-e};
 /* a terra: si sterza anche con lo stick destro; da fermi l'aereo si ripara, si ricarica e può ripartire da dove si trova */
 function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*dt;
  if(s.flown&&g<.35&&s.pw<.12&&s.air>1){s.rest+=dt;if(s.rest>.8){s.hp=Math.min(100,s.hp+dt*30);s.bat=Math.min(1,s.bat+dt*.25)}}}
 /* lancio a mano dal punto in cui è atterrato, nella direzione del muso */
-function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;s.p[1]+=1.5;s.v=[f[0]/h*v,1,f[2]/h*v];s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}
+function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;const n=slope(s.p[0],s.p[2]);s.p[1]+=1.5;/* in salita si lancia più in alto */s.v=[f[0]/h*v,1+Math.max(0,-(n[0]*f[0]+n[2]*f[2])/h/n[1])*v,f[2]/h*v];s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}
 /* i: thr 0..1, lx, rx (+destra), ry (+avanti), g6, tp,tr,tm (scatti), bp,br (difetto da correggere), wind m/s */
 /* quanto risponde l'imbardata. L'F22S e l'ala volante non hanno timone: girano solo con la differenza fra i motori, a gas zero niente.
    Gli altri hanno un timone nell'aria: a tutto gas è come prima, a motore spento resta fino all'80%, in base alla velocità */
@@ -78,19 +87,18 @@ function stepE(s,i,dt){
  const q=s.q,h=dt/2,[x,y,z,W]=q,[wx,wy,wz]=w;
  let N=[x+h*(W*wx+y*wz-z*wy),y+h*(W*wy+z*wx-x*wz),z+h*(W*wz+x*wy-y*wx),W-h*(x*wx+y*wy+z*wz)];const m=Math.hypot(...N);s.q=N.map(c=>c/m);
  s.p=s.p.map((c,k)=>c+s.v[k]*dt);s.maxAlt=Math.max(s.maxAlt,s.p[1]);
- const gh=world.h(s.p[0],s.p[2])+P.h;
- if(s.p[1]<=gh){const vs=-s.v[1],sf=world.surf(s.p[0],s.p[2]);
-  if(s.mode==='fly'&&(sf==='acqua'||vs>2.3||u[1]<.8||s.pitch<-.32)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,roll:s.roll,pitch:s.pitch,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al};return s}
+ const gh=world.h(s.p[0],s.p[2])+P.h;stick(s,gh,F);
+ if(s.p[1]<=gh){const nn=slope(s.p[0],s.p[2]),hill=nn!==UP,vs=-dot(s.v,nn),sf=world.surf(s.p[0],s.p[2]),un=dot(u,nn),pr=hill?Math.asin(cl(dot(f,nn),-1,1)):s.pitch,rr=hill?Math.atan2(-dot(r,nn),un):s.roll,wall=nn[1]<.78;
+  if(s.mode==='fly'&&(sf==='acqua'||wall||vs>2.3||un<.8||pr<-.32)||hill&&s.mode==='ground'&&(vs>2.3||wall&&V>3)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,wall,roll:rr,pitch:pr,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al};return s}
   if(s.mode==='fly'){s.mode='ground';s.touch={vs,V,sf,x:s.p[0],z:s.p[2],tail:s.v[2]>0&&i.wind>1}}
-  s.p[1]=gh;if(s.v[1]<0)s.v[1]=0;
-  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:5.5)*dt);if(g>0){s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
+  s.p[1]=gh;if(vs>0)s.v=s.v.map((c,k)=>c+nn[k]*vs);
+  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:5.5)*dt);if(g>0){if(hill)s.v[1]-=s.v[1]/g*fr;s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
   /* le ruote non scivolano di lato */
-  const sl=(s.v[0]*r[0]+s.v[2]*r[2])*(1-Math.exp(-dt*6));s.v[0]-=r[0]*sl;s.v[2]-=r[2]*sl;
+  const sl=(s.v[0]*r[0]+s.v[2]*r[2])*(1-Math.exp(-dt*6));s.v[0]-=r[0]*sl;s.v[2]-=r[2]*sl;if(hill)s.v[1]+=(nn[0]*r[0]+nn[2]*r[2])*sl/nn[1];
   /* il carrello tiene l'aereo in piano */
-  const e=1-Math.exp(-dt*8),yw=s.head,tq=[0,Math.sin(yw/2),0,Math.cos(yw/2)];
-  if(s.pitch<0||Math.abs(s.roll)>.02||V<5){const sg=tq[1]*s.q[1]+tq[3]*s.q[3]<0?-1:1;s.q=s.q.map((c,k)=>c+(tq[k]*sg-c)*e);const m2=Math.hypot(...s.q);s.q=s.q.map(c=>c/m2);w[0]*=1-e;w[2]*=1-e}
+ level(s,nn,f,r,u,V,dt);
   rest(s,i,g,r,f,dt)}
- else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true;s.rest=0;s.air=0};
+ else if(s.mode==='ground'&&(s.p[1]>gh+.45||s.p[1]>gh+.2&&slope(s.p[0],s.p[2])!==UP)){s.mode='fly';s.flown=true;s.rest=0;s.air=0};
  return s}
 /* ---- modello realistico ----
    Le due semiali hanno ognuna il proprio angolo d'attacco: rollio, raffiche e alettoni le caricano in modo diverso,
@@ -135,23 +143,22 @@ function stepR(s,i,dt){
  for(let j=0;j<3;j++)w[j]=cl(w[j],-22,22);
  const h=dt/2,[x,y,z,Wq]=s.q,[wx,wy,wz]=w,N=[x+h*(Wq*wx+y*wz-z*wy),y+h*(Wq*wy+z*wx-x*wz),z+h*(Wq*wz+x*wy-y*wx),Wq-h*(x*wx+y*wy+z*wz)],m=Math.hypot(...N);s.q=N.map(c=>c/m);
  s.p=s.p.map((c,j)=>c+s.v[j]*dt);s.maxAlt=Math.max(s.maxAlt,s.p[1]);
- const gh=world.h(s.p[0],s.p[2])+P.h;
- if(s.p[1]<=gh){const vs=-s.v[1],sf=world.surf(s.p[0],s.p[2]);
-  if(s.mode==='fly'&&(sf==='acqua'||vs>2.1||u[1]<.84||s.pitch<-.27)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,roll:s.roll,pitch:s.pitch,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al,spin:Math.abs(w[1])>2.5&&sm>0};return s}
+ const gh=world.h(s.p[0],s.p[2])+P.h;stick(s,gh,F);
+ if(s.p[1]<=gh){const nn=slope(s.p[0],s.p[2]),hill=nn!==UP,vs=-dot(s.v,nn),sf=world.surf(s.p[0],s.p[2]),un=dot(u,nn),pr=hill?Math.asin(cl(dot(f,nn),-1,1)):s.pitch,rr=hill?Math.atan2(-dot(r,nn),un):s.roll,wall=nn[1]<.78;
+  if(s.mode==='fly'&&(sf==='acqua'||wall||vs>2.1||un<.84||pr<-.27)||hill&&s.mode==='ground'&&(vs>2.3||wall&&V>3)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,wall,roll:rr,pitch:pr,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al,spin:Math.abs(w[1])>2.5&&sm>0};return s}
   s.p[1]=gh;
   /* tocco veloce: rimbalza e torna in aria */
-  if(s.mode==='fly'&&vs>.55){s.v[1]=vs*(sf==='pista'?.42:.28);w[0]+=.5*vs;s.bounce=(s.bounce||0)+1;return s}
+  if(s.mode==='fly'&&vs>.55){const k=vs*(sf==='pista'?.42:.28);s.v=s.v.map((c,j)=>c+nn[j]*vs+nn[j]*k);w[0]+=.5*vs;s.bounce=(s.bounce||0)+1;return s}
   if(s.mode==='fly'){s.mode='ground';s.touch={vs,V,sf,b:s.bounce||0,x:s.p[0],z:s.p[2],tail:s.v[2]>0&&i.wind>1};s.bounce=0}
-  if(s.v[1]<0)s.v[1]=0;
-  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:P.b<.5?6.5:3.2)*dt);if(g>0){s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
+  if(vs>0)s.v=s.v.map((c,j)=>c+nn[j]*vs);
+  const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,(!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:P.b<.5?6.5:3.2)*dt);if(g>0){if(hill)s.v[1]-=s.v[1]/g*fr;s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
   if(sf!=='pista'&&g>2){s.v[1]+=Math.random()<dt*9?g*.03:0;w[2]+=gs()*g*dt*2}
-  const sl=(s.v[0]*r[0]+s.v[2]*r[2])*(1-Math.exp(-dt*6));s.v[0]-=r[0]*sl;s.v[2]-=r[2]*sl;
+  const sl=(s.v[0]*r[0]+s.v[2]*r[2])*(1-Math.exp(-dt*6));s.v[0]-=r[0]*sl;s.v[2]-=r[2]*sl;if(hill)s.v[1]+=(nn[0]*r[0]+nn[2]*r[2])*sl/nn[1];
   /* il vento di lato spinge il muso controvento */
   if(g>.5)w[1]+=cl(s.wind[0]*.05*g,-1,1)*dt;
-  const e=1-Math.exp(-dt*8),yw=s.head,t2=[0,Math.sin(yw/2),0,Math.cos(yw/2)];
-  if(s.pitch<0||Math.abs(s.roll)>.02||V<5){const g2=t2[1]*s.q[1]+t2[3]*s.q[3]<0?-1:1;s.q=s.q.map((c,j)=>c+(t2[j]*g2-c)*e);const m2=Math.hypot(...s.q);s.q=s.q.map(c=>c/m2);w[0]*=1-e;w[2]*=1-e}
+ level(s,nn,f,r,u,V,dt);
   rest(s,i,g,r,f,dt)}
- else if(s.mode==='ground'&&s.p[1]>gh+.45){s.mode='fly';s.flown=true;s.rest=0;s.air=0}
+ else if(s.mode==='ground'&&(s.p[1]>gh+.45||s.p[1]>gh+.2&&slope(s.p[0],s.p[2])!==UP)){s.mode='fly';s.flown=true;s.rest=0;s.air=0}
  return s}
-return{PL,setPlane,plane:()=>P,world,fresh,launch,relaunch,step,rot,cl,RW,onRw}})();
+return{PL,setPlane,plane:()=>P,world,slope,fresh,launch,relaunch,step,rot,cl,RW,onRw}})();
 if(typeof module!=='undefined')module.exports=Sim;

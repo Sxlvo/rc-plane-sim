@@ -245,7 +245,7 @@ const LES=[
 [()=>G.turn<-2.5,()=>t('les.5',{h:HOW.r()})],
 [()=>false,()=>t('les.6')]];
 /* perché è caduto */
-const why=h=>h.shot?t(h.mis?'cr.mis':'cr.shot',{n:h.shot}):h.air?t('cr.air',{n:h.air}):h.obj?t('cr.obj'):h.sf==='acqua'?t('cr.water'):h.tree?t('cr.tree'):h.spin?t('cr.spin'):h.al>.3?t('cr.stall'):h.pitch<-.32?t('cr.nose'):Math.abs(h.roll)>.6?t('cr.tilt'):t('cr.hard');
+const why=h=>h.shot?t(h.mis?'cr.mis':'cr.shot',{n:h.shot}):h.air?t('cr.air',{n:h.air}):h.obj?t('cr.obj'):h.sf==='acqua'?t('cr.water'):h.wall?t('cr.slope'):h.tree?t('cr.tree'):h.spin?t('cr.spin'):h.al>.3?t('cr.stall'):h.pitch<-.32?t('cr.nose'):Math.abs(h.roll)>.6?t('cr.tilt'):t('cr.hard');
 function coach(n){
  if(ft>n)return fm;
  if(!G.plane)return t('co.planeon');
@@ -308,7 +308,7 @@ function guns(n,dt,pl){const ok=armed(),want=ok&&!open()&&!bigOn&&(KH('fire')||P
  GN.on=!!fire&&!GN.rl;if(fire)GN.lt=n;if(GN.on&&n>=GN.nx){GN.nx=Math.max(GN.nx+1000/P.gun[2],n-30);shoot(S.p,S.q,G.pl,[1.7,.62,.12],1,ba<.09?GN.lk:null);fx('colpo',side(),camD(S.p));rumble(.12,40);if(--GN.am<=0){GN.rl=n+2200;fx('ricarica')}}
  for(const m of pl)if(m.on&&m.fire&&m.fly&&!m.crash&&n>=(HR.get('g'+m.id)||0)){HR.set('g'+m.id,n+1000/Sim.PL[m.pl].gun[2]);let g=null,b=.09;const h=Sim.rot(m.q,[0,0,-1]);for(const o of[{p:S.p,v:S.v,ok:!safe()},...pl.filter(o=>o!==m&&o.on&&!o.crash).map(o=>({p:o.p,v:o.v,ok:1}))]){if(!o.ok)continue;const w=o.p.map((v,i)=>v-m.p[i]),d=Math.hypot(...w)||1,a=Math.acos(cl(w.reduce((s,v,i)=>s+v*h[i],0)/d,-1,1));if(d<130&&a<b){b=a;g=o}}shoot(m.p,m.q,m.pl,[1.7,.3,.12],0,g);fx('colpo',side(m.p),camD(m.p))}
  for(const m of pl){const k='x'+m.id,w=m.on&&m.crash&&(m.hp<=0||m.bm);if(w&&!HR.get(k)){const d=camD(m.p);fx('esplosione',side(m.p),d);R3?.shake(.7/(1+d*.12))}HR.set(k,w)}
- const st=G.pause?0:dt;for(let i=GN.L.length-1;i>=0;i--){const b=GN.L[i],p=b.p,a0=p[0],a1=p[1],a2=p[2],w0=b.v[0]*st,w1=b.v[1]*st,w2=b.v[2]*st;p[0]+=w0;p[1]+=w1;p[2]+=w2;b.t+=st;let dead=b.t>1.35;const wl=R3?R3.wall([a0,a1,a2],p):-1,gy=Sim.world.h(p[0],p[2]);if(p[1]<gy&&wl<0){dead=true;R3?.spark([p[0],gy+.05,p[2]],Sim.world.surf(p[0],p[2]))}
+ const st=G.pause?0:dt;for(let i=GN.L.length-1;i>=0;i--){const b=GN.L[i],p=b.p,a0=p[0],a1=p[1],a2=p[2],w0=b.v[0]*st,w1=b.v[1]*st,w2=b.v[2]*st;p[0]+=w0;p[1]+=w1;p[2]+=w2;b.t+=st;let dead=b.t>1.35;const wl=R3&&st?R3.wall([a0,a1,a2],p):-1,gy=Sim.world.h(p[0],p[2]);if(p[1]<gy&&wl<0){dead=true;R3?.spark([p[0],gy+.05,p[2]],Sim.world.surf(p[0],p[2]))}
   else if(!dead)for(const m of pl){if(!m.on||m.crash||!m.fly)continue;const l2=w0*w0+w1*w1+w2*w2||1,u=cl(((m.p[0]-a0)*w0+(m.p[1]-a1)*w1+(m.p[2]-a2)*w2)/l2,0,1),d=Math.hypot(m.p[0]-a0-w0*u,m.p[1]-a1-w1*u,m.p[2]-a2-w2*u);if(b.t>.02&&(wl<0||u<=wl)&&d<(m.pl==='f22'?.6:.85)){dead=true;R3?.spark(m.p,'hit');if(b.own&&!m.safe){HA.set(m.id,(HA.get(m.id)||0)+b.dm);GN.hm=n;award('pt.hit',5);fx('segno')}break}}
   if(!dead&&wl>=0){dead=true;R3.spark([a0+w0*wl,a1+w1*wl,a2+w2*wl],'muro')}
   if(dead)GN.L.splice(i,1)}
@@ -360,18 +360,26 @@ Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||!G.gun
 /* ---------- urti in volo fra piloti ----------
    Se ne accorge per primo uno dei due: calcola normale e impulso, applica la sua metà e manda l'altra all'amico.
    Chi riceve controlla che l'altro sia davvero lì; per lo stesso contatto si reagisce una volta sola. */
-const BT=new Map(),segD=(a,u,la,b,v,lb)=>{/* distanza fra due segmenti centrati in a e b, lungo u e v */const w0=a[0]-b[0],w1=a[1]-b[1],w2=a[2]-b[2],k=u[0]*v[0]+u[1]*v[1]+u[2]*v[2],d=u[0]*w0+u[1]*w1+u[2]*w2,e=v[0]*w0+v[1]*w1+v[2]*w2,D=1-k*k;let s=D>1e-5?cl((k*e-d)/D,-la,la):0,r=cl(k*s+e,-lb,lb);s=cl(k*r-d,-la,la);return Math.hypot(w0+u[0]*s-v[0]*r,w1+u[1]*s-v[1]*r,w2+u[2]*s-v[2]*r)};
-const bodyR=k=>{const b=Sim.PL[k].b;return[b*.48,b*.4]};
-function bumps(pl,n,p0,dt){if(!Net.role||safe()||G.pause)return;let f=null,x=null;for(const m of pl){if(!m.on||!m.fly||m.crash||m.safe||m.age>450||n-(BT.get(m.id)||-1e9)<1100)continue;const R0=(Sim.PL[G.pl].b+Sim.PL[m.pl].b)*.55+1;if(Math.abs(m.p[0]-S.p[0])>R0||Math.abs(m.p[1]-S.p[1])>R0||Math.abs(m.p[2]-S.p[2])>R0)continue;
-  f=f||Sim.rot(S.q,[0,0,-1]);x=x||Sim.rot(S.q,[1,0,0]);const g=Sim.rot(m.q,[0,0,-1]),y=Sim.rot(m.q,[1,0,0]),[wa,la]=bodyR(G.pl),[wb,lb]=bodyR(m.pl);let hit=false;for(let i=1;i<=3&&!hit;i++){const k=1-i/3,a=[S.p[0]+(p0[0]-S.p[0])*k,S.p[1]+(p0[1]-S.p[1])*k,S.p[2]+(p0[2]-S.p[2])*k],b=[m.p[0]-m.v[0]*dt*k,m.p[1]-m.v[1]*dt*k,m.p[2]-m.v[2]*dt*k];hit=segD(a,f,la,b,g,lb)<.23||segD(a,x,wa,b,y,wb)<.12||segD(a,f,la,b,y,wb)<.17||segD(a,x,wa,b,g,lb)<.17}if(!hit)continue;
+const BT=new Map(),SG=[0,0,0],segD=(a,u,la,b,v,lb)=>{/* distanza fra due segmenti centrati in a e b, lungo u e v. In SG il punto a metà fra i due più vicini */const w0=a[0]-b[0],w1=a[1]-b[1],w2=a[2]-b[2],k=u[0]*v[0]+u[1]*v[1]+u[2]*v[2],d=u[0]*w0+u[1]*w1+u[2]*w2,e=v[0]*w0+v[1]*w1+v[2]*w2,D=1-k*k;let s=D>1e-5?cl((k*e-d)/D,-la,la):0,r=cl(k*s+e,-lb,lb);s=cl(k*r-d,-la,la);for(let j=0;j<3;j++)SG[j]=(a[j]+u[j]*s+b[j]+v[j]*r)/2;return Math.hypot(w0+u[0]*s-v[0]*r,w1+u[1]*s-v[1]*r,w2+u[2]*s-v[2]*r)};
+/* mezza ala e mezza fusoliera. L'F22S è disegnato il doppio del vero perché si veda da terra: per gli urti vale quello che si vede */
+const bodyR=k=>{const b=Sim.PL[k].b;return k==='f22'?[.31,.42]:[b*.48,b*.4]};
+/* le quattro coppie ala e fusoliera di due aerei: vero se si toccano, e SG è il punto */
+const cross=(a,f,x,[wa,la],b,g,y,[wb,lb])=>segD(a,f,la,b,g,lb)<.23||segD(a,x,wa,b,y,wb)<.12||segD(a,f,la,b,y,wb)<.17||segD(a,x,wa,b,g,lb)<.17;
+function bumps(pl,n,p0,dt){if(!Net.role||safe()||G.pause)return;let f=null,x=null;for(const m of pl){if(!m.on||!m.fly||m.crash||m.safe||m.age>450||n-(BT.get(m.id)||-1e9)<1100)continue;const A=bodyR(G.pl),B=bodyR(m.pl),mv=Math.hypot(S.v[0]-m.v[0],S.v[1]-m.v[1],S.v[2]-m.v[2])*dt,R0=Math.max(...A)+Math.max(...B)+.5+mv;if(Math.abs(m.p[0]-S.p[0])>R0||Math.abs(m.p[1]-S.p[1])>R0||Math.abs(m.p[2]-S.p[2])>R0)continue;
+  f=f||Sim.rot(S.q,[0,0,-1]);x=x||Sim.rot(S.q,[1,0,0]);const g=Sim.rot(m.q,[0,0,-1]),y=Sim.rot(m.q,[1,0,0])/* più passi quando ci si incrocia veloci, uno ogni 12 centimetri */,ns=cl(Math.ceil(mv/.12),3,12);let hit=false,r0=null;for(let i=1;i<=ns&&!hit;i++){const k=1-i/ns,a=[S.p[0]+(p0[0]-S.p[0])*k,S.p[1]+(p0[1]-S.p[1])*k,S.p[2]+(p0[2]-S.p[2])*k],b=[m.p[0]-m.v[0]*dt*k,m.p[1]-m.v[1]*dt*k,m.p[2]-m.v[2]*dt*k];hit=cross(a,f,x,A,b,g,y,B);if(hit)r0=SG.map((v,j)=>v-a[j])}if(!hit)continue;
   let N=[S.p[0]-m.p[0],S.p[1]-m.p[1],S.p[2]-m.p[2]],l=Math.hypot(...N);if(l<.02){N=[0,1,0];l=1}N=N.map(v=>v/l);const r=S.v.map((v,i)=>v-m.v[i]),vr=r[0]*N[0]+r[1]*N[1]+r[2]*N[2],V=Math.hypot(...r),ma=Sim.PL[G.pl].m,mb=Sim.PL[m.pl].m,j=1.35*Math.max(-vr,.35*V,1)/(1/ma+1/mb);
-  Net.bump(m.id,N.map(v=>-v),j,V);clash(m.id,N,j,V)}}
+  Net.bump(m.id,N.map(v=>-v),j,V);clash(m.id,N,j,V,r0)}}
 /* la mia metà dell'urto: spinta, rotazione, danno; oltre un certo colpo l'aereo cade */
-function clash(i,N,j,V){const n=performance.now(),m=Sim.PL[G.pl].m,dv=Math.min(j/m,26),a=mateOf(i);BT.set(i,n);if(safe())return;S.stunt=null;for(let k=0;k<3;k++)S.v[k]+=N[k]*dv;const L=Sim.rot([-S.q[0],-S.q[1],-S.q[2],S.q[3]],N);S.w[2]+=cl(-L[0]*dv*1.1,-9,9);S.w[0]+=cl(L[1]*dv*.6,-6,6);S.w[1]+=cl(-L[0]*dv*.35,-4,4);
- const hard=dv>7||V>17;S.hp=hard?0:Math.max(4,S.hp-dv*9);GN.ht=n;const p=a?[(S.p[0]+a.p[0])/2,(S.p[1]+a.p[1])/2,(S.p[2]+a.p[2])/2]:S.p;for(let k=0;k<3;k++)R3?.spark(p,'hit');R3?.shake(hard?.5:.18);fx(hard?'urto':'preso',side(),camD(S.p));rumble(hard?1:.5,hard?300:120);
+function clash(i,N,j,V,r){const n=performance.now(),m=Sim.PL[G.pl].m,dv=Math.min(j/m,26),a=mateOf(i);BT.set(i,n);if(safe())return;S.stunt=null;
+ /* punto di contatto rispetto al mio centro: se me lo dice l'altro pilota lo ricavo dalle due sagome */
+ if(!r&&a){let q=1e9;const X=k=>Sim.rot(k,[1,0,0]),Z=k=>Sim.rot(k,[0,0,-1]),A=bodyR(G.pl),B=bodyR(a.pl);for(const[u,l]of[[Z(S.q),A[1]],[X(S.q),A[0]]])for(const[v,o]of[[Z(a.q),B[1]],[X(a.q),B[0]]]){const d=segD(S.p,u,l,a.p,v,o);if(d<q){q=d;r=SG.map((c,k)=>c-S.p[k])}}}r=r||[0,0,0];/* il punto resta sulla mia sagoma anche se nel frattempo ci siamo allontanati */{const l=Math.hypot(...r),M=Math.max(...bodyR(G.pl));if(l>M)r=r.map(c=>c*M/l)}
+ /* aggancio d'ala: la forza applicata lontano dal centro trascina indietro quell'ala, quindi imbarda e rolla */
+ {const w=[0,1,2].map(k=>S.v[k]-(a?.v[k]||0)),l=Math.hypot(...w)||1,h=bodyR(G.pl)[0],iq=[-S.q[0],-S.q[1],-S.q[2],S.q[3]],R=Sim.rot(iq,r),F=Sim.rot(iq,[0,1,2].map(k=>N[k]*dv-w[k]/l*Math.min(dv,l*.3)));S.w[0]+=cl((R[1]*F[2]-R[2]*F[1])/h*.5,-5,5);S.w[1]+=cl((R[2]*F[0]-R[0]*F[2])/h*.9,-7,7);S.w[2]+=cl((R[0]*F[1]-R[1]*F[0])/h*.9,-9,9)}
+ for(let k=0;k<3;k++)S.v[k]+=N[k]*dv;const L=Sim.rot([-S.q[0],-S.q[1],-S.q[2],S.q[3]],N);S.w[2]+=cl(-L[0]*dv*1.1,-9,9);S.w[0]+=cl(L[1]*dv*.6,-6,6);S.w[1]+=cl(-L[0]*dv*.35,-4,4);
+ const hard=dv>7||V>17;S.hp=hard?0:Math.max(4,S.hp-dv*9);GN.ht=n;const p=S.p.map((c,k)=>c+r[k]);for(let k=0;k<3;k++)R3?.spark(p,'hit');R3?.shake(hard?.5:.18);fx(hard?'urto':'preso',side(),camD(S.p));rumble(hard?1:.5,hard?300:120);
  if(hard){S.mode='crash';S.hit={air:nameOf(i),boom:true,thr:0,al:0,pitch:0,roll:0};flash(t('mp.crash',{n:nameOf(i)}));ft-=1500}else flash(t('mp.bump',{n:nameOf(i)}))}
 /* l'amico se n'è accorto prima di me */
-const bumped=(i,N,j,V)=>{const n=performance.now(),a=mateOf(i);if(!a||!a.on||n-(BT.get(i)||-1e9)<1100||Math.hypot(a.p[0]-S.p[0],a.p[1]-S.p[1],a.p[2]-S.p[2])>9)return;clash(i,N,j,V)};
+const bumped=(i,N,j,V)=>{const n=performance.now(),a=mateOf(i);if(!a||!a.on||n-(BT.get(i)||-1e9)<1100||Math.hypot(a.p[0]-S.p[0],a.p[1]-S.p[1],a.p[2]-S.p[2])>9+Math.hypot(...S.v)*.35)return;clash(i,N,j,V)};
 
 /* ---------- amici segnati sullo schermo ---------- */
 const mk=new Map(),SVG='http://www.w3.org/2000/svg',MCOL=['#ff5a1f','#2f9bff','#35c46a','#f2c230'];
@@ -441,7 +449,10 @@ const points=(p0,q0,m0,vy,dt,n)=>{comboT(n);while(SC.ls.length&&n-SC.ls[0].at>22
 
 /* ---------- ciclo ----------
    La fisica va a passi fissi di 1/240 s; l'aereo si disegna nella posizione esatta del fotogramma, senza scatti fra un passo e l'altro. */
-let bOn=false,bFull=true,sT=0,pt=0,acc=0,lf=0,mt=0,ld0=0,est=16.67,drift=0,fps=0,cpu=0;const VP=[0,0,0],P0=[0,0,0];const busy3=n=>{if(!$('load').hidden)ld0=n;return n-ld0<2500};
+let bOn=false,bFull=true,sT=0,pt=0,acc=0,lf=0,mt=0,ld0=0,est=16.67,drift=0,fps=0,cpu=0;const VP=[0,0,0],VQ=[0,0,0,1],P0=[0,0,0];
+/* assetto dopo t secondi alla rotazione attuale: stessa formula della fisica */
+const spin=(q,w,t)=>{const h=t/2,[x,y,z,W]=q,[a,b,c]=w;VQ[0]=x+h*(W*a+y*c-z*b);VQ[1]=y+h*(W*b+z*a-x*c);VQ[2]=z+h*(W*c+x*b-y*a);VQ[3]=W-h*(x*a+y*b+z*c);const l=Math.hypot(VQ[0],VQ[1],VQ[2],VQ[3]);for(let k=0;k<4;k++)VQ[k]/=l;return VQ};
+const busy3=n=>{if(!$('load').hidden)ld0=n;return n-ld0<2500};
 /* i tempi del browser tremano di qualche decimo: si segue il ritmo dello schermo e si recupera piano la differenza */
 const clock=raw=>{if(!(raw>0))return 0;if(raw>100){drift=0;return 50}est+=(raw-est)*.04;let d=raw;if(Math.abs(raw-est)<est*.35){d=est+drift*.12;drift=cl(drift+raw-d,-8,8)}else drift=0;return Math.min(d,50)};
 const crash=n=>{G.over=true;G.ov=n;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));const big=h.shot||h.boom;R3?.debris(S);R3?.shake((big?1.1:.5)/(1+camD(S.p)*.3));fx(big?'esplosione':h.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,350)};
@@ -466,10 +477,10 @@ function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-
  guns(n,dt,pl);if(R3){R3.setMates(pl,dt);if(G.snd&&Snd.on){const e=R3.eye();SO.pl=G.pl;SO.lx=I.lx;SO.p=S.p;SO.v=S.v;SO.q=S.q;SO.pw=S.pw;SO.V=S.V;SO.mode=S.mode;SO.al=S.al;SO.hp=S.hp;SE.map=G.map;SE.time=G.time;SE.wind=I.wind;SE.x=e.p[0];SE.y=e.p[1];SE.z=e.p[2];Snd.update(Object.assign(SO,S,{pl:G.pl,lx:I.lx}),pl.filter(m=>m.on&&!m.crash),e,SE,dt,G.pause||G.menu)}}
  post(n);ui();hud(n,dt);if(n-sT>500){sT=n;const e=$('stat'),on=Store.get('stats');if(e.hidden===on)e.hidden=!on;if(on){const p=[...Net.pals.values()].filter(q=>q.ok).map(q=>q.rtt);tx(e,Math.round(fps)+' FPS'+(Net.role?' · '+(p.length?Math.round(Math.max(...p))+' ms':'– ms'):''))}}
  if(R3){const w=innerWidth;R3.frame(!open()||w<=900?0:scr==='home'?(G.menu===1?Math.min(420,w*.3):0):$('panel').offsetWidth,!open()&&w<=900&&w<innerHeight&&G.tp?innerHeight-$('low').getBoundingClientRect().top:0);vd+=dt;
-  if(!mr||n>=vn-3){const keep=S.p;if(!G.pause&&(S.mode==='fly'||S.mode==='ground')){VP[0]=keep[0]+S.v[0]*acc;VP[1]=keep[1]+(S.mode==='fly'?S.v[1]*acc:0);VP[2]=keep[2]+S.v[2]*acc;S.p=VP}R3.draw(S,I,G,vd);S.p=keep;vd=0;if(mr){vn=Math.max(vn+1000/30,n-20);vq()}}marks(pl,n);if(n-mt>90){mt=n;radar()}}
+  if(!mr||n>=vn-3){const keep=S.p,kq=S.q;if(!G.pause&&(S.mode==='fly'||S.mode==='ground')){VP[0]=keep[0]+S.v[0]*acc;VP[1]=keep[1]+S.v[1]*acc;VP[2]=keep[2]+S.v[2]*acc;S.p=VP;if(S.mode==='fly')S.q=spin(kq,S.w,acc)}R3.draw(S,I,G,vd);S.p=keep;S.q=kq;vd=0;if(mr){vn=Math.max(vn+1000/30,n-20);vq()}}marks(pl,n);if(n-mt>90){mt=n;radar()}}
  cpu+=(performance.now()-c0-cpu)*.05}
 const SO={},SE={};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hideM();if(!open()&&!pre()&&!G.over)openMenu();Snd.sleep(true)}else Snd.sleep(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hideM();if(!open()&&!pre()&&!G.over)openMenu();/* il ciclo sta per fermarsi: gli altri devono sapere subito che sono in pausa */snt=0;post(performance.now());Snd.sleep(true)}else Snd.sleep(false)});
 /* #perf nell'indirizzo mostra quanto costa ogni passaggio alla scheda video */
 if(R3){const on=()=>location.hash==='#perf',upd=()=>{R3.misura=on();let e=$('perf');if(!on()){e?.remove();return}if(!e){e=el('pre',{id:'perf'});document.body.append(e)}const L=Object.entries(R3.tempi()).sort((a,b)=>b[1]-a[1]);e.textContent=L.map(([n,v])=>v.toFixed(2).padStart(6)+' ms  '+n).join('\n')+'\n'+L.reduce((a,[,v])=>a+v,0).toFixed(2).padStart(6)+' ms  '+t('perf.gpu')+'\n'+cpu.toFixed(2).padStart(6)+' ms  '+t('perf.cpu')+'\n'+t('perf.fps',{n:fps.toFixed(0).padStart(6),s:R3.size.join('x')})};addEventListener('hashchange',upd);setInterval(()=>{if(on())upd()},500)}
 
