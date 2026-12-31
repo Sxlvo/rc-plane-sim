@@ -4,7 +4,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 
 **Play:** https://sxlvo.github.io/rc-plane-sim/
 
-- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; one dense air show to fly over, by day, at sunset and at night: a village with traffic, a fairground, a steam train on a viaduct, a castle, a farm, a lake and a football pitch
+- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; one dense air show to fly over, by day, at sunset and at night: a fenced airfield with hangars, taxiways and a control tower, a town with a square, shops and traffic, a fairground and a circus, a steam train on a viaduct, a castle, a farm, a lake with a campsite and a stadium
 - a guided flying lesson
 - English and Italian, chosen from your browser and switchable at any time
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
@@ -15,7 +15,8 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
 - an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The gauges on screen disappear and every instrument is a working dial or display in the panel; only the gun sight and the arrows to other pilots stay on screen
-- tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
+- a road network that makes sense: a ring road with four roundabouts links every place, with side streets, pavements, crossings, traffic lights and dirt tracks up to the castle and the farm. Cars slow down in bends, stop at red lights and are in the same spot for everyone in a room
+- tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, the fairground arch, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
 - two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings, race pylons and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
 - a score with combos for gaps, low passes, close calls, rolls, loops, inverted flight and landings (switch it off in Settings)
 - one flight panel with airspeed, attitude, altitude, heading and climb, and a digital one with health, boost, throttle, battery and weapons
