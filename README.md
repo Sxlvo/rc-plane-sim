@@ -4,7 +4,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 
 **Play:** https://sxlvo.github.io/rc-plane-sim/
 
-- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; one dense air show to fly over, by day, at sunset and at night: a fenced airfield with hangars, taxiways and a control tower, a town with a square, shops and traffic, a fairground and a circus, a steam train on a viaduct, a castle, a farm, a lake with a campsite and a stadium
+- 9 planes, among them a Cessna 172 Skyhawk, a Piper J-3 Cub, an Extra 300 and a P-51D Mustang; one dense air show to fly over, by day, at sunset and at night: a fenced airfield with hangars, taxiways and a control tower, a town with a square, shops and traffic, a fairground and a circus, a double-track railway, a castle, a farm, a lake with a campsite and a stadium
 - a guided flying lesson
 - English and Italian, chosen from your browser and switchable at any time
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
@@ -16,6 +16,8 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - a chase camera you can drag and zoom
 - an onboard view from inside each plane's cockpit, seen through its own tinted canopy. All nine cockpits are different: three screens and a head-up display in the F-22S, a round radar and a drum score counter in the Mustang, a varnished wood panel in the Trainer, a six-pack in the Cessna, five ivory dials in the Cub, a G meter in the aerobatic planes, a pod with a big variometer in the glider. Warning lights are tied to the flight: 3D/6G, boost, stall, battery, missile lock, incoming missile, guns, landing gear. The gauges on screen disappear; only the gun sight and the arrows to other pilots stay on screen
 - a road network that makes sense: a ring road with four roundabouts links every place, with side streets, pavements, crossings, traffic lights and dirt tracks up to the castle and the farm. Cars slow down in bends, stop at red lights and are in the same spot for everyone in a room
+- a working railway: 1.6 km of double track with a viaduct, three stations linked to the roads, lit tunnels under the castle hill and the mountain, and five trains running to a timetable that is the same for everyone in a room. You can land on the rails or on a moving train, ride on its roof through the tunnels, and fly through the open carriages: roofs, floors and posts are solid
+- landmarks to fly around and through: an arched aqueduct, a panoramic tower, an observatory, an arena and a building site with a turning crane
 - modelled nature: oaks, cypresses, firs, umbrella pines, fruit trees and birches with real branches and full crowns, a vegetable garden with cabbages, tomatoes, pumpkins and corn, lavender, tulips, sunflowers, wheat, a vineyard, flower beds and wild meadows
 - tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, the fairground arch, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
 - two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings, race pylons and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
@@ -98,6 +100,8 @@ There is no peer-to-peer connection and no WebRTC, so pilots never learn each ot
 | `cockpit.js` | cockpit interiors |
 | `planes.js` | 3D plane models |
 | `terra.js` | precomputed height map and 3D cloud noise |
+| `ferrovia.js` | railway: track, timetable, trains and their collisions |
+| `monumenti.js` | railway models, stations and landmarks |
 | `cinema.js` | sky, terrain materials, air, clouds, motion blur |
 | `life.js` | people, trees, houses, stands |
 | `scene.js` | worlds, objects, effects, final image |
