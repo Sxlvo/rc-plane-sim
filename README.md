@@ -10,11 +10,11 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
 - explore freely: the plane only loses signal about 1.4 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
-- two homing missiles in multiplayer: lock on, fire, and get two more only by shooting someone down. The missile has a real turn limit, so a hard manual break turn in 3D makes it miss; an alarm warns you
+- a different set of weapons on every plane, from one to four homing missiles, reloaded only by shooting someone down. Missiles have a real turn limit, so a hard turn makes them miss, and you can also shoot them down with the gun (no aim assist there). No restarting while you are in combat or have a missile on your tail
 - crashes with real debris that bounces, burns, smokes and stays on the ground; fall in the lake and the plane sinks
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
-- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. All nine cockpits are different: three screens and a head-up display in the F-22S, a round radar, and drum score counter in the Mustang, a varnished wood panel in the Trainer, a six-pack in the Cessna, five ivory dials in the Cub, a G meter in the aerobatic planes, a pod with a big variometer in the glider. Warning lights are tied to the flight: 3D/6G, boost, stall, battery, missile lock, incoming missile, guns, landing gear. The gauges on screen disappear; only the gun sight and the arrows to other pilots stay on screen
+- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. All nine cockpits are different: three screens and a head-up display in the F-22S, a round radar and a drum score counter in the Mustang, a varnished wood panel in the Trainer, a six-pack in the Cessna, five ivory dials in the Cub, a G meter in the aerobatic planes, a pod with a big variometer in the glider. Warning lights are tied to the flight: 3D/6G, boost, stall, battery, missile lock, incoming missile, guns, landing gear. The gauges on screen disappear; only the gun sight and the arrows to other pilots stay on screen
 - a road network that makes sense: a ring road with four roundabouts links every place, with side streets, pavements, crossings, traffic lights and dirt tracks up to the castle and the farm. Cars slow down in bends, stop at red lights and are in the same spot for everyone in a room
 - tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, the fairground arch, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
 - two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings, race pylons and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
@@ -49,10 +49,24 @@ Press **Esc** at any time for the menu: planes, time and weather, multiplayer, l
 | + / − / Z | chase camera nearer, farther, reset (or drag and scroll) |
 | M | full map, touchpad on the controller |
 | N | minimap scale |
-| R | restart |
+| R | restart (not while in combat) |
 | Esc | menu |
 
 Every key and controller button can be changed under **Settings**, **Controls**, along with stick sensitivity and dead zone.
+
+### Weapons
+
+| Plane | Gun | Rounds | Reload | Missiles | Lock-on |
+| --- | --- | --- | --- | --- | --- |
+| F-22S | very fast, light rounds | 96 | 1.7 s | 4 | 0.75 s |
+| P-51D Mustang | heavy, deadly in short bursts | 56 | 2.7 s | 2 | 1.3 s |
+| Flying wing | light and fast | 64 | 1.5 s | 2 | 0.55 s |
+| Acro 50 | medium, small magazine | 36 | 1.4 s | 1 | 1 s |
+| Extra 300 | quick bursts | 42 | 1.3 s | 1 | 0.85 s |
+| Trainer 40 | balanced | 60 | 2 s | 2 | 1.05 s |
+| Cessna 172 | balanced, defensive | 72 | 2.2 s | 3 | 1.2 s |
+| Piper Cub | steady, huge magazine | 110 | 2.6 s | 2 | 1.15 s |
+| Glider S-18 | few, very accurate heavy rounds | 14 | 2.1 s | 2 | 0.95 s |
 
 ## Fly with a friend
 

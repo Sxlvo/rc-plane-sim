@@ -3,19 +3,32 @@ const Sim=(()=>{
 /* m massa, rs ½ρS, c0/ca portanza, st stallo, d0/dk resistenza, t spinta N, vp velocità dell'elica, vr velocità di riferimento,
    e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo, hp resistenza ai colpi, gun [canne, danno, colpi al secondo, distanza fra le canne] */
 const PL={
-f22:{v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,gun:[2,2.6,11,.055],b:0.32,tq:0,tc:1.1},
-tr:{ru:1,v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2.2,b:1.3,tq:1.1,tc:0.5},
-ac:{ru:1,v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.3,b:1.1,tq:3.2,tc:0},
-al:{ru:1,v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,gun:[1,5,8,.05],dih:1.8,b:2,tq:0.7,tc:0.4},
-av:{v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,hp:80,gun:[2,2.2,11,.05],dih:.5,b:1,tq:1.6,tc:0},
-cs:{ru:1,v:.42,g:.35,f:.95,m:.55,rs:.135,c0:.3,ca:3.8,st:.37,d0:.05,dk:.13,t:3.9,vp:19,vr:8.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,gun:[1,4.5,9,.05],dih:2,b:1.31,tq:1.2,tc:.45},
-cb:{ru:1,v:.25,g:.4,f:.95,m:.38,rs:.176,c0:.34,ca:3.9,st:.38,d0:.06,dk:.13,t:2.5,vp:14,vr:6.3,e:.8,a:.55,y:1,h:.2,gear:1,bat:.6,hp:110,gun:[1,4.5,9,.05],dih:1.9,b:1.42,tq:1,tc:.4},
-ex:{ru:1,v:.75,g:1,f:.3,m:.55,rs:.122,c0:.04,ca:3.9,st:.37,d0:.045,dk:.15,t:9,vp:25,vr:10,e:1.4,a:1.6,y:1.8,h:.2,gear:1,bat:1.2,hp:100,gun:[1,4.5,10,.05],dih:.2,b:1.04,tq:3.3,tc:0},
-mu:{ru:1,v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp:30,vr:11,e:.95,a:1.05,y:1,h:.2,gear:1,bat:1.1,hp:140,gun:[2,2.6,13,.5],dih:.9,b:1.2,tq:3,tc:.3}};
+f22:{v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,b:0.32,tq:0,tc:1.1},
+tr:{ru:1,v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,dih:2.2,b:1.3,tq:1.1,tc:0.5},
+ac:{ru:1,v:.7,g:1,f:.35,m:.5,rs:.123,c0:.08,ca:3.8,st:.36,d0:.05,dk:.16,t:8.2,vp:24,vr:9.5,e:1.35,a:1.45,y:1.7,h:.2,gear:1,bat:1.2,hp:100,dih:.3,b:1.1,tq:3.2,tc:0},
+al:{ru:1,v:.4,g:.3,f:.75,m:.4,rs:.16,c0:.32,ca:4.6,st:.27,d0:.02,dk:.06,t:2,vp:15,vr:7,e:.75,a:.5,y:.9,h:.09,gear:0,bat:.5,hp:90,dih:1.8,b:2,tq:0.7,tc:0.4},
+av:{v:1,g:.8,f:.3,m:.36,rs:.099,c0:.12,ca:3.5,st:.36,d0:.028,dk:.15,t:4.6,vp:31,vr:9.5,e:1.05,a:1.25,y:.6,h:.09,gear:0,bat:1.2,hp:80,dih:.5,b:1,tq:1.6,tc:0},
+cs:{ru:1,v:.42,g:.35,f:.95,m:.55,rs:.135,c0:.3,ca:3.8,st:.37,d0:.05,dk:.13,t:3.9,vp:19,vr:8.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,dih:2,b:1.31,tq:1.2,tc:.45},
+cb:{ru:1,v:.25,g:.4,f:.95,m:.38,rs:.176,c0:.34,ca:3.9,st:.38,d0:.06,dk:.13,t:2.5,vp:14,vr:6.3,e:.8,a:.55,y:1,h:.2,gear:1,bat:.6,hp:110,dih:1.9,b:1.42,tq:1,tc:.4},
+ex:{ru:1,v:.75,g:1,f:.3,m:.55,rs:.122,c0:.04,ca:3.9,st:.37,d0:.045,dk:.15,t:9,vp:25,vr:10,e:1.4,a:1.6,y:1.8,h:.2,gear:1,bat:1.2,hp:100,dih:.2,b:1.04,tq:3.3,tc:0},
+mu:{ru:1,v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp:30,vr:11,e:.95,a:1.05,y:1,h:.2,gear:1,bat:1.1,hp:140,dih:.9,b:1.2,tq:3,tc:.3}};
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo e tipo di superficie */
 const world={th:[],h:()=>0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
 /* pendenza del terreno: la normale, da quattro altezze attorno al punto. Sotto un grado vale come piano */
+/* armi, un profilo per aereo. gun: canne, danno per colpo, raffiche al secondo, distanza fra le canne, caricatore, ricarica in ms, velocità dei colpi, dispersione, tono dello sparo
+   mis: missili a bordo, secondi per agganciare, danno */
+const ARM={
+f22:{gun:[2,1.8,17,.055,96,1700,120,.008,1.12],mis:[4,.75,36]},/* cannone rapidissimo e quattro missili */
+mu:{gun:[2,4.4,8,.5,56,2700,95,.012,.72],mis:[2,1.3,44]},/* sei mitragliatrici pesanti nelle ali: pochi istanti nel mirino bastano */
+av:{gun:[2,2,13,.05,64,1500,108,.009,1.15],mis:[2,.55,34]},/* aggancio fulmineo */
+ac:{gun:[1,4.2,10,.05,36,1400,95,.011,1],mis:[1,1,42]},/* leggeri: contano le virate */
+ex:{gun:[1,3.2,14,.05,42,1300,100,.012,1.08],mis:[1,.85,42]},
+tr:{gun:[1,4.5,9,.05,60,2000,95,.009,.95],mis:[2,1.05,42]},/* equilibrato */
+cs:{gun:[1,4.5,9,.05,72,2200,95,.01,.95],mis:[3,1.2,40]},/* più lento, ma con un missile in più per difendersi */
+cb:{gun:[1,4.2,10,.05,110,2600,95,.012,.92],mis:[2,1.15,42]},/* caricatore enorme: tiene tutti lontani */
+al:{gun:[1,13,2.6,.05,14,2100,160,.0018,.62],mis:[2,.95,42]}};/* tiratore: pochi colpi, precisi e pesanti */
+for(const k in ARM)Object.assign(PL[k],ARM[k]);
 const UP=[0,1,0],slope=(x,z)=>{const e=.75,h=world.h,a=(h(x-e,z)-h(x+e,z))/(2*e),b=(h(x,z-e)-h(x,z+e))/(2*e),l=Math.hypot(a,1,b);return l<1.0002?UP:[a/l,1/l,b/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), G=9.81;
 /* o: dove scrivere il risultato. I passi di fisica sono 240 al secondo: usano sempre gli stessi vettori, senza crearne di nuovi */

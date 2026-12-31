@@ -33,11 +33,17 @@ function init(C){if(ac){if(ac.state!=='running'&&want)ac.resume?.()?.catch?.(()=
  const met=(sec,M,dn,hit)=>{const a=lp(.6),q=M.map(m=>[...m,Math.random()*6]);return make(sec,t=>{let s=0;for(const[f,g,k,p]of q)s+=Math.sin(6.283*f*t+p)*g*Math.exp(-t*k);const x=N();return s*Math.min(1,t*4000)+(x-a(x))*hit*Math.exp(-t*dn)},.8)};
  B.latch=met(.14,[[2310,.5,70],[3470,.45,85],[4920,.35,110],[6780,.25,140],[1240,.3,60]],260,1.2);
  B.clunk=met(.5,[[88,1.5,13],[143,1,17],[262,.6,24],[495,.45,30],[1120,.25,42],[2050,.15,60]],90,.8);
- /* mitragliatrice: acciaio che batte contro acciaio. Un colpo secco è quasi tutto rumore, dura pochi centesimi, rimbalza due volte e fa vibrare
-    molti modi fitti e smorzati: così si sente il pezzo di metallo e nessuna nota */
- const clack=(sec,F0,F1,dk,low,bn)=>{const M=[...Array(38)].map(()=>[F0*Math.pow(F1/F0,Math.random()),.35+Math.random()*.65,dk*(.7+Math.random()),Math.random()*6.28]),h=lp(.75),l=lp(.11);let e=0;const HB=[[0,1],...bn];return make(sec,t=>{let s=0;const x=N(),hi=x-h(x),lo=l(x);for(const[q,g]of HB){const u=t-q;if(u<0)continue;const v=Math.min(1,u*9000);s+=g*v*(hi*2.1*Math.exp(-u*210)+x*.9*Math.exp(-u*520)+lo*low*Math.exp(-u*62));let r=0;for(const[f,a,k,p]of M)r+=Math.sin(6.283*f*u+p)*a*Math.exp(-u*k*(1+f/5200));s+=g*v*r*.13}return Math.tanh(s*1.5)},.95)};
- B.clackA=clack(.2,1150,7800,58,3.2,[[.013,.34],[.029,.13]]);B.clackB=clack(.26,620,6200,44,5.5,[[.017,.42],[.041,.2],[.07,.07]]);B.tick=clack(.09,2200,9000,150,1,[[.008,.25]]);
- {/* carrello che scorre sulle guide: sfregamento ruvido che accelera, con le tacche della cremagliera */const a=lp(.55),b=lp(.16);let g=0,gt=0;B.slide=make(.3,(t,i)=>{if(i%37===0)gt=.35+Math.random()*.65;g+=(gt-g)*.08;const x=N(),u=t/.3,ph=t*(38+70*u),nt=Math.pow(1-ph%1,6);return(a(x)-b(x))*(.5*g+nt*.75)*Math.sin(Math.PI*Math.min(1,u*1.05+.04))},.7)}
+ /* riarmo: massa d'acciaio che va in battuta. Tonfo basso della struttura, impatto quasi tutto rumore, rimbalzi e la scatola attorno che rimanda il colpo; nessun modo dura abbastanza da diventare una nota */
+ const heavy=(sec,F0,F1,dk,low,fb,bn)=>{const M=[...Array(44)].map(()=>[F0*Math.pow(F1/F0,Math.random()),.3+Math.random()*.7,dk*(.7+Math.random()),Math.random()*6.28]),h=lp(.6),l=lp(.07),l2=lp(.07),n=Math.floor(ac.sampleRate*sec),dry=new Float32Array(n);let rm=0,rm2=0;
+  return make(sec,(t,i)=>{let s=0;const y=N(),hi=y-h(y),lo=l2(l(y));for(const[q,g]of[[0,1],...bn]){const u=t-q;if(u<0)continue;const v=Math.min(1,u*7000);s+=g*v*(hi*3.4*Math.exp(-u*150)+y*1.6*Math.exp(-u*400)+lo*low*Math.exp(-u*34)+Math.sin(6.283*(fb*u-fb*1.1*u*u))*Math.exp(-u*(18+dk*.5))*.62);let r=0;for(const[f,a,k,p]of M)r+=Math.sin(6.283*f*u+p)*a*Math.exp(-u*k*(1+f/4200));s+=g*v*r*.3}
+   dry[i]=s;const w=k=>i>k?dry[i-k]:0,S=ac.sampleRate/1000|0;rm+=(w(11*S)*.5+w(19*S)*.42+w(31*S)*.34+w(47*S)*.26+w(68*S)*.18-rm)*.3;rm2+=(rm-rm2)*.45;return Math.tanh((s+rm2)*1.35)},.95)};
+ B.slam=heavy(.6,260,4300,46,4.6,74,[[.021,.5],[.052,.2],[.085,.08]]);B.bolt=heavy(.3,420,5600,60,2.6,118,[[.012,.4],[.03,.16]]);
+ /* maglie del nastro che entrano nell'alimentatore: tre diverse, così non suona come una ripetizione */
+ for(let i=0;i<3;i++)B['link'+i]=heavy(.12,900+i*170,7400,120,1.4,170+i*20,[[.006+.003*i,.55],[.017+.004*i,.22]]);
+ /* aria compressa: scatto della valvola e sfiato che si spegne */
+ {const a=lp(.55),b=lp(.13);B.valve=make(.42,t=>{const y=N();return(a(y)-b(y))*(Math.exp(-t*13)*(1-Math.exp(-t*220))+1.6*Math.exp(-t*160))*(1+.25*(N()))},.75)}
+ /* carrello pesante sulle guide unte: sfregamento basso e irregolare */
+ {const a=lp(.33),b=lp(.05);let g=0,gt=0;B.rail=make(.22,(t,i)=>{if(i%53===0)gt=.3+Math.random()*.7;g+=(gt-g)*.06;const y=N(),u=t/.22;return(a(y)-b(y))*g*(.45+u)*Math.sin(Math.PI*Math.min(1,u*.96+.04))},.8)}
  B.crowd=loop(6,.16);
  G0();return true}
 const G0=()=>{out.gain.setTargetAtTime(vol,ac.currentTime,.25)};
@@ -84,8 +90,8 @@ update(me,oth,c,E,dt,mute){if(!live()||!(dt>0))return;acc+=dt;if(acc<.04)return;
  const ids=new Set(['me']);fly('me',{...me,on:!mute},c,dt,1);ear(c.p,dt);for(const o of near3(oth,c)){ids.add(String(o.id));fly(o.id,o,c,dt)}for(const k in eng)if(!ids.has(k)){kill(eng[k]);delete eng[k]}
  weather(E,dt);roll=roll||ns(B.soft,'lowpass',260,.4,0,out);const gs=me.mode==='ground'&&!mute?Math.hypot(me.v[0],me.v[2]):0;to(roll.g,cl(gs*.018,0,.14));to(roll.b.frequency,160+gs*20)},
 /* x: lato, d: distanza */
-fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/18,1.3));
- if(k==='scoppio')d=d||0;if(k==='colpo')return play(B.shot,.26*far,x,R(.94,1.06));if(k==='segno')return play(B.hit,.22,x,R(.98,1.04));if(k==='preso')return play(B.hit,.4,x,.55);
+fx(k,x=0,d=0,q=1){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/18,1.3));
+ if(k==='scoppio')d=d||0;if(k==='colpo')return play(B.shot,(q<.8?.34:.26)*far,x,q*R(.94,1.06));if(k==='segno')return play(B.hit,.22,x,R(.98,1.04));if(k==='preso')return play(B.hit,.4,x,.55);
  if(k==='urto')return play(B.crash,.5*far,x,R(.92,1.05));if(k==='esplosione')return play(B.boom,.55/(1+Math.pow(d/45,1.3)),x,R(.94,1.05));if(k==='tonfo')return play(B.splash,.45*far,x);if(k==='tocco')return play(B.touch,.35*far,x);if(k==='applauso')return play(B.clap,.16,x);
  const p=pan(x);
  if(k==='bip')tone(880,880,t,.006,.05,.09,p);
@@ -98,8 +104,11 @@ fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/1
  else if(k==='kill'){/* colpo basso, poi accordo che sale */tone(110,52,t,.004,.34,.5,p);[392,523,659,784].forEach((f,i)=>{tone(f,f,t+.05+i*.075,.008,.13,i>2?.9:.28,p,'triangle');tone(f*2,f*2,t+.05+i*.075,.008,.035,.3,p)})}
  else if(k==='punto'){/* d: gradino della combo, il tono sale */const f=523*Math.pow(1.1225,Math.min(d,6)*1.5);tone(f,f,t,.004,.11,.12,p,'triangle');tone(f*1.5,f*1.5,t+.07,.004,.12,.32,p,'triangle')}
  else if(k==='combo'){[1,1.25,1.5,2].forEach((r,i)=>tone(523*r,523*r,t+i*.055,.005,.09,.35,p,'triangle'))}
- else if(k==='ricarica'){/* mitragliatrice, 2,2 secondi: caricatore che si sgancia, carrello che scorre, poi otturatore indietro e avanti: clac-clac, e si può sparare */const m=(b,w,r,g)=>play(B[b],g,x*.5,r,w);
-  m('clackA',.04,1.12,.5);m('tick',.17,1,.3);m('slide',.42,.8,.26);m('slide',.8,.95,.22);m('tick',1.1,.85,.34);m('slide',1.4,1.25,.36);m('clackA',1.6,.95,.95);m('slide',1.7,1.7,.34);m('clackB',1.87,1,1.05)}
+ else if(k==='ricarica'){/* riarmo di un cannone d'aereo, lungo quanto la ricarica vera (d, secondi): valvola dell'aria, blocco che si sgancia, nastro che scorre maglia per maglia, otturatore spinto indietro dalla pressione e poi in battuta: si può sparare */
+  const D=d||2.2,z=x*.5,m=(b,w,r,g)=>play(B[b],g,z,r,w),e=D-.12,b0=.34,b1=e-.62;
+  m('valve',.01,1,.5);m('bolt',.1,1.22,.5);
+  /* nastro: parte lento, prende velocità, si ferma di colpo */let w=b0,i=0;while(w<b1){m('link'+i%3,w,R(.92,1.1),R(.3,.42));w+=(.085-.032*Math.sin(Math.PI*(w-b0)/(b1-b0)))*R(.92,1.08);i++}m('bolt',b1+.03,1.35,.34);
+  m('valve',e-.5,.86,.6);m('rail',e-.47,1,.42);m('bolt',e-.27,1.08,.72);m('rail',e-.17,1.7,.4);m('slam',e-.05,1,1.05);m('valve',e+.06,1.5,.2)}
  else if(k==='missili'){/* due missili sui piloni: tonfo, gancio, servo che stringe; poi due note basse, pronto al lancio */const m=(b,w,r,g)=>play(B[b],g,x,r,w),q=.75;for(const o of[0,.62]){m('clunk',q+o,o?1.07:.95,.62);m('latch',q+o+.09,.62,.3);
    const s=ns(B.air,'bandpass',1500,2.2,0,p),a=ac.createOscillator(),g=G(0,p),f=ac.createBiquadFilter();s.g.setTargetAtTime(.075,t+q+o+.16,.03);s.g.setTargetAtTime(0,t+q+o+.4,.03);s.b.frequency.setTargetAtTime(2500,t+q+o+.16,.12);s.s.stop(t+q+o+.7);f.type='lowpass';f.frequency.value=1100;a.type='sawtooth';a.frequency.setValueAtTime(150,t+q+o+.15);a.frequency.linearRampToValueAtTime(330,t+q+o+.42);a.connect(f).connect(g);g.gain.setTargetAtTime(.028,t+q+o+.16,.02);g.gain.setTargetAtTime(0,t+q+o+.4,.02);a.start(t+q+o+.15);a.stop(t+q+o+.7);m('latch',q+o+.44,.9,.24)}
   tone(740,740,t+q+1.32,.012,.05,.09,p);tone(988,988,t+q+1.46,.012,.055,.22,p)}
