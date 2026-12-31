@@ -12,7 +12,7 @@ const S={
  plane:one('f22','f22','tr','cs','cb','ac','ex','mu','al','av'),time:one('tramonto','giorno','tramonto','sera'),wind:one(0,0,2,4,6.5),runway:bool(false),
  view:one(0,0,1,2),chaseD:num(1,.6,6),chaseH:num(.26,-.1,1.2),
  hints:bool(true),score:bool(true),sticks:bool(touch),mapZoom:one(0,0,1,2),
- quality:one('auto','auto','0','1','2','lite'),tier2:int(touch?2:4,0,6),stats:bool(false),smoke:bool(false),
+ quality:one('auto','auto','0','1','2','lite'),clouds:one('2','0','1','2','3'),tier2:int(touch?2:4,0,6),stats:bool(false),smoke:bool(false),
  easy:bool(false),crook:bool(false),guns:bool(true),trims:{d:[0,0,0],ok:v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isInteger(x)&&Math.abs(x)<=6)?[...v]:undefined},
  sound:bool(true),volume:num(.7,0,1),engine:num(.7,0,1),
  keys:table(v=>v===null||code(v)?v:undefined,60),pads:table(v=>v===null||btn(v)?v:undefined,60),labels:table((v,k)=>code(k)&&typeof v==='string'?v.slice(0,6):undefined,60),

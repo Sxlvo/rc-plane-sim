@@ -11,6 +11,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - explore freely: the plane only loses signal about 1.4 km out, and after landing it recharges, repairs and takes off again from where it is
 - guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
 - two homing missiles in multiplayer: lock on, fire, and get two more only by shooting someone down. The missile has a real turn limit, so a hard manual break turn in 3D makes it miss; an alarm warns you
+- crashes with real debris that bounces, burns, smokes and stays on the ground; fall in the lake and the plane sinks
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
 - an onboard view from inside each plane's cockpit, seen through its own tinted canopy. The gauges on screen disappear and every instrument is a working dial or display in the panel; only the gun sight and the arrows to other pilots stay on screen
@@ -27,7 +28,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file
 - on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
-- terrain eroded by 2 million water drops, a Rayleigh and Mie sky, and clouds you can fly through
+- terrain eroded by 2 million water drops, a Rayleigh and Mie sky, and volumetric clouds you can fly through all over the map (none, few, medium or many, in Settings)
 
 ## Controls
 
