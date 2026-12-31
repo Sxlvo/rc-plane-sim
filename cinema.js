@@ -74,7 +74,7 @@ float tsh(vec3 p){return smoothstep(-5.,5.,p.y-texture2D(shT,huv(p.xz,512.)).r);
 vec3 PX,PY;
 vec4 tri(vec3 p,vec3 w,float s,out vec3 dn){vec3 X=PX*s,Y=PY*s;vec4 a=vec4(.5),b=a,c=a;if(w.x>.02)a=texture2DGradEXT(rk,p.zy*s,X.zy,Y.zy);if(w.y>.02)b=texture2DGradEXT(rk,p.xz*s,X.xz,Y.xz);if(w.z>.02)c=texture2DGradEXT(rk,p.xy*s,X.xy,Y.xy);vec2 A=a.gb-.502,B=b.gb-.502,Q=c.gb-.502;dn=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(Q.x,Q.y,0.)*w.z;return a*w.x+b*w.y+c*w.z;}\n`;
 /* GC: colore del suolo vicino */
-function terrMat(gT,GC,low){const m=new T.MeshStandardMaterial({map:gT,roughness:1,envMapIntensity:.8});
+function terrMat(gT,GC,low,v=0){const m=new T.MeshStandardMaterial({map:gT,roughness:1,envMapIntensity:.8});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,TU,STAT);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP,vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;vN=normal;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define OCT 4\n'+NOISE+TERR+SHF).replace('#include <map_fragment>',`vec2 q=wP.xz;float R=length(q);vec3 a=mapTexelToLinear(texture2D(map,q*.42)).rgb,b=mapTexelToLinear(texture2D(map,q*.067+.3)).rgb;float n=texture2D(rk,q*.0088).a*.98,n2=texture2D(rk,q*.021+.3).a*.94;PX=dFdx(wP);PY=dFdy(wP);
  float mw=(1.-smoothstep(13.6,14.4,abs(q.x)))*smoothstep(-108.,-107.,q.y)*(1.-smoothstep(11.,12.,q.y));
@@ -92,7 +92,7 @@ function terrMat(gT,GC,low){const m=new T.MeshStandardMaterial({map:gT,roughness
  float cd=smoothstep(.5,.66,texture2D(rk,q*.00052+vec2(tt*.00074,tt*.0005)).a*.98);float tS=tsh(wP)*(1.-.5*cd*cs)*(R<300.?stSh(wP,S):1.);diffuseColor.rgb*=g;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {float fd=exp(-cam*.03);vec3 Q=N;if(${low?'false':'fd>.02&&gs<.5'}){vec2 gd=(texture2D(rk,q*.31).gb-.502)*.8+(texture2D(rk,q*1.27+.4).gb-.502)*.7+(texture2D(rk,q*3.9+.2).gb-.502)*.5;Q=normalize(Q-vec3(gd.x,0.,gd.y)*.62*fd);}normal=normalize((viewMatrix*vec4(Q,0.)).xyz);}`)
  .replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );directLight.color*=tS;'))};
- m.customProgramCacheKey=()=>'terr'+!!low;return m}
+ m.customProgramCacheKey=()=>'terr'+!!low+v;return m}
 
 /* ---- passaggi a tutto schermo ---- */
 const fsS=new T.Scene(),fsC=new T.OrthographicCamera(-1,1,1,-1,0,1),fsQ=new T.Mesh(new T.PlaneGeometry(2,2));fsQ.frustumCulled=false;fsS.add(fsQ);
@@ -153,4 +153,4 @@ const gl=rn.getContext(),ms={},px1=new Uint8Array(4),one=new T.WebGLRenderTarget
 const fin=t=>{if(t){oneM.uniforms.m.value=t.texture;pass(oneM,one)}else rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1)};
 const time=(n,f)=>{if(!prof)return f();if(!seen.includes(n))seen.push(n);if(n!==pick)return f();pick='';f();const t=rn.getRenderTarget(),N=8,ac=rn.autoClear;fin(t);let a=performance.now();for(let i=0;i<N;i++)fin(t);const b=performance.now()-a;a=performance.now();for(let i=0;i<N;i++){rn.autoClear=ac;f();fin(t)}const v=Math.max(0,(performance.now()-a-b)/N);rn.autoClear=ac;rn.setRenderTarget(t);ms[n]=ms[n]===undefined?v:ms[n]*.7+v*.3};
 const tick=()=>{if(prof&&++turn%6===0)pick=seen[turn/6%Math.max(seen.length,1)|0]||''};
-return{STAT,SHF,stShade,patch,bakeShadow,shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,CLD,OB,azzera(){seen=[];for(const k in ms)delete ms[k]},resetTrail(){tl=[];wList=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}
+return{STAT,SHF,stShade,patch,bakeShadow,shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,CLD,OB,azzera(){seen=[];for(const k in ms)delete ms[k]},resetTrail(){tl=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}

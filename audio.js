@@ -16,16 +16,22 @@ function init(C){if(ac){if(ac.state!=='running'&&want)ac.resume?.()?.catch?.(()=
  const N=()=>Math.random()*2-1,lp=k=>{let y=0;return x=>y+=(x-y)*k};
  B.soft=loop(5,.05);B.air=loop(4,.35);
  {const a=lp(.5),b=lp(.12),c=lp(.02);B.shot=make(.16,t=>{const x=N();return(a(x)-c(x))*Math.exp(-t*75)*.9+b(N())*Math.exp(-t*34)*1.5+Math.sin(6.283*(150*t-260*t*t))*Math.exp(-t*30)*.5},.8)}
- {const a=lp(.25),b=lp(.06);B.crash=make(1.1,t=>{let s=b(N())*4*Math.exp(-t*5)+a(N())*Math.exp(-t*12)+Math.sin(6.283*(70*t-22*t*t))*Math.exp(-t*8);for(const q of[.11,.19,.31,.44])if(t>q)s+=a(N())*.35*Math.exp(-(t-q)*45);return s},.85)}
- {const a=lp(.3),b=lp(.05),c=lp(.012);B.boom=make(2.6,t=>{let s=c(N())*9*Math.exp(-t*2.2)+b(N())*3.2*Math.exp(-t*4.5)+a(N())*1.1*Math.exp(-t*16)+Math.sin(6.283*(62*t-14*t*t))*Math.exp(-t*4.2)*1.1;if(t>.17)s+=b(N())*2*Math.exp(-(t-.17)*9);if(t>.4)s+=b(N())*1.3*Math.exp(-(t-.4)*8);return Math.tanh(s*1.3)},.95)}
- {const a=lp(.3),b=lp(.08);B.splash=make(1.3,t=>b(N())*3*Math.exp(-t*7)+a(N())*Math.min(1,t*9)*Math.exp(-t*3.4))}
+ /* cose che cadono: tonfi brevi e smorzati, sparsi nel tempo [inizio, forza, frequenza, smorzamento] */
+ const bits=(n,t0,t1,f0,f1)=>[...Array(n)].map(()=>[t0+Math.pow(Math.random(),1.5)*(t1-t0),.3+Math.random()*.7,f0+Math.random()*(f1-f0),55+Math.random()*70]),
+  drop=(L,t,x)=>{let s=0;for(const[q,g,f,k]of L){const u=t-q;if(u>0&&u<.12)s+=g*Math.exp(-u*k)*Math.min(1,u*1500)*(Math.sin(6.283*f*u)*.55+x*.75)}return s},
+  thump=(t,f0,f1,k,d)=>Math.sin(6.283*(f0*t+(f1-f0)/k*(1-Math.exp(-t*k))))*Math.exp(-t*d)*(1-Math.exp(-t*420));
+ /* urto: colpo sordo, schiuma che si spezza, frammenti */
+ {const a=lp(.2),a2=lp(.2),b=lp(.05),b2=lp(.05),K=bits(9,.012,.2,180,620),D=bits(13,.22,1.05,220,900);B.crash=make(1.3,t=>{const x=a2(a(N())),y=b2(b(N()));return Math.tanh(thump(t,52,120,22,11)*1.1+y*7*Math.exp(-t*9)+x*1.1*Math.exp(-t*30)+drop(K,t,x*2)*.5+drop(D,t,x*2)*.26*Math.exp(-t*.8))},.8)}
+ /* esplosione: pressione bassa e tonda che arriva in pochi millesimi, corpo filtrato sotto i 1200 Hz, brontolio lungo e rottami che ricadono. Niente sibili */
+ {const a=lp(.16),a2=lp(.16),b=lp(.078),b2=lp(.078),c=lp(.011),c2=lp(.011),D=bits(34,.3,2.5,130,640);B.boom=make(3.2,t=>{const x=a2(a(N())),y=b2(b(N())),z=c2(c(N())),w=1+.25*Math.sin(t*23)*Math.exp(-t*2);return Math.tanh(thump(t,37,88,13,4.6)*1.05+y*7.5*w*Math.exp(-t*3.3)*(1-Math.exp(-t*160))+z*24*Math.exp(-t*1.55)*(1-Math.exp(-t*14))+x*1.5*Math.exp(-t*17)+drop(D,t,x*2)*.3*Math.exp(-t*.55))},.9)}
+ /* tuffo: tonfo, acqua che si apre e ricade, bolle che salgono */
+ {const a=lp(.3),a2=lp(.3),b=lp(.07),h=lp(.02),W=[...Array(16)].map(()=>[.55+Math.random()*1.5,240+Math.random()*330,.3+Math.random()*.7]);B.splash=make(2.4,t=>{const n=N(),x=a2(a(n));let s=thump(t,58,150,18,10)*.7+b(n)*2.4*Math.exp(-t*8)+(x-h(x))*1.5*Math.min(1,t*14)*Math.exp(-t*3)+(x-h(x))*.55*Math.exp(-Math.pow((t-.75)/.3,2));for(const[q,f,g]of W){const u=t-q;if(u>0&&u<.09)s+=g*.13*Math.sin(6.283*(f*u+f*4*u*u))*Math.sin(Math.PI*u/.09)}return s},.8)}
  {const a=lp(.14);B.touch=make(.3,t=>Math.sin(6.283*(90*t-60*t*t))*Math.exp(-t*20)+a(N())*Math.exp(-t*22)*.9,.7)}
  {const a=lp(.3);B.hit=make(.12,t=>(N()-a(N()))*Math.exp(-t*90)*.5+Math.sin(6.283*620*t)*Math.exp(-t*48),.6)}
  {const L=[];for(let i=0;i<420;i++)L.push([.1+Math.pow(Math.random(),.75)*3.2,.25+Math.random()*.75,.25+Math.random()*.35]);L.sort((a,b)=>a[0]-b[0]);let j=0;const on=[],a=lp(.42),c=lp(.1);B.clap=make(4,t=>{while(j<L.length&&L[j][0]<=t)on.push(L[j++]);let s=0;for(let i=on.length-1;i>=0;i--){const q=t-on[i][0];if(q>.03)on.splice(i,1);else s+=on[i][1]*Math.exp(-q*190)}const x=N();return(a(x)-c(x))*s*Math.min(1,(4-t)/1.6)},.7)}
  /* pezzi di metallo: modi che non sono in armonia fra loro, più lo schiocco iniziale. Da qui nascono le ricariche */
  const met=(sec,M,dn,hit)=>{const a=lp(.6),q=M.map(m=>[...m,Math.random()*6]);return make(sec,t=>{let s=0;for(const[f,g,k,p]of q)s+=Math.sin(6.283*f*t+p)*g*Math.exp(-t*k);const x=N();return s*Math.min(1,t*4000)+(x-a(x))*hit*Math.exp(-t*dn)},.8)};
  B.latch=met(.14,[[2310,.5,70],[3470,.45,85],[4920,.35,110],[6780,.25,140],[1240,.3,60]],260,1.2);
- B.bolt=met(.3,[[410,.9,34],[760,.7,40],[1530,.5,48],[2680,.4,60],[4150,.25,80]],120,1.3);
  B.clunk=met(.5,[[88,1.5,13],[143,1,17],[262,.6,24],[495,.45,30],[1120,.25,42],[2050,.15,60]],90,.8);
  /* mitragliatrice: acciaio che batte contro acciaio. Un colpo secco è quasi tutto rumore, dura pochi centesimi, rimbalza due volte e fa vibrare
     molti modi fitti e smorzati: così si sente il pezzo di metallo e nessuna nota */
@@ -80,7 +86,7 @@ update(me,oth,c,E,dt,mute){if(!live()||!(dt>0))return;acc+=dt;if(acc<.04)return;
 /* x: lato, d: distanza */
 fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/18,1.3));
  if(k==='scoppio')d=d||0;if(k==='colpo')return play(B.shot,.26*far,x,R(.94,1.06));if(k==='segno')return play(B.hit,.22,x,R(.98,1.04));if(k==='preso')return play(B.hit,.4,x,.55);
- if(k==='urto')return play(B.crash,.6*far,x,R(.92,1.05));if(k==='esplosione')return play(B.boom,.85/(1+Math.pow(d/45,1.3)),x,R(.94,1.05));if(k==='tonfo')return play(B.splash,.5*far,x);if(k==='tocco')return play(B.touch,.35*far,x);if(k==='applauso')return play(B.clap,.16,x);
+ if(k==='urto')return play(B.crash,.5*far,x,R(.92,1.05));if(k==='esplosione')return play(B.boom,.55/(1+Math.pow(d/45,1.3)),x,R(.94,1.05));if(k==='tonfo')return play(B.splash,.45*far,x);if(k==='tocco')return play(B.touch,.35*far,x);if(k==='applauso')return play(B.clap,.16,x);
  const p=pan(x);
  if(k==='bip')tone(880,880,t,.006,.05,.09,p);
  else if(k==='bip2'){tone(880,880,t,.006,.05,.09,p);tone(1175,1175,t+.12,.006,.05,.12,p)}
@@ -103,6 +109,6 @@ fx(k,x=0,d=0){if(!live())return;const t=ac.currentTime+.01,far=1/(1+Math.pow(d/1
  else if(k==='aggancio')tone(1040,1040,t,.004,.06,.2,p,'square');
  else if(k==='schivato'){tone(440,880,t,.01,.12,.2,p);tone(1175,1175,t+.16,.008,.11,.4,p)}
  else if(k==='missile'){const s=ns(B.air,'bandpass',900,.5,0,p);s.g.setTargetAtTime(.6*far,t,.015);s.g.setTargetAtTime(0,t+.18,.28);to(s.b.frequency,260,.35);s.s.stop(t+1.8);play(B.touch,.6*far,x,.7)}
- else if(k==='scoppio'){play(B.boom,.42/(1+Math.pow(d/40,1.3)),x,1.5)}
+ else if(k==='scoppio'){play(B.boom,.3/(1+Math.pow(d/40,1.3)),x,1.3)}
  else if(k==='scarico')tone(330,300,t,.004,.05,.07,p);
  else if(k==='msg'){tone(784,784,t,.008,.07,.16,p);tone(1047,1047,t+.1,.008,.07,.22,p)}}}})();

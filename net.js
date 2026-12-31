@@ -54,7 +54,7 @@ function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now()
   if(role!=='joining'){const was=role==='host'||id!==host;if(was&&!yields(e,from[0],t)||!was&&e<epoch)return;/* fuori dall'elenco, o con il mio numero dato a un altro: si rientra */if(!mine||mine[0]!==me)return ask();
    if(was||wait){/* chi ospitava prima esce in silenzio: il suo avviso coprirebbe quello del nuovo host */const o=pals.get(ids.get(host));if(o&&o.k!==id&&!L.some(q=>q[1]===o.k)){gone=gone||o.n;drop(o.id,1)}
     /* chi cede il posto continua a volare: stessi punti, stessi missili */host=id;wait=0;skip.clear();role='guest';on.heir?.(from[2],gone);gone=''}epoch=e}
-  const o=num(m.o)&&Math.abs(m.o)<1e9?m.o:null;if(role==='joining'){if(!mine)return;ho=o;role='guest';host=id;epoch=e;me=mine[0];clearInterval(joinT);for(const q of L)if(q[1]!==myId)add(q[0],q[1],q[2]);W=w;beat();on.state?.();on.world?.(W);say('mp.s.joined',{c:code});sync(1);return}
+  const o=num(m.o)&&Math.abs(m.o)<1e12?m.o:null;if(role==='joining'){if(!mine)return;ho=o;role='guest';host=id;epoch=e;me=mine[0];clearInterval(joinT);for(const q of L)if(q[1]!==myId)add(q[0],q[1],q[2]);W=w;beat();on.state?.();on.world?.(W);say('mp.s.joined',{c:code});sync(1);return}
   for(const q of L){if(q[1]===myId)continue;const o=pals.get(q[0]);if(o&&o.k===q[1])continue;if(o)drop(q[0],1);add(q[0],q[1],q[2]);on.join?.(q[2]);sync(1)}for(const[k,o]of[...pals])if(!L.some(q=>q[1]===o.k))drop(k);
   ho=o;const h=ids.get(host),hp=pals.get(h);if(hp){hp.at=t;hp.gr=0}if(JSON.stringify(w)!==JSON.stringify(W)){W=w;on.world?.(W)}return}
  if(!p)return;p.at=t;p.gr=0;

@@ -96,7 +96,7 @@ function stepE(s,i,dt){
  turn(s.q,w,dt/2);for(let k=0;k<3;k++)s.p[k]+=s.v[k]*dt;s.maxAlt=Math.max(s.maxAlt,s.p[1]);
  const gh=world.h(s.p[0],s.p[2])+P.h;stick(s,gh,F);
  if(s.p[1]<=gh){const nn=slope(s.p[0],s.p[2]),hill=nn!==UP,vs=-dot(s.v,nn),sf=world.surf(s.p[0],s.p[2]),un=dot(u,nn),pr=hill?Math.asin(cl(dot(f,nn),-1,1)):s.pitch,rr=hill?Math.atan2(-dot(r,nn),un):s.roll,wall=nn[1]<.78;s.rp=hill?pr:null;
-  if(s.mode==='fly'&&(sf==='acqua'||wall||vs>2.3||un<.8||pr<-.32)||hill&&s.mode==='ground'&&(vs>2.3||wall&&V>3)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,wall,roll:rr,pitch:pr,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al};return s}
+  if(sf==='acqua'||s.mode==='fly'&&(wall||vs>2.3||un<.8||pr<-.32)||hill&&s.mode==='ground'&&(vs>2.3||wall&&V>3)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,wall,roll:rr,pitch:pr,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al};return s}
   if(s.mode==='fly'){s.mode='ground';s.touch={vs,V,sf,x:s.p[0],z:s.p[2],tail:s.v[2]>0&&i.wind>1}}
   s.p[1]=gh;if(vs>0)s.v=s.v.map((c,k)=>c+nn[k]*vs);
   const g=Math.hypot(s.v[0],s.v[2]),fr=Math.min(g,brake(s,g,hill,!P.gear?(s.pw>.4?1.6:6):sf==='pista'?.9:5.5)*dt);if(g>0){if(hill)s.v[1]-=s.v[1]/g*fr;s.v[0]-=s.v[0]/g*fr;s.v[2]-=s.v[2]/g*fr}
@@ -153,7 +153,7 @@ function stepR(s,i,dt){
  turn(s.q,w,dt/2);for(let j=0;j<3;j++)s.p[j]+=s.v[j]*dt;s.maxAlt=Math.max(s.maxAlt,s.p[1]);
  const gh=world.h(s.p[0],s.p[2])+P.h;stick(s,gh,F);
  if(s.p[1]<=gh){const nn=slope(s.p[0],s.p[2]),hill=nn!==UP,vs=-dot(s.v,nn),sf=world.surf(s.p[0],s.p[2]),un=dot(u,nn),pr=hill?Math.asin(cl(dot(f,nn),-1,1)):s.pitch,rr=hill?Math.atan2(-dot(r,nn),un):s.roll,wall=nn[1]<.78;s.rp=hill?pr:null;
-  if(s.mode==='fly'&&(sf==='acqua'||wall||vs>2.1||un<.84||pr<-.27)||hill&&s.mode==='ground'&&(vs>2.3||wall&&V>3)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,wall,roll:rr,pitch:pr,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al,spin:Math.abs(w[1])>2.5&&sm>0};return s}
+  if(sf==='acqua'||s.mode==='fly'&&(wall||vs>2.1||un<.84||pr<-.27)||hill&&s.mode==='ground'&&(vs>2.3||wall&&V>3)){s.mode='crash';s.p[1]=gh;s.hit={sf,vs,V,wall,roll:rr,pitch:pr,thr:s.pw,tail:s.v[2]>1&&i.wind>1,al,spin:Math.abs(w[1])>2.5&&sm>0};return s}
   s.p[1]=gh;
   /* tocco veloce: rimbalza e torna in aria */
   if(s.mode==='fly'&&vs>.55){const k=vs*(sf==='pista'?.42:.28);s.v=s.v.map((c,j)=>c+nn[j]*vs+nn[j]*k);w[0]+=.5*vs;s.bounce=(s.bounce||0)+1;return s}
