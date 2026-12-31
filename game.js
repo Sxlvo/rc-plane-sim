@@ -515,7 +515,7 @@ function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-
   if(G.arm&&S.mode==='fly'){if(Math.abs(I.rx)>.5){S.stunt={k:'roll',s:Math.sign(I.rx),a:0,t:0};G.arm=false}else if(I.ry<-.5){S.stunt={k:'loop',s:1,a:0,t:0};G.arm=false}}
   P0[0]=S.p[0];P0[1]=S.p[1];P0[2]=S.p[2];const m0=S.mode,vy=S.v[1],q0=Q0;for(let k=0;k<4;k++)q0[k]=S.q[k];acc+=dt;HL.l-=dt;while(acc>=1/240){const h=S.head;Sim.step(S,I,1/240);acc-=1/240;if(S.mode==='fly'&&!S.stunt)G.turn+=wrap(S.head-h)}
   if(HL.l>0&&(S.rest>.8||S.mode==='ground'&&S.hp>=100))HL.l=0;/* riparato a terra: il vecchio colpo non conta più */
-  if(R3&&S.mode==='fly'){const px=S.p[0],pz=S.p[2],y=S.p[1]-Sim.world.h(px,pz);if(y<14)for(const c of R3.trees){const r=c[2],dx=px-c[0],dz=pz-c[1],q=y>r*.6?r*.5:.3;if(y<r*2&&dx*dx+dz*dz<q*q){strike({tree:1});break}}const h=S.mode==='fly'?R3.touch(P0,S.p,S.q):[0,1];if(h[0])strike({obj:1});SC.nr=h[1]}
+  if(R3&&S.mode==='fly'){const px=S.p[0],pz=S.p[2],y=S.p[1]-Sim.world.h(px,pz);if(y<15)for(const c of R3.trees){const r=c[2],b=c[3],dx=px-c[0],dz=pz-c[1],h=dx*dx+dz*dz;/* tronco, oppure la massa della chioma: sotto un pino a ombrello si passa */if(h<40&&(y<b[1]*r&&h<.09||h/(b[0]*r*.86)**2+((y-b[1]*r)/(b[2]*r*.9))**2<1)){strike({tree:1});break}}const h=S.mode==='fly'?R3.touch(P0,S.p,S.q):[0,1];if(h[0])strike({obj:1});SC.nr=h[1]}
   else if(R3&&S.mode==='ground'&&m0==='ground'&&S.V>4&&R3.touch(P0,S.p,S.q)[0])strike({obj:1});
   if(S.bo>.4&&!bOn){bOn=true;fx('boost',side(),camD(S.p));rumble(.35,160)}else if(S.bo<.1)bOn=false;if(S.bf>=1&&!bFull){bFull=true;if(S.mode==='fly')fx('pieno')}else if(S.bf<.9)bFull=false;
   if(S.mode==='fly')bumps(pl,n,P0,dt);points(P0,q0,m0,vy,dt,n);
