@@ -14,7 +14,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - crashes with real debris that bounces, burns, smokes and stays on the ground; fall in the lake and the plane sinks
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
 - a chase camera you can drag and zoom
-- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. All nine cockpits are different: three screens and a head-up display in the F-22S, a round radar, drum score counter and gunsight in the Mustang, a varnished wood panel in the Trainer, a six-pack in the Cessna, five ivory dials in the Cub, a G meter in the aerobatic planes, a pod with a big variometer in the glider. Warning lights are tied to the flight: 3D/6G, boost, stall, battery, missile lock, incoming missile, guns, landing gear. The gauges on screen disappear; only the gun sight and the arrows to other pilots stay on screen
+- an onboard view from inside each plane's cockpit, seen through its own tinted canopy. All nine cockpits are different: three screens and a head-up display in the F-22S, a round radar, and drum score counter in the Mustang, a varnished wood panel in the Trainer, a six-pack in the Cessna, five ivory dials in the Cub, a G meter in the aerobatic planes, a pod with a big variometer in the glider. Warning lights are tied to the flight: 3D/6G, boost, stall, battery, missile lock, incoming missile, guns, landing gear. The gauges on screen disappear; only the gun sight and the arrows to other pilots stay on screen
 - a road network that makes sense: a ring road with four roundabouts links every place, with side streets, pavements, crossings, traffic lights and dirt tracks up to the castle and the farm. Cars slow down in bends, stop at red lights and are in the same spot for everyone in a room
 - tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, the fairground arch, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
 - two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings, race pylons and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
@@ -52,7 +52,7 @@ Press **Esc** at any time for the menu: planes, time and weather, multiplayer, l
 | R | restart |
 | Esc | menu |
 
-Every key and controller button can be changed under **Settings**, **Controls**.
+Every key and controller button can be changed under **Settings**, **Controls**, along with stick sensitivity and dead zone.
 
 ## Fly with a friend
 

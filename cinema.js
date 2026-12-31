@@ -16,15 +16,19 @@ const TM=(x,z)=>samp(Terra.h,Terra.N,x,z);
 const gap=(x,z)=>{const t=-(x*.838+z*.5456),s=Math.abs(x*.5456-z*.838);return t<0?1:1-(1-ss(70+t*.12,190+t*.3,s))*ss(60,200,t)};
 /* piano fino a 285 metri dal centro, poi alture che crescono verso i monti; la collina a nord-ovest porta il castello */
 const LAND=(x,z)=>{const r=Math.hypot(x,z),d=Math.hypot(x+236,z+196),k=d<92?17*(1-ss(27,90,d)):0;return r<285?k:Math.max(k,ss(285,980,r)*(12+.44*Math.max(0,TM(x*1.05+120,z*1.05)))*(.25+.75*gap(x,z)))};
+/* maglia del terreno: più fitta al centro, uguale a ogni qualità. La quota che usano fisica, alberi e oggetti è quella dei triangoli disegnati,
+   punto per punto: così l'aereo poggia sempre sull'erba che si vede */
+const GN=190,gw=u=>Math.sign(u)*E*(Math.abs(u)*.3+u*u*.7),GX=Float64Array.from({length:GN+1},(_,i)=>gw(-1+2*i/GN)),gi=v=>{const a=Math.abs(v)/E,u=(-.3+Math.sqrt(.09+2.8*a))/1.4;let i=Math.floor((Math.sign(v)*u+1)*GN/2);i=i<0?0:i>GN-1?GN-1:i;if(v<GX[i]&&i>0)i--;else if(v>GX[i+1]&&i<GN-1)i++;return i};
+const tri=A=>(x,z)=>{x=cl(x,-E,E);z=cl(z,-E,E);const i=gi(x),j=gi(z),u=(x-GX[i])/(GX[i+1]-GX[i]),v=(z-GX[j])/(GX[j+1]-GX[j]),k=j*(GN+1)+i,b=A[k+GN+1],d=A[k+1];if(u+v<=1){const a=A[k];return a+u*(d-a)+v*(b-a)}const c=A[k+GN+2];return c+(1-u)*(b-c)+(1-v)*(d-c)};
 let F={n:0,h:null};const hT={value:null},shT={value:null};
-function field(S){const f=LAND,n=512,A=new Float32Array(n*n),c=2*E/(n-1);for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)A[k]=f(-E+i*c,-E+j*c);
+function field(S){const V=new Float32Array((GN+1)*(GN+1));for(let j=0,k=0;j<=GN;j++)for(let i=0;i<=GN;i++,k++)V[k]=LAND(GX[i],GX[j]);const gH=tri(V),f=LAND,n=512,A=new Float32Array(n*n),c=2*E/(n-1);for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)A[k]=f(-E+i*c,-E+j*c);
  /* quota sotto la quale un punto è in ombra delle montagne */
  const m=512,q=2*E/(m-1),B=new Float32Array(m*m),hx=Math.abs(S.x)>=Math.abs(S.z),sx=Math.sign(S.x)||1,sz=Math.sign(S.z)||1,L=Math.hypot(S.x,S.z)||1e-4,D=hx?q*L/Math.abs(S.x):q*L/Math.abs(S.z),dr=D*S.y/L,of=hx?S.z/Math.abs(S.x):S.x/Math.abs(S.z);
  const lo=new Float32Array(m*m);for(let j=0;j<m;j++)for(let i=0;i<m;i++)lo[j*m+i]=samp(A,n,-E+i*q,-E+j*q);
  for(let a=0;a<m;a++){const u=(hx?sx:sz)>0?m-1-a:a;for(let b=0;b<m;b++){let v=-1e3;if(a){const w=b+of,w0=Math.floor(w),g=w-w0,pu=u+(hx?sx:sz);if(w0>=0&&w0<m-1){const G=(X,b2)=>hx?X[b2*m+pu]:X[pu*m+b2];v=Math.max(G(B,w0)*(1-g)+G(B,w0+1)*g,G(lo,w0)*(1-g)+G(lo,w0+1)*g)-dr}}if(hx)B[b*m+u]=v;else B[u*m+b]=v}}
- const H=new Uint16Array(n*n*4),fl=Terra.f;for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x0=A[j*n+Math.max(i-1,0)],x1=A[j*n+Math.min(i+1,n-1)],z0=A[Math.max(j-1,0)*n+i],z1=A[Math.min(j+1,n-1)*n+i],nx=(x0-x1)/(2*c),nz=(z0-z1)/(2*c),l=1/Math.sqrt(nx*nx+1+nz*nz);H[k*4]=half(A[k]);H[k*4+1]=half(nx*l);H[k*4+2]=half(nz*l);H[k*4+3]=half((fl[(j*512/n|0)*512+(i*512/n|0)]&15)/15)}
+ const H=new Uint16Array(n*n*4),fl=Terra.f;for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x0=A[j*n+Math.max(i-1,0)],x1=A[j*n+Math.min(i+1,n-1)],z0=A[Math.max(j-1,0)*n+i],z1=A[Math.min(j+1,n-1)*n+i],nx=(x0-x1)/(2*c),nz=(z0-z1)/(2*c),l=1/Math.sqrt(nx*nx+1+nz*nz);H[k*4]=half(gH(-E+i*c,-E+j*c));H[k*4+1]=half(nx*l);H[k*4+2]=half(nz*l);H[k*4+3]=half((fl[(j*512/n|0)*512+(i*512/n|0)]&15)/15)}
  const sh=new Uint16Array(m*m);for(let i=0;i<m*m;i++)sh[i]=half(B[i]);
- hT.value?.dispose();shT.value?.dispose();hT.value=dtex(H,n,n,T.RGBAFormat,HF,{mip:1,an:4});shT.value=dtex(sh,m,m,T.RedFormat,HF);F={n,h:A,s:B};return(x,z)=>samp(A,n,x,z)}
+ hT.value?.dispose();shT.value?.dispose();hT.value=dtex(H,n,n,T.RGBAFormat,HF,{mip:1,an:4});shT.value=dtex(sh,m,m,T.RedFormat,HF);F={n,h:A,s:B};return gH}
 
 /* ---- ombre fisse: tutta la zona di volo vista dal sole, disegnata una volta per mappa ---- */
 const STAT={sM:{value:null},sX:{value:new T.Matrix4()},sOn:{value:0}},SHF=`uniform sampler2D sM;uniform mat4 sX;uniform float sOn;uniform vec3 S;
@@ -164,4 +168,4 @@ const gl=rn.getContext(),ms={},px1=new Uint8Array(4),one=new T.WebGLRenderTarget
 const fin=t=>{if(t){oneM.uniforms.m.value=t.texture;pass(oneM,one)}else rn.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1)};
 const time=(n,f)=>{if(!prof)return f();if(!seen.includes(n))seen.push(n);if(n!==pick)return f();pick='';f();const t=rn.getRenderTarget(),N=8,ac=rn.autoClear;fin(t);let a=performance.now();for(let i=0;i<N;i++)fin(t);const b=performance.now()-a;a=performance.now();for(let i=0;i<N;i++){rn.autoClear=ac;f();fin(t)}const v=Math.max(0,(performance.now()-a-b)/N);rn.autoClear=ac;rn.setRenderTarget(t);ms[n]=ms[n]===undefined?v:ms[n]*.7+v*.3};
 const tick=()=>{if(prof&&++turn%6===0)pick=seen[turn/6%Math.max(seen.length,1)|0]||''};
-return{STAT,SHF,stShade,patch,bakeShadow,shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,CF,clouds,OB,azzera(){seen=[];for(const k in ms)delete ms[k]},resetTrail(){tl=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}
+return{GN,GX,STAT,SHF,stShade,patch,bakeShadow,shaded:(x,y,z)=>y<samp(F.s,512,x,z),glow,soft,shade,field,suU,skyS,sunCol,TU,terrMat,SU,AU,setAir,get airM(){return airM},tM,cM,vM,bM:bM_,acM,fsM,pass,hole,time,ms,CF,clouds,OB,azzera(){seen=[];for(const k in ms)delete ms[k]},resetTrail(){tl=[]},set prof(v){if(v===prof)return;prof=v;seen=[];for(const k in ms)delete ms[k]},get prof(){return prof},tick}}

@@ -2,7 +2,7 @@
    dal codice della stanza si ricavano la chiave e il nome del canale, che il relay vede solo come un numero a caso.
    Chi crea la stanza tiene l'elenco dei piloti e sceglie il mondo; se esce, il posto passa al pilota con il numero più basso. Ogni pacchetto è controllato prima di usarlo. */
 const Net=(()=>{
-const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=7,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=8,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
 const KEYS=['f22','tr','ac','al','av','cs','cb','ex','mu'],TIMESET=['giorno','tramonto','sera'],WINDSET=[0,2,4,6.5];
 let link=null,role='',code='',me=0,myId='',name='',host='',W=null,gen=0,seq=0,key=null,room='',url='',tick=0,ivP=null,ivN=0,chain=Promise.resolve(),retry=0,joinT=0;
 /* passaggio dell'host. epoch cresce a ogni passaggio; wait da quando si aspetta l'erede; skip gli eredi che non hanno risposto;
@@ -15,11 +15,11 @@ const clock=()=>{const t=now();if(role==='guest'&&ho!==null){const h=pals.get(id
 const on={},pals=new Map(),ids=new Map(),gate=new Map(),lastSeq=new Map(),enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const say=(k,v,bad)=>on.status?.(k,v,bad),nm=s=>Store.name(s)||I18n.t('mp.pilot');
 /* ---- controlli sui pacchetti ---- */
-/* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, vita, abbattuti */
-function state(d){if(!Array.isArray(d)||d.length!==18||!d.every(num))return null;const m=Math.hypot(d[3],d[4],d[5],d[6]);if(m<.5||m>1.5||!int(d[14])||!KEYS[d[15]])return null;
- return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&2047,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999)}}
+/* stato: posizione 3, assetto 4, velocità 3, gas, quota, alettoni, motori, segnali, aereo, vita, abbattuti, punti */
+function state(d){if(!Array.isArray(d)||d.length!==19||!d.every(num))return null;const m=Math.hypot(d[3],d[4],d[5],d[6]);if(m<.5||m>1.5||!int(d[14])||!KEYS[d[15]])return null;
+ return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&2047,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999),pt:cl(Math.trunc(d[18]),0,1e9)}}
 const r2=v=>Math.round(v*100)/100,r4=v=>Math.round(v*1e4)/1e4;
-const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2]),r4(o.q[3]),r2(o.v[0]),r2(o.v[1]),r2(o.v[2]),r2(o.pw),r2(o.el),r2(o.ail),r2(o.lx),o.fl,Math.max(0,KEYS.indexOf(o.pl)),Math.round(o.hp),o.ko];
+const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2]),r4(o.q[3]),r2(o.v[0]),r2(o.v[1]),r2(o.v[2]),r2(o.pw),r2(o.el),r2(o.ail),r2(o.lx),o.fl,Math.max(0,KEYS.indexOf(o.pl)),Math.round(o.hp),o.ko,o.pt];
 const world=w=>w&&typeof w==='object'&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)?{t:w.t,w:w.w,e:w.e?1:0,g:w.g===0?0:1}:null;
 const roster=a=>{if(!Array.isArray(a)||!a.length||a.length>CAP)return null;const o=[],s=new Set();for(const p of a){if(!Array.isArray(p)||!int(p[0])||p[0]<0||p[0]>=CAP||s.has(p[0])||typeof p[1]!=='string'||!/^[0-9a-f]{12}$/.test(p[1])||typeof p[2]!=='string')return null;s.add(p[0]);o.push([p[0],p[1],nm(p[2])])}return o};
 /* secchio che si riempie nel tempo: al massimo n al secondo, con una riserva */
