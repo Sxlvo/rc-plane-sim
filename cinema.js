@@ -32,7 +32,8 @@ function field(S){const V=new Float32Array((GN+1)*(GN+1));for(let j=0,k=0;j<=GN;
 
 /* ---- ombre fisse: tutta la zona di volo vista dal sole, disegnata una volta per mappa ---- */
 const STAT={sM:{value:null},sX:{value:new T.Matrix4()},sOn:{value:0}},SHF=`uniform sampler2D sM;uniform mat4 sX;uniform float sOn;uniform vec3 S;
-float stSh(vec3 w,vec3 S){if(sOn<.5)return 1.;vec3 c=(sX*vec4(w+vec3(0.,.05,0.)+S*.16,1.)).xyz;vec2 e=min(c.xy,1.-c.xy);if(min(e.x,e.y)<.002||c.z>1.)return 1.;vec2 q=c.xy*4096.,f=fract(q),b=(floor(q)+.5)/4096.;float h=1./4096.,z=c.z-.00007,v=0.;vec3 wx=vec3(1.-f.x,1.,f.x)*.5,wy=vec3(1.-f.y,1.,f.y)*.5;
+float stSh(vec3 w,vec3 S){if(sOn<.5)return 1.;vec3 c=(sX*vec4(w+vec3(0.,.05,0.)+S*(sOn>1.5?.4:.16),1.)).xyz;vec2 e=min(c.xy,1.-c.xy);if(min(e.x,e.y)<.002||c.z>1.)return 1.;float n=float(textureSize(sM,0).x),h=1./n,z=c.z-.287*h,v=0.;/* Bassa e Minima: quattro letture invece di nove */if(sOn>1.5){vec2 q=c.xy*n-.5,f=fract(q),b=(floor(q)+.5)*h;vec4 s=step(vec4(z),vec4(textureLod(sM,b,0.).r,textureLod(sM,b+vec2(h,0.),0.).r,textureLod(sM,b+vec2(0.,h),0.).r,textureLod(sM,b+vec2(h),0.).r));v=mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y);return mix(1.,v,smoothstep(0.,.03,min(e.x,e.y)));}
+ vec2 q=c.xy*n,f=fract(q),b=(floor(q)+.5)*h;vec3 wx=vec3(1.-f.x,1.,f.x)*.5,wy=vec3(1.-f.y,1.,f.y)*.5;
  for(int j=0;j<3;j++)for(int i=0;i<3;i++)v+=wx[i]*wy[j]*step(z,textureLod(sM,b+vec2(i-1,j-1)*h,0.).r);
  float m=smoothstep(0.,.03,min(e.x,e.y));return mix(1.,v,m);}\n`;
 const DIR='getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );';
@@ -41,11 +42,11 @@ const patch=m=>{if(!m.isMeshStandardMaterial||m.userData.own||m.userData.st||Obj
 /* finestre di notte: quattro su dieci accese, ognuna con la sua tinta calda e la sua forza, più chiare in alto dove sta il lampadario; qualcuna ha la luce fredda del televisore */
 const WIN=`if(vW.y>.25){float q=vW.x,on=step(q,.4)+step(.998,q),h1=fract(q*37.3),h2=fract(q*91.7),v=clamp(vW.y*2.-1.,0.,1.);vec3 c=mix(vec3(1.,.36,.07),vec3(1.,.7,.34),h1*h1*(3.-2.*h1));c=mix(c,vec3(.34,.5,.95),step(.9,h2)*step(q,.9));totalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.4)))*c*on*(.5+1.1*fract(q*53.1))*mix(.45,1.35,v*v);}`;
 let sRT=null;const plainD=new T.MeshDepthMaterial({side:T.DoubleSide}),oc=new T.OrthographicCamera(-1,1,1,-1,1,1400);
-const bakeShadow=(sc,g,skip)=>{if(!sRT){sRT=new T.WebGLRenderTarget(4096,4096,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});sRT.depthTexture=new T.DepthTexture(4096,4096,T.UnsignedIntType);sRT.depthTexture.minFilter=sRT.depthTexture.magFilter=T.NearestFilter}
+const bakeShadow=(sc,g,skip,lo)=>{const N=lo?2048:4096;if(sRT&&sRT.width!==N){sRT.depthTexture.dispose();sRT.dispose();sRT=null}if(!sRT){sRT=new T.WebGLRenderTarget(N,N,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});sRT.depthTexture=new T.DepthTexture(N,N,T.UnsignedIntType);sRT.depthTexture.minFilter=sRT.depthTexture.magFilter=T.NearestFilter}
  const S=suU.S.value,c=V3(0,0,-20),R=250,v=R*Math.max(S.y,.05)+60;oc.left=-R;oc.right=R;oc.top=v;oc.bottom=-v*.75;oc.position.copy(c).addScaledVector(S,700);oc.lookAt(c);oc.updateProjectionMatrix();oc.updateMatrixWorld();
  const L=[],hid=[],p=V3();sc.traverse(o=>{if(!(o.isMesh||o.isSprite||o.isPoints)||!o.visible)return;o.getWorldPosition(p);if(!o.castShadow||o===skip||p.y>70){hid.push(o);o.visible=false}else{L.push([o,o.material]);o.material=o.customDepthMaterial||plainD}});
  const au=rn.shadowMap.enabled;rn.shadowMap.enabled=false;rn.setRenderTarget(sRT);rn.clear();rn.render(sc,oc);rn.setRenderTarget(null);rn.shadowMap.enabled=au;for(const[o,m]of L)o.material=m;for(const o of hid)o.visible=true;
- STAT.sM.value=sRT.depthTexture;STAT.sX.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(oc.projectionMatrix).multiply(oc.matrixWorldInverse);STAT.sOn.value=1};
+ STAT.sM.value=sRT.depthTexture;STAT.sX.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(oc.projectionMatrix).multiply(oc.matrixWorldInverse);STAT.sOn.value=lo?2:1};
 
 /* ---- cielo: diffusione di Rayleigh e Mie ---- */
 const ATM=`const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6),bO=vec3(.65e-6,1.88e-6,.085e-6);const float bM=4.e-6,RP=6360e3,RA=6420e3;
