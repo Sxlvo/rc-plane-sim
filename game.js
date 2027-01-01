@@ -17,7 +17,7 @@ const hold=a=>by(t('how.hold',{k:kn(a)}),t('how.hold',{k:pn(a)}),''),HOW={thr:()
 
 /* ---------- scena ---------- */
 let R3=null;
-try{if(window.THREE){R3=makeScene($('gl'),$('view'),$('pip'));R3.clouds(+Store.get('clouds'))}}catch(e){console.error('3D',e)}
+try{if(window.THREE){R3=makeScene($('gl'),$('view'),$('pip'));R3.clouds(+Store.get('clouds'));R3.distance(+Store.get('dist'))}}catch(e){console.error('3D',e)}
 if(!R3){$('no3d').hidden=false;$('load').hidden=true}
 const pre=()=>S.mode==='hand'||S.mode==='ground'&&!S.flown;
 
@@ -101,9 +101,13 @@ $('quick').onclick=()=>{if(guest())return only();if(stuck())return;G.lesson=-1;i
 let hzT=16.67;const RB=new Float32Array(48);let rbN=0;const seeHz=ms=>{if(ms<4||ms>60)return;RB[rbN++]=ms;if(rbN<48)return;rbN=0;RB.sort();const m=RB[12];/* un quarto delle immagini arriva con questo ritmo: è quello dello schermo */if(m<hzT-.8)hzT=Math.max(m,6.9)};
 /* gradini di qualità: [livello, pixel al massimo]. In automatico si scende appena le immagini rallentano e si risale solo se c'è margine */
 /* quantità di nuvole: si applica subito */
+/* distanza di rendering: cambia subito, senza ricaricare la mappa */
+const setDs=v=>{seg('cD',String(v));rdA()};
 const setN=v=>{G.nb=String(v);seg('cN',G.nb);R3?.clouds(+v)};
 const TIER=[[0,.6e6],[0,1e6],[1,.8e6],[1,1.3e6],[2,1.6e6],[2,2.3e6],[2,3.1e6]];let tier=Store.get('tier2'),cap=6,wn=0,wt=0,bad=0,good=0,was=0,calm=0;
-const setT2=v=>{tier=cl(v,0,6);R3?.quality(...TIER[tier]);bad=good=wn=wt=0;Store.set('tier2',tier)},setQ=v=>{G.q=String(v);seg('cQ',G.q);if(G.q==='auto'){cap=6;setT2(tier)}else if(G.q==='lite')R3?.quality(0,.8e6,true);else R3?.quality(+v,[.9e6,1.4e6,3.1e6][+v])};
+/* la distanza scelta; con la qualità Auto scende da sola insieme al resto quando il computer non ce la fa */
+const rdA=()=>R3?.distance(Math.min(+Store.get('dist'),G.q==='auto'?[0,1,1,2,3,3,3][tier]:3));
+const setT2=v=>{tier=cl(v,0,6);R3?.quality(...TIER[tier]);rdA();bad=good=wn=wt=0;Store.set('tier2',tier)},setQ=v=>{G.q=String(v);seg('cQ',G.q);rdA();if(G.q==='auto'){cap=6;setT2(tier)}else if(G.q==='lite')R3?.quality(0,.8e6,true);else R3?.quality(+v,[.9e6,1.4e6,3.1e6][+v])};
 /* una finestra ogni 45 immagini; se scendere non aiuta, il limite non è la scheda video e si torna indietro */
 let slow=60;const pace=ms=>{seeHz(ms);if(ms>120){wn=wt=0;calm=Math.max(calm,1);return}wn++;wt+=ms;if(wn<45&&(wt<1500||wn<4))return;const a=wt/wn;wn=wt=0;if(calm>0){calm--;return}
  /* schermi veloci: si rinuncia a un po' di risoluzione per i 90-120 fotogrammi, mai ai dettagli (gradino 4) */
@@ -123,9 +127,9 @@ const mark=()=>{seg('cP',G.pl);seg('cT',G.time);gear();const p=Sim.PL[G.pl];$('b
  $('hPlaneV').textContent=t('pl.'+G.pl);$('hWorldV').textContent=t('time.'+G.time)+', '+t('world.wind').toLowerCase()+' '+t('wind.'+I.wind).toLowerCase()};
 /* tutto ciò che contiene testo generato: si rifà quando cambia la lingua */
 const roomChips=()=>{if(!$('nO'))return;const L={t:Object.keys(TIMES).map(k=>[k,t('time.'+k)]),w:['0','2','4','6.5'].map(k=>[k,t('wind.'+k)]),n:[0,1,2,3].map(k=>[k,t('cl.'+k)]),e:[0,1].map(k=>[k,t('model.'+k)]),g:[0,1,2].map(k=>[k,t('arms.'+k)]),l:[2,0,1].map(k=>[k,t('start.'+k)]),b:[1,0].map(k=>[k,t('on.'+k)]),c:[2,3,4].map(k=>[k,String(k)])};for(const k of ROK)chips('r_'+k,L[k],v=>setR(k,v));roomUI()};
-function texts(){chips('cP',FLEET.map(k=>[k,t('pl.'+k)]),setP);chips('cT',Object.keys(TIMES).map(k=>[k,t('time.'+k)]),v=>setT(v));chips('cW',['0','2','4','6.5'].map(k=>[k,t('wind.'+k)]),v=>setW(v));chips('cF',[[0,t('start.0')],[1,t('start.1')]],v=>setG(+v));chips('cE',[[0,t('model.0')],[1,t('model.1')]],v=>setE(v));chips('cC',[0,1,2].map(k=>[k,t('cam.'+k)]),v=>{setCam(+v);Store.set('view',+v)});chips('cN',['0','1','2','3'].map(k=>[k,t('cl.'+k)]),v=>{setN(v);Store.set('clouds',v)});chips('cQ',['auto','lite','0','1','2'].map(k=>[k,t('q.'+k)]),v=>{setQ(v);Store.set('quality',v)});
+function texts(){chips('cP',FLEET.map(k=>[k,t('pl.'+k)]),setP);chips('cT',Object.keys(TIMES).map(k=>[k,t('time.'+k)]),v=>setT(v));chips('cW',['0','2','4','6.5'].map(k=>[k,t('wind.'+k)]),v=>setW(v));chips('cF',[[0,t('start.0')],[1,t('start.1')]],v=>setG(+v));chips('cE',[[0,t('model.0')],[1,t('model.1')]],v=>setE(v));chips('cC',[0,1,2].map(k=>[k,t('cam.'+k)]),v=>{setCam(+v);Store.set('view',+v)});chips('cN',['0','1','2','3'].map(k=>[k,t('cl.'+k)]),v=>{setN(v);Store.set('clouds',v)});chips('cD',['0','1','2','3'].map(k=>[k,t('ds.'+k)]),v=>{Store.set('dist',v);setDs(v)});chips('cQ',['auto','lite','0','1','2'].map(k=>[k,t('q.'+k)]),v=>{setQ(v);Store.set('quality',v)});
  for(const id of['cL','hLang']){chips(id,Object.entries(I18n.langs),v=>{Store.set('lang',v);I18n.set(v)});seg(id,I18n.lang)}
- seg('cW',I.wind);seg('cE',I.easy?1:0);$('eE').textContent=t(`model.${I.easy?1:0}.d`);seg('cC',G.cam);seg('cQ',G.q);seg('cN',G.nb);$('regB').textContent=t(mr?'set.rec.s':'set.rec.b');setMode(I.g6);trimUI();roomChips();mark();keyUI();label();nui();Hud.paint();R3?.textUI();lm='';kh='';nst.redo?.()}
+ seg('cW',I.wind);seg('cE',I.easy?1:0);$('eE').textContent=t(`model.${I.easy?1:0}.d`);seg('cC',G.cam);seg('cQ',G.q);seg('cN',G.nb);seg('cD',Store.get('dist'));$('regB').textContent=t(mr?'set.rec.s':'set.rec.b');setMode(I.g6);trimUI();roomChips();mark();keyUI();label();nui();Hud.paint();R3?.textUI();lm='';kh='';nst.redo?.()}
 /* numeri grandi con lo spazio fra le migliaia */
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u202f');let tipN=Math.floor(Math.random()*7);
 

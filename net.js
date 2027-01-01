@@ -2,7 +2,7 @@
    dal codice della stanza si ricavano la chiave e il nome del canale, che il relay vede solo come un numero a caso.
    Chi crea la stanza tiene l'elenco dei piloti e sceglie il mondo; se esce, il posto passa al pilota con il numero più basso. Ogni pacchetto è controllato prima di usarlo. */
 const Net=(()=>{
-const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=13,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=14,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
 const KEYS=['f22','tr','ac','al','av','cs','cb','ex','mu'],TIMESET=['giorno','tramonto','sera'],WINDSET=[0,2,4,6.5];
 let link=null,role='',code='',me=0,myId='',name='',host='',W=null,gen=0,seq=0,key=null,room='',url='',tick=0,ivP=null,ivN=0,chain=Promise.resolve(),retry=0,joinT=0;
 /* passaggio dell'host. epoch cresce a ogni passaggio; wait da quando si aspetta l'erede; skip gli eredi che non hanno risposto;

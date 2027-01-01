@@ -18,16 +18,16 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - a road network that makes sense: a ring road with four roundabouts links every place, with side streets, pavements, crossings, traffic lights and dirt tracks up to the castle and the farm. Cars slow down in bends, stop at red lights and are in the same spot for everyone in a room
 - a working railway: 1.6 km of double track with a viaduct, three stations linked to the roads, lit tunnels under the castle hill and the mountain, and five trains running to a timetable that is the same for everyone in a room. You can land on the rails or on a moving train, ride on its roof through the tunnels, and fly through the open carriages: roofs, floors and posts are solid
 - landmarks to fly around and through: an arched aqueduct, a panoramic tower, an observatory, an arena and a building site with a turning crane
-- modelled nature: oaks, cypresses, firs, umbrella pines, fruit trees and birches with real branches and full crowns, a vegetable garden with cabbages, tomatoes, pumpkins and corn, lavender, tulips, sunflowers, wheat, a vineyard, flower beds and wild meadows
+- modelled nature: oaks, cypresses, firs, umbrella pines, fruit trees and birches with real branches and full crowns, more than five thousand of them up into the hills, all solid and all drawn as 3D models until far away, a vegetable garden with cabbages, tomatoes, pumpkins and corn, lavender, tulips, sunflowers, wheat, a vineyard, flower beds and wild meadows
 - tight gaps to fly through: barns, a pipe, a viaduct, open hangars, a bell tower, a castle gate, the fairground arch, football goals. Collisions follow the real shape of every object, and the full map marks the gaps in orange
-- two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings, race pylons and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
+- two dozen hot-air balloons, most of them drifting all over the area, plus a blimp, flying rings and tethered balloons to weave through. Everything that moves follows one shared show clock, so all pilots in a room see it in the same place
 - a score with combos for gaps, low passes, close calls, rolls, loops, inverted flight and landings (switch it off in Settings)
 - one flight panel with airspeed, attitude, altitude, heading and climb, and a digital one with health, boost, throttle, battery and weapons
 - you hear the other planes fly by, with stereo and Doppler
 - if a plane you hit crashes within 10 seconds, the kill is yours
 - a scoreboard and kill feed, with score and combo on the cockpit screen, and an optional FPS and ping readout
 - a full map with places and friends
-- automatic graphics quality that keeps the flight smooth on slower devices, plus a Lightest mode without 3D clouds and effects for old computers
+- automatic graphics quality that keeps the flight smooth on slower devices, plus a Lightest mode without 3D clouds and effects for old computers and a render distance setting (near, medium, far, maximum) that never changes what you can hit
 - video recording at a steady 30 frames per second
 - online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file
