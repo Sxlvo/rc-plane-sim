@@ -73,11 +73,11 @@ Every key and controller button can be changed under **Settings**, **Controls**,
 
 ## Fly with a friend
 
-1. Open **Multiplayer** and create a room.
+1. Open **Multiplayer**, pick the room rules (time, wind, clouds, flight model, weapons, take-off, mid-air collisions, number of pilots) and create the room.
 2. Copy the invite link and send it.
 3. Your friend opens it, types a name and presses **Join**.
 
-The room's creator picks the time, wind and flight model, and can switch the guns off. If the creator leaves, the room stays open and the next pilot takes over; the link keeps working.
+The creator can change the rules at any time and everyone follows at once. If the creator leaves, the room stays open and the next pilot takes over; the link keeps working.
 
 ### How it connects
 
@@ -86,6 +86,7 @@ There is no peer-to-peer connection and no WebRTC, so pilots never learn each ot
 - The 8-character room code is turned into an AES-GCM key and a random-looking channel name with PBKDF2. The code itself is never sent to the relay, which only carries encrypted bytes. Like any website, the relay does see the address of whoever connects to it.
 - Every packet is authenticated, checked for type and range, protected against replay and rate limited. Malformed packets are dropped.
 - Anyone who has the code can join and could send false positions or hits, so share the link only with people you want to fly with.
+- Creating a room opens every relay at once and picks the one that echoes a message fastest. The first letter of the code tells the others which relay it was. A ping between two pilots crosses the relay twice, so a distant relay costs double.
 - The relays are free public ones, with no uptime promise. To use your own, put its `wss://` address in `config.js` and in the `connect-src` rule at the top of `index.html`.
 
 ## Files

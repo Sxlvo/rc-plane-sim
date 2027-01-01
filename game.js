@@ -6,7 +6,7 @@ const $=i=>document.getElementById(i),cl=Sim.cl,t=I18n.t;
 const el=(tag,p,...kids)=>{const e=document.createElement(tag);if(p)for(const k in p){if(k==='class')e.className=p[k];else if(k==='data')Object.assign(e.dataset,p[k]);else e.setAttribute(k,p[k])}e.append(...kids);return e};
 const I={thr:0,lx:0,rx:0,ry:0,g6:true,tp:0,tr:0,tm:0,bp:0,br:0,wind:Store.get('wind'),easy:Store.get('easy')};
 const G={tx:true,plane:true,bound:true,up:false,led:true,arm:false,cam:Store.get('view'),pause:true,lesson:-1,turn:0,over:false,test:false,title:true,menu:2,
- pl:Store.get('plane'),time:Store.get('time'),gnd:Store.get('runway'),q:Store.get('quality'),nb:Store.get('clouds'),smoke:Store.get('smoke'),score:Store.get('score'),guns:Store.get('guns'),snd:Store.get('sound'),vol:Store.get('volume'),ev:Store.get('engine'),
+ pl:Store.get('plane'),time:Store.get('time'),gnd:Store.get('runway'),q:Store.get('quality'),nb:Store.get('clouds'),smoke:Store.get('smoke'),score:Store.get('score'),guns:true,arms:2,rl:2,bmp:true,cap:4,rn:-1,snd:Store.get('sound'),vol:Store.get('volume'),ev:Store.get('engine'),
  cd:Store.get('chaseD'),ce:Store.get('chaseH'),cy:0,mz:Store.get('mapZoom'),ko:0,ox:0,ov:0,crook:false,fd:null};
 [I.tp,I.tr,I.tm]=Store.get('trims');
 let S=Sim.fresh();
@@ -71,14 +71,23 @@ $('cdR').oninput=()=>{G.cd=cl(.6*Math.pow(10,$('cdR').value/100),.6,6);Store.set
 
 /* ---------- scelte del mondo e dell'aereo ---------- */
 const guest=()=>Net.role==='guest',only=()=>{const m=t('mp.only');flash(m);nst(m);if(open())show('friends')};
-const wd=()=>({t:G.time,w:I.wind,e:I.easy?1:0,g:G.guns?1:0}),tell=()=>Net.role==='host'&&Net.world(wd());
+/* regole della stanza: arms 0 nessuna arma, 1 mitragliatrici, 2 anche missili; rl partenza 0 a mano, 1 dalla pista, 2 ognuno sceglie; bmp urti in volo; cap piloti; rn nuvole */
+const wd=()=>({t:G.time,w:I.wind,e:I.easy?1:0,g:G.arms,n:G.rn<0?+G.nb:G.rn,l:G.rl,c:G.cap,b:G.bmp?1:0}),tell=()=>Net.role==='host'&&Net.world(wd());
 const keepW=(k,v,f)=>{if(!f)Store.set(k,v)};
 const setW=(v,f)=>{if(guest()&&!f)return only();I.wind=+v;seg('cW',v);keepW('wind',I.wind,f);if(!f)tell()};
-const setE=(v,f)=>{if(guest()&&!f)return only();const c=I.easy!==!!+v;I.easy=!!+v;seg('cE',I.easy?1:0);$('eE').textContent=t(`model.${I.easy?1:0}.d`);keepW('easy',I.easy,f);if(!f)tell();if(c&&(staged||!open()))restart()};
-const setGuns=(v,f)=>{if(guest()&&!f)return only();G.guns=!!v;press('gun',G.guns);keepW('guns',G.guns,f);if(!f)tell()};$('gun').onclick=()=>setGuns(!G.guns);
+const setE=(v,f)=>{if(guest()&&!f)return only();if(!f&&stuck())return;const c=I.easy!==!!+v;I.easy=!!+v;seg('cE',I.easy?1:0);$('eE').textContent=t(`model.${I.easy?1:0}.d`);keepW('easy',I.easy,f);if(!f)tell();if(c&&(staged||!open()))restart()};
+const setArms=v=>{if(v===G.arms)return;G.arms=v;G.guns=v>0;MS.fr=1;MS.n=mMax()};
+/* da dove si parte: in stanza può deciderlo chi ospita */
+const onRw=()=>Net.role&&G.rl<2?!!G.rl&&!!Sim.PL[G.pl].gear:G.gnd;
+/* applica mondo e regole di una stanza senza toccare le preferenze salvate */
+const applyW=w=>{const c=w.t!==G.time,r0=onRw();setW(w.w,1);setE(w.e,1);setArms(w.g);G.rl=w.l;G.bmp=!!w.b;G.cap=w.c;if(w.n!==G.rn){G.rn=w.n;setN(w.n)}if(c){G.time=w.t;mark();world()}else if(onRw()!==r0&&pre())restart();gear();roomUI()};
+/* le stesse voci servono prima di creare la stanza (si preparano soltanto) e dopo, quando chi ospita le cambia al volo */
+let RO=Store.get('room');const ROK=['t','w','n','e','g','l','b','c'],roomW=()=>Net.role?wd():RO||(RO={t:G.time,w:I.wind,e:I.easy?1:0,g:Store.get('guns')?2:0,n:+G.nb,l:2,c:4,b:1}),
+ roomUI=()=>{if(!$('nO'))return;const w=roomW();for(const k of ROK){seg('r_'+k,w[k]);for(const b of $('r_'+k).children)b.style.opacity=guest()?.5:1}const on=!!Net.role;$('nOt').textContent=t(on?'mp.rules':'mp.start');$('nOd').textContent=t(on?guest()?'mp.only':'mp.rules.d':'mp.start.d')},
+ setR=(k,v)=>{if(guest())return only();const w={...roomW(),[k]:k==='t'?v:+v};if(Net.role){if(k==='t'&&stuck())return;applyW(w);tell()}else RO=w;Store.set('room',w);roomUI()};
 const setT=(v,f)=>{if(G.time===v)return;if(guest()&&!f)return only();if(!f&&stuck())return;G.time=v;keepW('time',v,f);mark();world();tell()};
-const gear=()=>{const g=!!Sim.PL[G.pl].gear;seg('cF',G.gnd&&g?1:0);if($('cF').lastElementChild)$('cF').lastElementChild.disabled=!g;$('noG').hidden=g},setG=v=>{if(!open()&&stuck())return;G.gnd=!!v&&!!Sim.PL[G.pl].gear;Store.set('runway',G.gnd);gear();if(staged&&!fight()||!open())restart()};
-const setP=v=>{if(!Sim.PL[v]||v===G.pl||stuck())return;G.pl=v;Sim.setPlane(v);R3?.setPlane(v);Hud.plane(Sim.PL[v]);if(!Sim.PL[v].gear)G.gnd=false;Store.set('plane',v);MS.n=Net.role?Math.min(MS.n,mMax()):mMax();/* in stanza cambiare aereo non ricarica i missili */mark();restart()};
+const gear=()=>{const g=!!Sim.PL[G.pl].gear;seg('cF',onRw()&&g?1:0);if($('cF').lastElementChild)$('cF').lastElementChild.disabled=!g;$('noG').hidden=g},setG=v=>{if(Net.role&&G.rl<2)return only();if(!open()&&stuck())return;G.gnd=!!v&&!!Sim.PL[G.pl].gear;Store.set('runway',G.gnd);gear();if(staged&&!fight()||!open())restart()};
+const setP=v=>{if(!Sim.PL[v]||v===G.pl||stuck())return;const m0=mMax();if(MS.n!==Math.floor(MS.fr*m0+1e-6))MS.fr=m0?MS.n/m0:1;G.pl=v;Sim.setPlane(v);R3?.setPlane(v);Hud.plane(Sim.PL[v]);if(!Sim.PL[v].gear)G.gnd=false;Store.set('plane',v);/* in stanza cambiare aereo conserva la quota di missili rimasti, per difetto: a pieno carico si resta pieni, a metà non si ricarica */if(!Net.role)MS.fr=1;MS.n=Math.floor(MS.fr*mMax()+1e-6);mark();restart()};
 const crook=v=>{G.crook=v;press('crook',v);Store.set('crook',v);const r=()=>(Math.random()<.5?-1:1)*(2+Math.floor(Math.random()*3))*.035;I.br=v?r():0;I.bp=v?r()*.7:0};$('crook').onclick=()=>crook(!G.crook);
 /* stick del controller: quanto rispondono al centro e quanta zona morta. A fondo corsa si arriva sempre */
 for(const[i,k,a,b]of[['snR','sensR',.4,1.8],['snL','sensL',.4,1.8],['snD','dead',.04,.3]]){const e=$(i);e.value=Math.round((Store.get(k)-a)/(b-a)*100);e.oninput=()=>Store.set(k,a+(b-a)*e.value/100)}
@@ -113,9 +122,10 @@ const FLEET=['f22','tr','cs','cb','ex','mu','ac','al','av'];
 const mark=()=>{seg('cP',G.pl);seg('cT',G.time);gear();const p=Sim.PL[G.pl];$('bV').style.width=p.v*100+'%';$('bG').style.width=p.g*100+'%';$('bF').style.width=p.f*100+'%';$('plD').textContent=t(`pl.${G.pl}.d`);{const[nb,dm,rt,,mg,rl]=p.gun,W=(i,v)=>{$(i).style.width=cl(v,4,100)+'%'};$('plW').textContent=t(`pl.${G.pl}.w`);W('wBD',Math.sqrt(dm/13)*100);W('wBC',nb*rt/34*100);W('wBL',(1.6-p.mis[1])/1.05*100);$('wA').textContent=mg;$('wR').textContent=dec(rl/1000)+' s';$('wM').textContent=p.mis[0];$('wL').textContent=dec(p.mis[1])+' s'}$('plB').textContent=(p.b*100).toFixed(0)+' cm';$('plM').textContent=(p.m*1000).toFixed(0)+' g';
  $('hPlaneV').textContent=t('pl.'+G.pl);$('hWorldV').textContent=t('time.'+G.time)+', '+t('world.wind').toLowerCase()+' '+t('wind.'+I.wind).toLowerCase()};
 /* tutto ciò che contiene testo generato: si rifà quando cambia la lingua */
+const roomChips=()=>{if(!$('nO'))return;const L={t:Object.keys(TIMES).map(k=>[k,t('time.'+k)]),w:['0','2','4','6.5'].map(k=>[k,t('wind.'+k)]),n:[0,1,2,3].map(k=>[k,t('cl.'+k)]),e:[0,1].map(k=>[k,t('model.'+k)]),g:[0,1,2].map(k=>[k,t('arms.'+k)]),l:[2,0,1].map(k=>[k,t('start.'+k)]),b:[1,0].map(k=>[k,t('on.'+k)]),c:[2,3,4].map(k=>[k,String(k)])};for(const k of ROK)chips('r_'+k,L[k],v=>setR(k,v));roomUI()};
 function texts(){chips('cP',FLEET.map(k=>[k,t('pl.'+k)]),setP);chips('cT',Object.keys(TIMES).map(k=>[k,t('time.'+k)]),v=>setT(v));chips('cW',['0','2','4','6.5'].map(k=>[k,t('wind.'+k)]),v=>setW(v));chips('cF',[[0,t('start.0')],[1,t('start.1')]],v=>setG(+v));chips('cE',[[0,t('model.0')],[1,t('model.1')]],v=>setE(v));chips('cC',[0,1,2].map(k=>[k,t('cam.'+k)]),v=>{setCam(+v);Store.set('view',+v)});chips('cN',['0','1','2','3'].map(k=>[k,t('cl.'+k)]),v=>{setN(v);Store.set('clouds',v)});chips('cQ',['auto','lite','0','1','2'].map(k=>[k,t('q.'+k)]),v=>{setQ(v);Store.set('quality',v)});
  for(const id of['cL','hLang']){chips(id,Object.entries(I18n.langs),v=>{Store.set('lang',v);I18n.set(v)});seg(id,I18n.lang)}
- seg('cW',I.wind);seg('cE',I.easy?1:0);$('eE').textContent=t(`model.${I.easy?1:0}.d`);seg('cC',G.cam);seg('cQ',G.q);seg('cN',G.nb);$('regB').textContent=t(mr?'set.rec.s':'set.rec.b');setMode(I.g6);trimUI();mark();keyUI();label();nui();Hud.paint();R3?.textUI();lm='';kh='';nst.redo?.()}
+ seg('cW',I.wind);seg('cE',I.easy?1:0);$('eE').textContent=t(`model.${I.easy?1:0}.d`);seg('cC',G.cam);seg('cQ',G.q);seg('cN',G.nb);$('regB').textContent=t(mr?'set.rec.s':'set.rec.b');setMode(I.g6);trimUI();roomChips();mark();keyUI();label();nui();Hud.paint();R3?.textUI();lm='';kh='';nst.redo?.()}
 /* numeri grandi con lo spazio fra le migliaia */
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u202f');let tipN=Math.floor(Math.random()*7);
 
@@ -130,7 +140,8 @@ const show=k=>{scr=k;$('app').classList.toggle('menu',k!==null);$('home').hidden
 /* nel titolo e in pausa c'è sempre una sola voce scelta, piena di arancione: segue mouse, frecce e controller */
 const pick1=e=>{for(const b of $('hNav').children)b.classList.toggle('cur',b===e)};
 $('hNav').addEventListener('pointerover',e=>{const b=e.target.closest('button');if(b&&e.pointerType!=='touch'){b.focus({preventScroll:true});pick1(b)}});$('hNav').addEventListener('focusin',e=>pick1(e.target));
-const openMenu=(k='home')=>{tipN=(tipN+1)%7;bigMap(false,1);if(!open()){for(const c in kb)delete kb[c];I.lx=I.rx=I.ry=0;paus(true)}show(k)};
+/* in combattimento non ci si mette in pausa: in pausa si è intoccabili. force: la scheda è nascosta, il gioco è fermo comunque */
+const openMenu=(k='home',force)=>{if(!open()&&!force&&stuck('p'))return;tipN=(tipN+1)%7;bigMap(false,1);if(!open()){for(const c in kb)delete kb[c];I.lx=I.rx=I.ry=0;paus(true)}show(k)};
 const closeMenu=()=>{if(!open())return;capEnd();for(const k of['home','panel'])$(k).classList.remove('nav');test(false);const tt=G.title;G.title=false;show(null);document.activeElement?.blur?.();if(tt)begin(-1);else if(G.over)reset();paus(false)};
 /* si gioca: la prima volta con la lezione */
 const play=()=>{const f=G.title&&Store.get('first');closeMenu();if(f){Store.set('first',false);begin(0)}},lesson=()=>{if(stuck())return;Store.set('first',false);G.title=false;show(null);begin(0);paus(false)};
@@ -149,16 +160,16 @@ $('go').onclick=()=>primary();$('skip').onclick=()=>{G.lesson=-1;flash(t('msg.fr
 let busy2=0;const world=()=>{if(!R3)return;const n=++busy2;$('load').hidden=false;setTimeout(async()=>{try{await Terra.ready}catch(e){console.error('terreno',e);$('no3d').hidden=false;return}if(n!==busy2)return;try{R3.load(G.time)}catch(e){console.error('mondo',e);$('no3d').hidden=false}restart();label();R3.warm(S,I,G);$('load').hidden=true;ready?.();ready=null},40)};let ready=null;
 /* torna alla partenza senza uscire dal menu */
 /* in combattimento non si riparte: né nei dieci secondi dopo un colpo, né con un missile addosso */
-const mMax=()=>Sim.PL[G.pl].mis[0],fight=()=>{if(!Net.role||!G.guns||S.mode==='crash'||G.over||pre())return 0;if(MS.L.some(m=>m.to===Net.me&&!m.lost&&!m.pend))return -1;return HL.l>0&&mateOf(HL.i)?.k===HL.k?Math.ceil(HL.l):0},
- stuck=()=>{const f=fight();if(!f)return false;const s=f<0?t('msg.stuckm'):t('msg.stuck',{s:f});if(open()){const e=$('hStuck');e.textContent=s;e.hidden=false;clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},2600)}else flash(s);beep?.();return true},tryRe=()=>{if(!stuck())reset()};
+const mMax=()=>Net.role&&G.arms<2?0:Sim.PL[G.pl].mis[0],fight=()=>{if(!Net.role||!G.guns||S.mode==='crash'||G.over||pre())return 0;if(MS.L.some(m=>m.to===Net.me&&!m.lost&&!m.pend))return -1;return HL.l>0&&mateOf(HL.i)?.k===HL.k?Math.ceil(HL.l):0},
+ stuck=(k='')=>{const f=fight();if(!f)return false;const s=f<0?t('msg.stuckm'+k):t('msg.stuck'+k,{s:f});if(open()){const e=$('hStuck');e.textContent=s;e.hidden=false;clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},2600)}else flash(s);beep?.();return true},tryRe=()=>{if(!stuck())reset()};
 const restart=()=>{reset();if(open()){paus(true);label()}};
 let tch=true,lm0='';
-function reset(cold){scNew();bigMap(false,1);S=Sim.fresh(G.gnd);G.ox=Net.role?[0,-2.4,2.4,-1.2][Net.me]:0;S.p[0]+=G.ox;tch=true;lm0=S.mode;I.thr=0;I.lx=I.rx=I.ry=0;G.arm=false;G.over=false;G.turn=0;G.up=false;gunR();MS.L.length=0;MS.k=0;HL.l=0;if(!Net.role)MS.n=mMax();if(G.lesson>=0)G.lesson=0;setMode(true);R3?.clear();
+function reset(cold){scNew();bigMap(false,1);S=Sim.fresh(onRw());G.ox=Net.role?[0,-2.4,2.4,-1.2][Net.me]:0;S.p[0]+=G.ox;tch=true;lm0=S.mode;I.thr=0;I.lx=I.rx=I.ry=0;G.arm=false;G.over=false;G.turn=0;G.up=false;gunR();MS.L.length=0;MS.k=0;HL.l=0;if(!Net.role){MS.fr=1;MS.n=mMax()}if(G.lesson>=0)G.lesson=0;setMode(true);R3?.clear();
  if(cold){G.plane=false;G.bound=false;power(false)}else{G.plane=true;power(true);G.bound=true}paus(false)}
 const begin=(l,c)=>{G.lesson=l;setCam(Store.get('view'));reset(c)};
 function primary(){if(open()){const e=document.activeElement;return box0().contains(e)&&e.click?e.click():play()}
  if(G.over)return reset();if(!G.plane){G.plane=true;beep();return}if(!G.tx&&pre()){power(true);return}
- if(S.mode==='ground'&&S.flown&&(S.rest>.3||S.V<3)){Sim.relaunch(S);I.thr=Math.max(I.thr,.8);fx('lancio',side());return}
+ if(S.mode==='ground'&&S.flown&&(S.rest>.3||S.V<3&&S.pw<.3)){Sim.relaunch(S);I.thr=Math.max(I.thr,.8);fx('lancio',side());return}
  if(!pre())return;if(!G.bound){flash(t('msg.pairfirst'));return}
  if(S.mode==='ground'){flash(t('msg.runway',{h:HOW.thr()}));return}
  if(I.thr<.6){flash(t('msg.more',{h:HOW.thr()}));return}
@@ -366,7 +377,7 @@ for(const[id,k]of[['fire','tr'],['boost','bt'],['mis','mt']]){const e=$(id),v=x=
    Da uno a quattro secondo l'aereo, si ricaricano solo con un abbattimento. Si tiene l'avversario nel mirino per agganciarlo, poi si lancia.
    Tutti simulano lo stesso volo, ma se il missile colpisce lo decide solo l'aereo inseguito.
    Curva meno di un aereo: un'acrobazia, il 3D o una virata stretta all'ultimo lo fanno passare oltre. */
-const MS={n:Sim.PL[G.pl].mis[0],L:[],c:null,k:0,on:false,id:0,in:null,al:0,sk:0},MIS={v:31,w:.855,life:5,r:.9,lead:.54,fov:.35,hb:.6};/* virata e anticipo ridotti del 10% */
+const MS={n:Sim.PL[G.pl].mis[0],fr:1,L:[],c:null,k:0,on:false,id:0,in:null,al:0,sk:0},MIS={v:31,w:.855,life:5,r:.9,lead:.54,fov:.35,hb:.6};/* virata e anticipo ridotti del 10% */
 const boomM=j=>{const m=MS.L[j],c=camD(m.p);R3?.blast(m.p);fx('scoppio',side(m.p),c);R3?.shake(.22/(1+c*.1));if(m.to===Net.me)MS.al=0;MS.L.splice(j,1)};
 /* manovra che confonde il missile */
 function seek(n,dt,pl){let b=null,ba=.17;if(armed()&&Net.role&&MS.n>0&&!open()){const f=Sim.rot(S.q,[0,0,-1]);for(const m of pl){if(!m.on||!m.fly||m.crash||m.safe)continue;const x=m.p[0]-S.p[0],y=m.p[1]-S.p[1],z=m.p[2]-S.p[2],d=Math.hypot(x,y,z);if(d>170||d<9)continue;const a=Math.acos(cl((x*f[0]+y*f[1]+z*f[2])/d,-1,1))-(m===MS.c?.05:0);if(a<ba){ba=a;b=m}}}
@@ -374,7 +385,7 @@ function seek(n,dt,pl){let b=null,ba=.17;if(armed()&&Net.role&&MS.n>0&&!open()){
  const e=$('sk');if(e.hidden===!!b)e.hidden=!b;if(b){const q=R3.project(b.p),z=(on?1:2.1-1.1*MS.k).toFixed(2);if(q.b)e.hidden=true;e.style.transform=`translate(${(innerWidth*(.5+q.x*.5)).toFixed(1)}px,${(innerHeight*(.5-q.y*.5)).toFixed(1)}px) scale(${z})`;e.classList.toggle('on',on)}
  fly2(n,G.pause&&!Net.role?0:dt,pl)}
 function launchM(){if(!armed()||open()||S.air<1)return;if(MS.n<=0){flash(t('ms.none'));fx('scarico');return}if(Net.role&&!MS.on){flash(t('ms.lock'));return}
- const f=Sim.rot(S.q,[0,0,-1]),u=Sim.rot(S.q,[0,1,0]),v0=Math.max(S.V,9)+7,p=S.p.map((v,i)=>v+f[i]*.55-u[i]*.12),v=f.map(a=>a*v0),to=Net.role?MS.c.id:-1;MS.n--;MS.id=(MS.id+1)%1e6;GN.lt=performance.now();
+ const f=Sim.rot(S.q,[0,0,-1]),u=Sim.rot(S.q,[0,1,0]),v0=Math.max(S.V,9)+7,p=S.p.map((v,i)=>v+f[i]*.55-u[i]*.12),v=f.map(a=>a*v0),to=Net.role?MS.c.id:-1;MS.n--;MS.fr=MS.n/mMax();MS.id=(MS.id+1)%1e6;GN.lt=performance.now();
  MS.L.push({n:MS.id,by:Net.role?Net.me:0,to,p,v,t:0,own:true});if(Net.role)Net.missile(MS.id,to,p,v);fx('missile',side(),camD(S.p));rumble(.6,180);R3?.shake(.05);MS.k=0}
 /* volo dei missili: accelerano, girano verso il bersaglio quanto possono, si perdono se vengono confusi */
 /* il missile vira al massimo di MIS.w radianti al secondo e vede solo davanti a sé: si semina uscendo dalla sua curva, non c'è altro modo.
@@ -398,7 +409,7 @@ const hideM=()=>{if(!Net.role||S.mode!=='fly'||S.air<4)return;for(let i=MS.L.len
 const dodged=()=>{MS.al=0;fx('schivato');award('pt.dodge',60);if(!G.score||G.pause)flash(t('ms.dodge'))};
 function struck(m){const a=mateOf(m.by),n=performance.now();Net.mres(m.by,m.n,true);if(!a||!G.guns)return;S.hp-=Sim.PL[a.pl].mis[2]*100/Sim.PL[G.pl].hp;GN.ht=n;for(let k=0;k<3;k++)S.w[k]+=(Math.random()-.5)*5;fx('preso');rumble(1,260);R3?.shake(.3);mark10(m.by,1);downed(m.by,1)}
 /* missile di un altro pilota: si accetta solo se parte da dove si trova lui e se gliene restano */
-Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||!G.guns||MS.L.length>7||MS.L.some(m=>m.by===i&&m.n===k)||Math.hypot(p[0]-a.p[0],p[1]-a.p[1],p[2]-a.p[2])>40)return;const e=age/1000;MS.L.push({n:k,by:i,to,p:p.map((q,j)=>q+v[j]*e),v:[...v],t:e,own:false});fx('missile',side(p),camD(p))},
+Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||G.arms<2||MS.L.length>7||MS.L.some(m=>m.by===i&&m.n===k)||Math.hypot(p[0]-a.p[0],p[1]-a.p[1],p[2]-a.p[2])>40)return;const e=age/1000;MS.L.push({n:k,by:i,to,p:p.map((q,j)=>q+v[j]*e),v:[...v],t:e,own:false});fx('missile',side(p),camD(p))},
  mres:(i,by,k,h)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k&&m.to===i),m=MS.L[j];if(h&&m){const p=mateOf(i)?.p||m.p;R3?.blast(p);fx('scoppio',side(p),camD(p));MS.L.splice(j,1)}else if(m){m.lost=true;m.pend=0}if(by!==Net.me)return;if(h){GN.hm=performance.now();fx('segno');award('pt.mis',60)}else flash(t('ms.miss',{n:nameOf(i)}))},
  /* qualcuno dichiara di aver distrutto un missile a colpi: vale se era a portata e se negli ultimi tre secondi il suo stato diceva che sparava.
     Lo sparo è segnato all'arrivo del pacchetto, non al fotogramma. Niente controllo di mira: un colpo vola più di un secondo, intanto chi spara può aver virato */
@@ -412,7 +423,7 @@ const BT=new Map(),SG=[0,0,0],segD=(a,u,la,b,v,lb)=>{/* distanza fra due segment
 const bodyR=k=>{const b=Sim.PL[k].b;return k==='f22'?[.31,.42]:[b*.48,b*.4]};
 /* le quattro coppie ala e fusoliera di due aerei: vero se si toccano, e SG è il punto */
 const cross=(a,f,x,[wa,la],b,g,y,[wb,lb])=>segD(a,f,la,b,g,lb)<.23||segD(a,x,wa,b,y,wb)<.12||segD(a,f,la,b,y,wb)<.17||segD(a,x,wa,b,g,lb)<.17;
-function bumps(pl,n,p0,dt){if(!Net.role||safe()||G.pause)return;let f=null,x=null;for(const m of pl){if(!m.on||!m.fly||m.crash||m.safe||m.age>450||n-(BT.get(m.id)||-1e9)<1100)continue;const A=bodyR(G.pl),B=bodyR(m.pl),mv=Math.hypot(S.v[0]-m.v[0],S.v[1]-m.v[1],S.v[2]-m.v[2])*dt,R0=Math.max(...A)+Math.max(...B)+.5+mv;if(Math.abs(m.p[0]-S.p[0])>R0||Math.abs(m.p[1]-S.p[1])>R0||Math.abs(m.p[2]-S.p[2])>R0)continue;
+function bumps(pl,n,p0,dt){if(!Net.role||!G.bmp||safe()||G.pause)return;let f=null,x=null;for(const m of pl){if(!m.on||!m.fly||m.crash||m.safe||m.age>450||n-(BT.get(m.id)||-1e9)<1100)continue;const A=bodyR(G.pl),B=bodyR(m.pl),mv=Math.hypot(S.v[0]-m.v[0],S.v[1]-m.v[1],S.v[2]-m.v[2])*dt,R0=Math.max(...A)+Math.max(...B)+.5+mv;if(Math.abs(m.p[0]-S.p[0])>R0||Math.abs(m.p[1]-S.p[1])>R0||Math.abs(m.p[2]-S.p[2])>R0)continue;
   f=f||Sim.rot(S.q,[0,0,-1]);x=x||Sim.rot(S.q,[1,0,0]);const g=Sim.rot(m.q,[0,0,-1]),y=Sim.rot(m.q,[1,0,0])/* più passi quando ci si incrocia veloci, uno ogni 12 centimetri */,ns=cl(Math.ceil(mv/.12),3,12);let hit=false,r0=null;for(let i=1;i<=ns&&!hit;i++){const k=1-i/ns,a=[S.p[0]+(p0[0]-S.p[0])*k,S.p[1]+(p0[1]-S.p[1])*k,S.p[2]+(p0[2]-S.p[2])*k],b=[m.p[0]-m.v[0]*dt*k,m.p[1]-m.v[1]*dt*k,m.p[2]-m.v[2]*dt*k];hit=cross(a,f,x,A,b,g,y,B);if(hit)r0=SG.map((v,j)=>v-a[j])}if(!hit)continue;
   let N=[S.p[0]-m.p[0],S.p[1]-m.p[1],S.p[2]-m.p[2]],l=Math.hypot(...N);if(l<.02){N=[0,1,0];l=1}N=N.map(v=>v/l);const r=S.v.map((v,i)=>v-m.v[i]),vr=r[0]*N[0]+r[1]*N[1]+r[2]*N[2],V=Math.hypot(...r),ma=Sim.PL[G.pl].m,mb=Sim.PL[m.pl].m,j=1.35*Math.max(-vr,.35*V,1)/(1/ma+1/mb);
   Net.bump(m.id,N.map(v=>-v),j,V);clash(m.id,N,j,V,r0)}}
@@ -426,7 +437,7 @@ function clash(i,N,j,V,r){const n=performance.now(),m=Sim.PL[G.pl].m,dv=Math.min
  const hard=dv>7||V>17;S.hp=hard?0:Math.max(4,S.hp-dv*9);GN.ht=n;const p=S.p.map((c,k)=>c+r[k]);for(let k=0;k<3;k++)R3?.spark(p,'hit');R3?.shake(hard?.5:.18);fx(hard?'urto':'preso',side(),camD(S.p));rumble(hard?1:.5,hard?300:120);
  if(hard){S.mode='crash';S.hit={air:nameOf(i),boom:true,thr:0,al:0,pitch:0,roll:0};flash(t('mp.crash',{n:nameOf(i)}));ft-=1500}else flash(t('mp.bump',{n:nameOf(i)}))}
 /* l'amico se n'è accorto prima di me */
-const bumped=(i,N,j,V)=>{const n=performance.now(),a=mateOf(i);if(!a||!a.on||n-(BT.get(i)||-1e9)<1100||Math.hypot(a.p[0]-S.p[0],a.p[1]-S.p[1],a.p[2]-S.p[2])>9+Math.hypot(...S.v)*.35)return;clash(i,N,j,V)};
+const bumped=(i,N,j,V)=>{const n=performance.now(),a=mateOf(i);if(!G.bmp||!a||!a.on||n-(BT.get(i)||-1e9)<1100||Math.hypot(a.p[0]-S.p[0],a.p[1]-S.p[1],a.p[2]-S.p[2])>9+Math.hypot(...S.v)*.35)return;clash(i,N,j,V)};
 
 /* ---------- amici segnati sullo schermo ---------- */
 const mk=new Map(),SVG='http://www.w3.org/2000/svg',MCOL=['#ff5a1f','#2f9bff','#35c46a','#f2c230'];
@@ -451,7 +462,7 @@ const mc=$('map').firstElementChild;function radar(){if(bigOn){bigDraw();return}
 /* mappa grande: il volo aspetta, come nel menu */
 const POI=[[225,-20,'central'],[66,-262,'arena'],[-38,-263,'site'],[-110,180,'aqueduct'],[206,170,'observatory'],[204,-68,'ptower'],[190,-20,'arch'],[-24,209,'lakest'],[-235,14,'farmst'],[108,-62,'town'],[113,-112,'church'],[8,-192,'station'],[24,-163,'stage'],[63,-45,'market'],[-131,-120,'wheel'],[-67,-166,'circus'],[-77,-70,'tower'],[-73,-33,'hangars'],[-124,-28,'village'],[-22,82,'camp'],[-22,132,'lake'],[48,95,'pitch'],[-140,96,'farm'],[-84,120,'bal'],[-236,-196,'castle'],[262,-236,'turbines']];
 let bigOn=false;const BM={x:0,z:0,r:260};
-const bigMap=(v,q)=>{if(v===bigOn||v&&(!R3||!R3.mini||open()||!$('load').hidden))return;bigOn=v;$('big').hidden=!v;$('app').classList.toggle('bigm',v);for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;if(v){BM.x=S.p[0];BM.z=S.p[2];BM.r=cl(Math.hypot(S.p[0],S.p[2])*1.3,230,1500);paus(true);bigDraw();$('bX').focus({preventScroll:true})}else{document.activeElement?.blur?.();if(!q)paus(false)}};
+const bigMap=(v,q)=>{if(v===bigOn||v&&(!R3||!R3.mini||open()||!$('load').hidden||stuck('p')))return;bigOn=v;$('big').hidden=!v;$('app').classList.toggle('bigm',v);for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;if(v){BM.x=S.p[0];BM.z=S.p[2];BM.r=cl(Math.hypot(S.p[0],S.p[2])*1.3,230,1500);paus(true);bigDraw();$('bX').focus({preventScroll:true})}else{document.activeElement?.blur?.();if(!q)paus(false)}};
 const bigZ=k=>{BM.r=cl(BM.r*k,60,1700);bigDraw()},bigPan=(a,b)=>{BM.x=cl(BM.x+a*BM.r*.16,-1500,1500);BM.z=cl(BM.z+b*BM.r*.16,-1500,1500);bigDraw()};
 function bigDraw(){const c=$('bC'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const x=fit(c,w,h),z=Math.min(w,h)/2/BM.r,[X,Y]=paint(x,w,h,BM.x,BM.z,z);const LB=[],LQ=[],lab=(...k)=>LQ.push(k),text=(a,b,s,col,big)=>{x.font=(big?'600 16px':'600 14px')+' Barlow,system-ui,sans-serif';x.textAlign='center';x.textBaseline='alphabetic';const w2=x.measureText(s).width/2+4,q=[a-w2,b-15,a+w2,b+5];if(LB.some(o=>q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]))return;LB.push(q);x.lineWidth=4;x.strokeStyle='#0c1b27';x.lineJoin='round';x.strokeText(s,a,b);x.fillStyle=col;x.fillText(s,a,b)};
  bals(x,X,Y,4.5);for(const m of ML){if(!m.on||m.crash)continue;const a=X(m.p[0]),b=Y(m.p[2]);arrow(x,a,b,hdg(m.q),MCOL[m.id%4],10);lab(a,b-16,m.n,'#fff',1)}
@@ -475,7 +486,7 @@ const comboT=n=>{if(!SC.cx)return;if(n>SC.cu){if(SC.cx>1){fx('combo');flash(t('p
 /* ---------- abbattimenti: annuncio al centro ed elenco di chi ha colpito chi ---------- */
 const PG={0:'M2 9h13l3-3h4v6h-4l-3-1H9l-2 5H3l2-5H2z',1:'M2 12l5-2h9l6 2-6 2H7zM5 7l4 3H6zM5 17l4-3H6z'},ico=(d,c)=>{const s=document.createElementNS(SVG,'svg'),p=document.createElementNS(SVG,'path');s.setAttribute('viewBox','0 0 24 24');if(c)s.setAttribute('class',c);p.setAttribute('d',d);s.append(p);return s};
 const feed=(a,b,w)=>{const f=$('feed'),N=i=>{const e=el('b',null,nameOf(i));e.style.color=MCOL[i%4];return e},e=el('div',{class:a===Net.me?'me':''},N(a),ico(PG[w?1:0]),N(b));f.prepend(e);while(f.children.length>4)f.lastChild.remove();setTimeout(()=>e.classList.add('off'),5200);setTimeout(()=>e.remove(),5800)};
-const killed=(i,w)=>{const n=performance.now();SC.ks=n-SC.kt<14000?SC.ks+1:1;SC.kt=n;const s0=SC.sum;award('pt.kill',150);fx('kill');const mx=mMax(),mg=mx-MS.n;if(mg>0)fx('missili');MS.n=mx;rumble(.8,260);R3?.shake(.1);const e=$('kill');$('klN').textContent=nameOf(i);$('klS').textContent=SC.ks>1?t('kill.'+Math.min(SC.ks,4)):'';$('klS').hidden=SC.ks<2;$('klM').textContent=(G.score?t('kill.tot',{v:SC.sum-s0,n:fmt(SC.sum)})+(mg>0?' · ':''):'')+(mg>0?t(mg>1?'ms.full':'ms.full1',{n:mg}):'');e.hidden=false;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},3000)};
+const killed=(i,w)=>{const n=performance.now();SC.ks=n-SC.kt<14000?SC.ks+1:1;SC.kt=n;const s0=SC.sum;award('pt.kill',150);fx('kill');const mx=mMax(),mg=mx-MS.n;if(mg>0)fx('missili');MS.n=mx;MS.fr=1;rumble(.8,260);R3?.shake(.1);const e=$('kill');$('klN').textContent=nameOf(i);$('klS').textContent=SC.ks>1?t('kill.'+Math.min(SC.ks,4)):'';$('klS').hidden=SC.ks<2;$('klM').textContent=(G.score?t('kill.tot',{v:SC.sum-s0,n:fmt(SC.sum)})+(mg>0?' · ':''):'')+(mg>0?t(mg>1?'ms.full':'ms.full1',{n:mg}):'');e.hidden=false;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');clearTimeout(e.tm);e.tm=setTimeout(()=>{e.hidden=true},3000)};
 const scOut=()=>{if(SC.sv){SC.sv=0;Store.set('best',SC.b)}},scNew=()=>{scOut();SC.t=0;SC.low=SC.inv=SC.ro=SC.lo=SC.cl=0;SC.cx=0;comboUI();SC.gp.clear()};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const points=(p0,q0,m0,vy,dt,n)=>{comboT(n);while(SC.ls.length&&n-SC.ls[0].at>2200)SC.ls.shift().e.remove();for(const l of SC.ls)if(n-l.at>1700&&!l.o){l.o=1;l.e.classList.add('off')}if(!R3||!G.score)return;if(S.mode==='crash'){scOut();SC.low=SC.inv=SC.ro=SC.lo=SC.cl=0;return}
@@ -534,7 +545,7 @@ function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-
   if(!mr||n>=vn-3){const keep=S.p,kq=S.q;if(!G.pause&&(S.mode==='fly'||S.mode==='ground')){VP[0]=keep[0]+S.v[0]*acc;VP[1]=keep[1]+S.v[1]*acc;VP[2]=keep[2]+S.v[2]*acc;S.p=VP;if(S.mode==='fly')S.q=spin(kq,S.w,acc)}R3.draw(S,I,G,vd);S.p=keep;S.q=kq;vd=0;if(mr){vn=Math.max(vn+1000/30,n-20);vq()}}marks(pl,n);if(n-mt>90){mt=n;radar()}}
  cpu+=(performance.now()-c0-cpu)*.05}
 const SO={},SE={};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hideM();if(!open()&&!pre()&&!G.over)openMenu();/* il ciclo sta per fermarsi: gli altri devono sapere subito che sono in pausa */snt=0;post(performance.now());Snd.sleep(true)}else Snd.sleep(false)});
+let hidT=0;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);if(document.hidden){hideM();const f=()=>{if(document.hidden&&!open()&&!pre()&&!G.over){HL.l=0;openMenu('home',1);snt=0;post(performance.now())}};/* in combattimento nascondere la scheda non è una via d'uscita: si resta bersaglio finché la finestra non scade */if(fight())hidT=setTimeout(f,Math.max(1,HL.l)*1000);else f();/* il ciclo sta per fermarsi: gli altri devono sapere subito che sono in pausa */snt=0;post(performance.now());Snd.sleep(true)}else Snd.sleep(false)});
 /* #perf nell'indirizzo mostra quanto costa ogni passaggio alla scheda video */
 if(R3){const on=()=>location.hash==='#perf',upd=()=>{R3.misura=on();let e=$('perf');if(!on()){e?.remove();return}if(!e){e=el('pre',{id:'perf'});document.body.append(e)}const L=Object.entries(R3.tempi()).sort((a,b)=>b[1]-a[1]);e.textContent=L.map(([n,v])=>v.toFixed(2).padStart(6)+' ms  '+n).join('\n')+'\n'+L.reduce((a,[,v])=>a+v,0).toFixed(2).padStart(6)+' ms  '+t('perf.gpu')+'\n'+cpu.toFixed(2).padStart(6)+' ms  '+t('perf.cpu')+'\n'+t('perf.fps',{n:fps.toFixed(0).padStart(6),s:R3.size.join('x')})};addEventListener('hashchange',upd);setInterval(()=>{if(on())upd()},500)}
 
@@ -564,13 +575,13 @@ const board=()=>{const b=$('board');b.hidden=!Net.role;if(!Net.role||open())retu
  L.forEach(([i,nn,m,c,k,hp,pp],j)=>{let r=x.children[j];if(!r){r=el('li',null,el('i',{class:'pc'}),el('div',null,el('b'),el('span')),el('i',{class:'ph'},el('u')),el('strong'),el('em'));x.append(r)}const[pc,tb,ph,st,em]=r.children;tx(em,fmt(pp));r.className=(m?'':'me')+(c?' ko':'');pc.style.background=MCOL[i%4];tx(tb.children[0],nn);tx(tb.children[1],c?t('mp.down'):!m?t('mp.host'+(Net.role==='host'?'':'0')):!m.on?t('mp.joining'):m.pz?t('mp.paused'):Math.round(Math.hypot(m.p[0]-S.p[0],m.p[1]-S.p[1],m.p[2]-S.p[2]))+' m');ph.hidden=!G.guns;ph.firstChild.style.transform=`scaleX(${(c?0:hp/100).toFixed(2)})`;ph.classList.toggle('lo',hp<35);st.hidden=!G.guns;tx(st,String(k))})};
 /* messaggio di stato della stanza, rifatto se cambia la lingua */
 const nst=(m,bad)=>{const e=$('nS');if(!e)return;e.textContent=m;e.hidden=!m;e.classList.toggle('bad',!!bad)},nsk=(k,v,bad)=>{nst.redo=()=>nst(t(k,v),bad);nst.redo()};
-const nui=()=>{const on=!!Net.role;$('hFriendsV').textContent=on?Net.code:'';if(!$('nA'))return;$('nA').hidden=on;$('nB').hidden=!on;$('nC').textContent=Net.code;if(!on)$('nU').hidden=true;for(const b of document.querySelectorAll('#cT button,#cW button,#cE button'))b.style.opacity=guest()?.5:1;$('nP').replaceChildren(...(on?[[Net.me,t('mp.you')],...[...Net.pals].map(([i,p])=>[i,p.n])].map(([i,n])=>li(i,n)):[]));$('pFoot').hidden=!(scr==='plane'||scr==='friends'&&on);board()};
-let wasG=false,lent=false;Object.assign(Net.on,{status:nsk,pals:nui,state:()=>{nui();G.ko=0;SC.sum=SC.t;MS.n=mMax();MS.L.length=0;BT.clear();const g=Net.role==='guest';if(g&&!wasG)restart();/* uscendo tornano le mie scelte, anche se nel frattempo la stanza era passata a me */if(g)lent=true;else if(!Net.role&&lent){lent=false;setW(Store.get('wind'),1);setE(Store.get('easy')?1:0,1);setGuns(Store.get('guns'),1);const h=Store.get('time');if(h!==G.time){G.time=h;mark();world()}}wasG=g},hit:hurt,bump:bumped,
+const nui=()=>{const on=!!Net.role;if($('nA')&&$('nA').hidden!==on)$('body').scrollTop=0;$('hFriendsV').textContent=on?Net.code:'';if(!$('nA'))return;$('nA').hidden=on;$('nB').hidden=!on;$('nH').hidden=on;roomUI();$('nC').textContent=Net.code;if(!on)$('nU').hidden=true;for(const b of document.querySelectorAll('#cT button,#cW button,#cE button'))b.style.opacity=guest()?.5:1;$('nP').replaceChildren(...(on?[[Net.me,t('mp.you')],...[...Net.pals].map(([i,p])=>[i,p.n])].map(([i,n])=>li(i,n)):[]));$('pFoot').hidden=!(scr==='plane'||scr==='friends'&&on);board()};
+let wasG=false,lent=false;Object.assign(Net.on,{status:nsk,pals:nui,state:()=>{nui();G.ko=0;SC.sum=SC.t;MS.fr=1;MS.n=mMax();MS.L.length=0;BT.clear();const g=Net.role==='guest';if(g&&!wasG||Net.role&&pre())restart();/* uscendo tornano le mie scelte, anche se nel frattempo la stanza era passata a me */if(Net.role)lent=true;else if(lent){lent=false;G.rn=-1;applyW({t:Store.get('time'),w:Store.get('wind'),e:Store.get('easy')?1:0,g:2,n:+Store.get('clouds'),l:2,c:4,b:1});G.rn=-1}wasG=g},hit:hurt,bump:bumped,
  /* la stanza passa di mano: mondo, punti e missili restano come sono */heir:(n,o)=>{wasG=Net.role==='guest';if(wasG)lent=true;nui();flash((o?t('mp.out',{n:o})+' ':'')+t(n?'mp.heir2':'mp.heir',{n}));fx('msg')},
  kill:(i,b,w)=>{if(b===i)return;feed(b,i,w);if(b===Net.me){G.ko++;killed(i,w)}},join:n=>{flash(t('mp.in',{n}));fx('msg')},left:n=>flash(t('mp.out',{n})),
- world:w=>{if(!w)return;const c=w.t!==G.time;setW(w.w,1);setE(w.e,1);setGuns(w.g,1);if(c){G.time=w.t;mark();world()}}});
+ world:w=>{if(w)applyW(w)}});
 if($('nA')){const nn=()=>{const v=Store.set('name',Store.name($('nN').value))||'';$('nN').value=v;return v};$('nN').value=Store.get('name');
- $('nH').onclick=()=>Net.host(nn(),wd());$('nJ').onclick=()=>Net.join($('nK').value,nn());$('nX').onclick=()=>{Net.quit('mp.s.left');history.replaceState(null,'',location.pathname+location.search)};$('nK').onkeydown=e=>{if(e.key==='Enter')$('nJ').click()};
+ $('nH').onclick=()=>{const w=roomW();Net.host(nn(),w);lent=true;applyW(w)};$('nJ').onclick=()=>Net.join($('nK').value,nn());$('nX').onclick=()=>{Net.quit('mp.s.left');history.replaceState(null,'',location.pathname+location.search)};$('nK').onkeydown=e=>{if(e.key==='Enter')$('nJ').click()};
  const link=()=>location.origin+location.pathname+'#room='+Net.code;$('nL').onclick=async()=>{const u=link();try{if(navigator.share&&touchy){await navigator.share({title:t('app.name'),text:t('mp.share'),url:u});return}}catch{return}let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch{}
   const f=$('nU');f.hidden=false;f.value=u;if(!ok){f.focus();f.select();try{ok=document.execCommand('copy')}catch{}}nsk(ok?'mp.s.copied':'mp.s.copy')};$('nU').onfocus=()=>$('nU').select();setInterval(board,250);
  /* invito nell'indirizzo: solo caratteri ammessi, il resto si ignora */
@@ -584,7 +595,7 @@ $('svN').onclick=async()=>{const ok=Store.kept();try{await navigator.storage?.pe
 $('svO').onclick=()=>{const u=URL.createObjectURL(new Blob([Store.dump()],{type:'application/json'})),a=el('a',{href:u,download:'rc-plane-sim-settings.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5e3);say('save.out.ok')};
 $('svI').onclick=()=>$('svF').click();$('svF').onchange=async()=>{const f=$('svF').files[0];$('svF').value='';if(!f)return;const n=f.size<65536?Store.load(await f.text().catch(()=>'')):0;if(!n)return say('save.bad',null,1);say('save.in.ok');setTimeout(()=>location.reload(),900)}}
 Hud.build();Hud.plane(Sim.PL[G.pl]);I18n.on(texts);I18n.set(Store.get('lang'));
-setQ(G.q);panel(touchy||Store.get('sticks'));press('txb',Store.get('sticks'));setCam(G.cam);press('sco',G.score);press('hin',Store.get('hints'));press('sta',Store.get('stats'));$('app').classList.toggle('st',Store.get('stats'));press('smk',G.smoke);$('vol').value=G.vol*100;$('ev').value=G.ev*100;camUI();setGuns(G.guns,1);press('snd',G.snd);if(Store.get('crook'))crook(true);press('crook',G.crook);
+setQ(G.q);panel(touchy||Store.get('sticks'));press('txb',Store.get('sticks'));setCam(G.cam);press('sco',G.score);press('hin',Store.get('hints'));press('sta',Store.get('stats'));$('app').classList.toggle('st',Store.get('stats'));press('smk',G.smoke);$('vol').value=G.vol*100;$('ev').value=G.ev*100;camUI();press('snd',G.snd);if(Store.get('crook'))crook(true);press('crook',G.crook);
 Sim.setPlane(G.pl);R3?.setPlane(G.pl);mark();show('home');ready=()=>{INV?.()};world();
 requestAnimationFrame(frame);
 }

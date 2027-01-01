@@ -67,6 +67,7 @@ const level=(s,n,f,r,u,V,dt,ry)=>{const fl=n===UP,pr=fl?s.pitch:Math.asin(cl(dot
  const g=q[0]*s.q[0]+q[1]*s.q[1]+q[2]*s.q[2]+q[3]*s.q[3]<0?-1:1;s.q=s.q.map((c,j)=>c+(q[j]*g-c)*e);const m=Math.hypot(...s.q);s.q=s.q.map(c=>c/m);w[0]*=1-e;w[2]*=1-e};
 /* a terra: si sterza anche con lo stick destro; da fermi l'aereo si ripara, si ricarica e può ripartire da dove si trova */
 function rest(s,i,g,r,f,dt){s.w[1]-=cl(i.lx+i.rx,-1,1)*Math.min(g+s.pw*3,5)*2.6*dt;
+ /* appena riprende a rullare non è più fermo */if(g>1||s.pw>.3)s.rest=0;
  if(s.flown&&g<.35&&s.pw<.12&&s.air>1){s.rest+=dt;if(s.rest>.8){s.hp=Math.min(100,s.hp+dt*30);s.bat=Math.min(1,s.bat+dt*.25)}}}
 /* lancio a mano dal punto in cui è atterrato, nella direzione del muso */
 function relaunch(s){const f=rot(s.q,[0,0,-1]),h=Math.hypot(f[0],f[2])||1,v=Math.max(7,P.vr*.95);s.mode='fly';s.air=0;s.rest=0;s.bounce=0;const n=slope(s.p[0],s.p[2],s.p[1]);const pf=deck(s);s.p[1]+=pf&&pf.in?.35:1.5;/* in salita si lancia più in alto */s.v=[f[0]/h*v,1+Math.max(0,-(n[0]*f[0]+n[2]*f[2])/h/n[1])*v,f[2]/h*v];if(pf)for(let j=0;j<3;j++)s.v[j]+=pf.v[j]*.6;s.car=null;s.w=[0,0,0];const y=Math.atan2(-f[0],-f[2]);s.q=[0,Math.sin(y/2),0,Math.cos(y/2)]}

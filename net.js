@@ -2,7 +2,7 @@
    dal codice della stanza si ricavano la chiave e il nome del canale, che il relay vede solo come un numero a caso.
    Chi crea la stanza tiene l'elenco dei piloti e sceglie il mondo; se esce, il posto passa al pilota con il numero più basso. Ogni pacchetto è controllato prima di usarlo. */
 const Net=(()=>{
-const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=12,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=13,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
 const KEYS=['f22','tr','ac','al','av','cs','cb','ex','mu'],TIMESET=['giorno','tramonto','sera'],WINDSET=[0,2,4,6.5];
 let link=null,role='',code='',me=0,myId='',name='',host='',W=null,gen=0,seq=0,key=null,room='',url='',tick=0,ivP=null,ivN=0,chain=Promise.resolve(),retry=0,joinT=0;
 /* passaggio dell'host. epoch cresce a ogni passaggio; wait da quando si aspetta l'erede; skip gli eredi che non hanno risposto;
@@ -20,7 +20,9 @@ function state(d){if(!Array.isArray(d)||d.length!==19||!d.every(num))return null
  return{p:[cl(d[0],-2300,2300),cl(d[1],-60,1500),cl(d[2],-2300,2300)],q:[d[3]/m,d[4]/m,d[5]/m,d[6]/m],v:[cl(d[7],-80,80),cl(d[8],-80,80),cl(d[9],-80,80)],pw:cl(d[10],0,1),el:cl(d[11],-1,1),ail:cl(d[12],-1,1),lx:cl(d[13],-1,1),fl:d[14]&2047,pl:KEYS[d[15]],hp:cl(d[16],0,100),ko:cl(Math.trunc(d[17]),0,999),pt:cl(Math.trunc(d[18]),0,1e9)}}
 const r2=v=>Math.round(v*100)/100,r4=v=>Math.round(v*1e4)/1e4;
 const pack=o=>[r2(o.p[0]),r2(o.p[1]),r2(o.p[2]),r4(o.q[0]),r4(o.q[1]),r4(o.q[2]),r4(o.q[3]),r2(o.v[0]),r2(o.v[1]),r2(o.v[2]),r2(o.pw),r2(o.el),r2(o.ail),r2(o.lx),o.fl,Math.max(0,KEYS.indexOf(o.pl)),Math.round(o.hp),o.ko,o.pt];
-const world=w=>w&&typeof w==='object'&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)?{t:w.t,w:w.w,e:w.e?1:0,g:w.g===0?0:1}:null;
+/* mondo e regole della stanza: ora, vento, modello di volo facile, armi (0 nessuna, 1 mitragliatrici, 2 anche missili), nuvole, partenza (0 a mano, 1 pista, 2 libera), piloti al massimo, urti in volo */
+const has=(v,a,b)=>int(v)&&v>=a&&v<=b;
+const world=w=>w&&typeof w==='object'&&TIMESET.includes(w.t)&&WINDSET.includes(w.w)&&has(w.g,0,2)&&has(w.n,0,3)&&has(w.l,0,2)&&has(w.c,2,CAP)?{t:w.t,w:w.w,e:w.e?1:0,g:w.g,n:w.n,l:w.l,c:w.c,b:w.b?1:0}:null;
 const roster=a=>{if(!Array.isArray(a)||!a.length||a.length>CAP)return null;const o=[],s=new Set();for(const p of a){if(!Array.isArray(p)||!int(p[0])||p[0]<0||p[0]>=CAP||s.has(p[0])||typeof p[1]!=='string'||!/^[0-9a-f]{12}$/.test(p[1])||typeof p[2]!=='string')return null;s.add(p[0]);o.push([p[0],p[1],nm(p[2])])}return o};
 /* secchio che si riempie nel tempo: al massimo n al secondo, con una riserva */
 const bucket=(k,n,cap)=>{let b=gate.get(k);const t=now();if(!b){if(gate.size>40){for(const[q,o]of gate)if(t-o.t>20000)gate.delete(q);if(gate.size>60)return false}gate.set(k,b={v:cap,t})}b.v=Math.min(cap,b.v+(t-b.t)*n/1000);b.t=t;if(b.v<1)return false;b.v--;return true};
@@ -48,7 +50,7 @@ const ask=()=>{role='joining';host='';wait=0;skip.clear();pals.clear();ids.clear
    Due eredi nello stesso momento: resta il numero più basso. Chi ospita cede solo se è appena tornato da un'assenza o se nessuno gli parla più */
 const yields=(e,slot,t)=>{const h=role==='host'?me:ids.get(host)??CAP;if(e===epoch&&e>0)return slot<h;if(e<=epoch)return false;if(role==='host')return t-lapse<30000||[...pals.values()].every(q=>t-q.at>8000);const p=pals.get(h);return!!wait||!p||t-p.at>8000};
 function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now();
- if(m.t==='hi'){if(role!=='host'||typeof m.n!=='string'||!bucket('hi',4,6))return;if(p){tell();return}/* stanza piena: lascia il posto chi tace da più di 15 secondi */if(pals.size>=CAP-1)for(const[k,o]of[...pals])if(t-o.at>15000){drop(k);break}for(let k=0;k<CAP;k++)if(k!==me&&!pals.has(k)){add(k,id,nm(m.n));tell();on.join?.(pals.get(k).n);return}out({t:'full',to:id});return}
+ if(m.t==='hi'){if(role!=='host'||typeof m.n!=='string'||!bucket('hi',4,6))return;if(p){tell();return}/* stanza piena: lascia il posto chi tace da più di 15 secondi */const top=W?.c||CAP;if(pals.size>=top-1)for(const[k,o]of[...pals])if(t-o.at>15000){drop(k);break}if(pals.size<top-1)for(let k=0;k<CAP;k++)if(k!==me&&!pals.has(k)){add(k,id,nm(m.n));tell();on.join?.(pals.get(k).n);return}out({t:'full',to:id});return}
  if(m.t==='full'){if(role==='joining'&&m.to===myId)quit('mp.s.full',null,1);return}
  if(m.t==='r'){if(!bucket('ro'+id,4,8))return;const L=roster(m.ps),w=world(m.w),e=int(m.e)&&m.e>=0&&m.e<1e6?m.e:0,from=L?.find(q=>q[1]===id);if(!w||!from)return;const mine=L.find(q=>q[1]===myId);
   if(role!=='joining'){const was=role==='host'||id!==host;if(was&&!yields(e,from[0],t)||!was&&e<epoch)return;/* fuori dall'elenco, o con il mio numero dato a un altro: si rientra */if(!mine||mine[0]!==me)return ask();
@@ -61,7 +63,7 @@ function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now()
  if(m.t==='s'){if(!bucket('s'+i,28,40)||!num(m.c))return;const s=state(m.d);if(s&&m.c>p.st){s.c=m.c;p.st=m.c;p.s=s;if(s.fl&32)p.gun=t}return}
  /* orologi: chi riceve un ping risponde con il proprio tempo; vale la misura col giro più breve */
  if(m.t==='p'){if(num(m.c)&&bucket('p'+i,3,6))out({t:'o',to:i,a:m.c,c:r2(t)});return}
- if(m.t==='o'){if(m.to!==me||!num(m.a)||!num(m.c)||m.a>t||t-m.a>4000)return;const r=t-m.a;p.pk.push([r,m.c-(m.a+t)/2]);if(p.pk.length>8)p.pk.shift();const b=p.pk.reduce((x,y)=>y[0]<x[0]?y:x);p.rtt=b[0];p.off=b[1];p.ok=true;return}
+ if(m.t==='o'){if(m.to!==me||!num(m.a)||!num(m.c)||m.a>t||t-m.a>4000)return;const r=t-m.a;p.pk.push([r,m.c-(m.a+t)/2]);if(p.pk.length>8)p.pk.shift();const L=[...p.pk].sort((x,y)=>x[0]-y[0]);/* ping mostrato: il valore di mezzo, non il migliore */p.rtt=L[L.length>>1][0];p.off=L[0][1];p.ok=true;return}
  /* missile distrutto a colpi: un limite suo, così non finisce nella coda dei colpi */
  if(m.t==='z'){if(bucket('z'+i,2,12)&&int(m.n)&&int(m.by)&&m.by>=0&&m.by<CAP&&m.by!==i)on.mdown?.(i,m.by,m.n);return}
  if(!bucket('e'+i,8,12))return;
@@ -86,8 +88,14 @@ const able=()=>{if(window.WebSocket&&window.crypto?.subtle)return true;say('mp.s
 const start=(n)=>{quit();name=nm(n);myId=[...crypto.getRandomValues(new Uint8Array(6))].map(v=>v.toString(16).padStart(2,'0')).join('');ivP=crypto.getRandomValues(new Uint8Array(8));ivN=0;seq=0;retry=0;return++gen};
 /* il primo carattere del codice dice quale relay usare, così chi entra trova subito quello giusto */
 const relayOf=c=>CONFIG.relays[AB.indexOf(c[0])%CONFIG.relays.length];
-async function make(n,w,from=0){if(!able())return;const g=start(n);W=world(w);say('mp.s.creating');const N=CONFIG.relays.length;const go=async k=>{if(k>=N)return quit('mp.s.relay',null,1);const firsts=[...AB].filter((c,i)=>i%N===k),rnd=a=>{let v;do v=crypto.getRandomValues(new Uint8Array(1))[0];while(v>=256-256%a.length);return a[v%a.length]};code=rnd(firsts);while(code.length<LEN)code+=rnd(AB);url=CONFIG.relays[k];const d=await derive(code);if(g!==gen)return;key=d.key;room=d.room;goodbye();
-  dial(g,()=>{if(!role){role='host';me=0;host=myId;beat();on.state?.();say('mp.s.ready')}if(role==='host')tell();else out({t:'a'})},()=>go(k+1))};go(from)}
+/* scelta del relay: si aprono tutti insieme e si misura quanto ci mette un messaggio a tornare indietro. Un ping fra due piloti costa il doppio dell'eco,
+   quindi un relay lontano si paga due volte. Se un'apertura fallisce si ritenta subito: un singhiozzo non deve spedire la stanza dall'altra parte del mondo */
+const FAR=1e9,trial=u=>new Promise(ok=>{const v=[];let L=null,t0=0,over=false;const end=()=>{if(over)return;over=true;clearTimeout(tm);try{L?.close()}catch{}ok(v.length?Math.min(...v):FAR)},tm=setTimeout(end,2600),go=()=>{t0=now();L.publish('e',new Uint8Array(1))};
+ try{L=Relay(u,'rcps'+VER+'/e'+[...crypto.getRandomValues(new Uint8Array(12))].map(q=>q.toString(16).padStart(2,'0')).join(''),{open:go,message(i){if(over||i!=='e')return;v.push(now()-t0);if(v.length<4)go();else end()},close:end})}catch{end()}});
+/* indici dei relay dal più vicino al più lontano, con l'eco in millesimi. Appena uno risponde in fretta non si aspettano gli altri */
+const rank=()=>new Promise(ok=>{const R=CONFIG.relays.map(()=>FAR),out=()=>ok(R.map((ms,k)=>[k,ms]).sort((a,b)=>a[1]-b[1]));Promise.all(CONFIG.relays.map(async(u,k)=>{R[k]=await trial(u);if(R[k]===FAR)R[k]=await trial(u);if(R[k]<90)out()})).then(out)});
+async function make(n,w){if(!able())return;const g=start(n);W=world(w);say('mp.s.creating');const N=CONFIG.relays.length,order=await rank();if(g!==gen)return;const go=async q=>{if(q>=N)return quit('mp.s.relay',null,1);const[k,echo]=order[q];const firsts=[...AB].filter((c,i)=>i%N===k),rnd=a=>{let v;do v=crypto.getRandomValues(new Uint8Array(1))[0];while(v>=256-256%a.length);return a[v%a.length]};code=rnd(firsts);while(code.length<LEN)code+=rnd(AB);url=CONFIG.relays[k];const d=await derive(code);if(g!==gen)return;key=d.key;room=d.room;goodbye();
+  dial(g,()=>{if(!role){role='host';me=0;host=myId;beat();on.state?.();if(echo>100&&echo<FAR)say('mp.s.slow',{n:Math.round(echo*2)});else say('mp.s.ready')}if(role==='host')tell();else out({t:'a'})},()=>go(q+1))};go(0)}
 const clean=c=>String(c??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,LEN),valid=c=>c.length===LEN&&[...c].every(x=>AB.includes(x));
 async function join(c,n){c=clean(c);if(!valid(c)){say('mp.s.badcode',null,1);return}if(!able())return;const g=start(n);code=c;say('mp.s.looking',{c});url=relayOf(c);const d=await derive(c);if(g!==gen)return;key=d.key;room=d.room;role='joining';goodbye();
  dial(g,()=>{if(role!=='joining'){out({t:'a'});return}let k=0;const hi=()=>{if(role!=='joining')return clearInterval(joinT);if(++k>5)return quit('mp.s.none',null,1);out({t:'hi',n:name})};clearInterval(joinT);hi();joinT=setInterval(hi,1500)},()=>quit('mp.s.relay',null,1))}

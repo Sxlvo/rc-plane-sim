@@ -18,7 +18,8 @@ const S={
  sound:bool(true),volume:num(.7,0,1),engine:num(.7,0,1),
  keys:table(v=>v===null||code(v)?v:undefined,60),pads:table(v=>v===null||btn(v)?v:undefined,60),labels:table((v,k)=>code(k)&&typeof v==='string'?v.slice(0,6):undefined,60),
  invert:{d:[false,false,false,false],ok:v=>Array.isArray(v)&&v.length===4&&v.every(x=>typeof x==='boolean')?[...v]:undefined},throttleStays:bool(false),
- name:{d:'',ok:v=>typeof v==='string'?name(v):undefined},first:bool(true),best:int(0,0,1e9)};
+ name:{d:'',ok:v=>typeof v==='string'?name(v):undefined},first:bool(true),
+ /* ultime regole scelte per una stanza */room:{d:null,ok:v=>{const i=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;return v&&typeof v==='object'&&['giorno','tramonto','sera'].includes(v.t)&&[0,2,4,6.5].includes(v.w)&&i(v.e,0,1)&&i(v.g,0,2)&&i(v.n,0,3)&&i(v.l,0,2)&&i(v.c,2,4)&&i(v.b,0,1)?{t:v.t,w:v.w,e:v.e,g:v.g,n:v.n,l:v.l,c:v.c,b:v.b}:undefined}},best:int(0,0,1e9)};
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:null}catch{return null}},raw=k=>{try{return localStorage.getItem(k)}catch{return null}};
 /* prima versione del gioco: si recupera quello che ha ancora senso, poi le vecchie voci spariscono */
 const OLD=['f22sim','f22keys','f22rec','f22first','f22best','f22tier','f22nome','f22inv0','f22inv1','f22inv2','f22inv3'];
