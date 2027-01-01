@@ -25,6 +25,8 @@ const NR=[0,0,0];const near=(x,z)=>{const l=GR.get(Math.floor(x/8)*4096+Math.flo
 const h=(x,z,y,g)=>{const n=near(x,z);if(!n)return g;const d=Math.abs(n[1]),t=n[2]+.12,k=K[n[0]];
  if(k===1)return d<HW-.4&&y>t-1?t:g;if(k===2)return d<HW&&y<t+7.6?t:g;
  if(d<HW)return t;return t>g?Math.max(g,t-(d-HW)/1.35):g};
+/* normale della sede in quel punto, o null se non ci si appoggia ai binari: segue solo la salita della linea, mai lo scalino laterale del bordo */
+const nrm=(x,z,y)=>{const n=near(x,z);if(!n)return null;const d=Math.abs(n[1]),t=n[2]+.12,i=n[0],k=K[i];if(!(k===1?d<HW-.4&&y>t-1:k===2?d<HW&&y<t+7.6:d<HW))return null;const g=(Y[(i+2)%N]-Y[(i+N-2)%N])/4,l=Math.hypot(g,1);return[-UX[i]*g/l,1/l,-UZ[i]*g/l]};
 const inTun=(x,z,y)=>{const n=near(x,z);return!!n&&K[n[0]]===2&&Math.abs(n[1])<HW+.3&&y<n[2]+7.6};
 /* ---- orario ----  dir 1 sul binario destro, -1 sull'altro. I treni della stessa direzione fanno le stesse fermate: non si raggiungono mai */
 const ST=[['est',241,-20],['lago',-24,223],['ovest',-251,14]].map(([n,x,z])=>{let b=0,d=1e9;for(let i=0;i<N;i++){const q=Math.hypot(X[i]-x,Z[i]-z);if(q<d){d=q;b=i}}return{n,s:b}});
@@ -50,7 +52,7 @@ const TR=[[1,0,['vap','bel','bel','bel','bel']],[1,.35,['ele','pan','pan','pan',
 const CARS=[];TR.forEach((t,ti)=>t.c.forEach((c,i)=>CARS.push({k:c.k,C:CAR[c.k],t,ti,o:c.o,i,last:i===t.c.length-1,x:0,y:0,z:0,ux:1,uz:0,p:0,vx:0,vy:0,vz:0,om:0,s:0})));
 /* il treno si ferma con il centro del convoglio in stazione */
 const head=(t,T)=>{const Q=TT[t.d];return t.d*(pos(Q,T+t.f*Q.P))+(t.d>0?0:N)+t.d*t.len/2};
-const pa=[0,0,0,0,0],pb=[0,0,0,0,0],pose=(c,T,o)=>{const S=head(c.t,T)-c.t.d*c.o,h2=c.C.L*.34,q=c.t.d*OFF;at(S+c.t.d*h2,q*c.t.d,pa);at(S-c.t.d*h2,q*c.t.d,pb);const x=pa[0]-pb[0],y=pa[1]-pb[1],z=pa[2]-pb[2],l=Math.hypot(x,z);o.x=(pa[0]+pb[0])/2;o.y=(pa[1]+pb[1])/2+.12;o.z=(pa[2]+pb[2])/2;o.ux=x/l;o.uz=z/l;o.p=y/l;return o};
+const pa=[0,0,0,0,0],pb=[0,0,0,0,0],pose=(c,T,o)=>{const S=head(c.t,T)-c.t.d*c.o,h2=c.C.L*.34,q=c.t.d*OFF;at(S+c.t.d*h2,q,pa);at(S-c.t.d*h2,q,pb);const x=pa[0]-pb[0],y=pa[1]-pb[1],z=pa[2]-pb[2],l=Math.hypot(x,z);o.x=(pa[0]+pb[0])/2;o.y=(pa[1]+pb[1])/2+.12;o.z=(pa[2]+pb[2])/2;o.ux=x/l;o.uz=z/l;o.p=y/l;return o};
 /* posizioni e velocità di tutte le carrozze a quest'ora */
 let T0=-1;const q1={},tick=T=>{if(T===T0)return;T0=T;for(const c of CARS){pose(c,T,c);pose(c,T-.02,q1);c.vx=(c.x-q1.x)*50;c.vy=(c.y-q1.y)*50;c.vz=(c.z-q1.z)*50;c.om=Math.atan2(c.ux*q1.uz-c.uz*q1.ux,c.ux*q1.ux+c.uz*q1.uz)*50}};
 /* coordinate dentro la carrozza dopo e secondi: lungo, su, di lato */
@@ -63,5 +65,5 @@ const plat=(p,e)=>{for(const c of CARS){const a=p[0]-c.x,b=p[2]-c.z;if(a*a+b*b>1
 const dist=(x,y,z)=>{let d=3.5;for(const c of CARS){const a=x-c.x,b=z-c.z;if(a*a+b*b>144)continue;const q=into(c,x,y,z,0);if(q[1]>9||q[1]<-3)continue;for(const e of c.C.B){const u=Math.abs(q[0]-e[0])-e[3],v=Math.abs(q[1]-e[1])-e[4],w=Math.abs(q[2]-e[2])-e[5],g=u>0||v>0||w>0?Math.hypot(Math.max(u,0),Math.max(v,0),Math.max(w,0)):Math.max(u,v,w);if(g<d)d=g}}return d};
 /* carrozza aperta in cui ci si trova, o -1 */
 const inside=p=>{for(let i=0;i<CARS.length;i++){const c=CARS[i];if(!c.C.F)continue;const a=p[0]-c.x,b=p[2]-c.z;if(a*a+b*b>90)continue;const q=into(c,p[0],p[1],p[2],0);if(Math.abs(q[0])<c.C.L/2&&Math.abs(q[2])<W2&&q[1]>FL&&q[1]<CE)return i}return-1};
-return{X,Y,Z,UX,UZ,K,get N(){return N},HW,OFF,at,init,near,h,inTun,get tun(){return TUN},ST,TR,CARS,CAR,tick,plat,dist,inside,W2,FL,RF,CE,TT,get base(){return base}}})();
+return{X,Y,Z,UX,UZ,K,get N(){return N},HW,OFF,at,init,near,h,nrm,inTun,get tun(){return TUN},ST,TR,CARS,CAR,tick,plat,dist,inside,W2,FL,RF,CE,TT,get base(){return base}}})();
 if(typeof module!=='undefined')module.exports=Rail;

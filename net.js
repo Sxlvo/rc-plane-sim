@@ -2,7 +2,7 @@
    dal codice della stanza si ricavano la chiave e il nome del canale, che il relay vede solo come un numero a caso.
    Chi crea la stanza tiene l'elenco dei piloti e sceglie il mondo; se esce, il posto passa al pilota con il numero più basso. Ogni pacchetto è controllato prima di usarlo. */
 const Net=(()=>{
-const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=11,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LEN=8,CAP=4,VER=12,num=Number.isFinite,int=Number.isInteger,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
 const KEYS=['f22','tr','ac','al','av','cs','cb','ex','mu'],TIMESET=['giorno','tramonto','sera'],WINDSET=[0,2,4,6.5];
 let link=null,role='',code='',me=0,myId='',name='',host='',W=null,gen=0,seq=0,key=null,room='',url='',tick=0,ivP=null,ivN=0,chain=Promise.resolve(),retry=0,joinT=0;
 /* passaggio dell'host. epoch cresce a ogni passaggio; wait da quando si aspetta l'erede; skip gli eredi che non hanno risposto;
@@ -11,7 +11,7 @@ let epoch=0,wait=0,lapse=-1e9,last=0,gone='';const skip=new Set(),met=new Set();
 /* ora della festa: decide dove stanno mongolfiere, trenino, auto e giostre. Ognuno parte dalla propria, poi chi entra segue quella di chi ospita:
    wo scarto dal mio orologio, ho scarto dichiarato da chi ospita. Se la stanza passa di mano il nuovo host tiene l'ora che aveva già */
 let wo=Date.now()%864e5-performance.now(),ho=null,hl=0;
-const clock=()=>{const t=now();if(role==='guest'&&ho!==null){const h=pals.get(ids.get(host));if(h?.ok){const d=h.off+ho-wo;wo+=Math.abs(d)>1500?d:d*Math.min(1,(t-hl)/700)}}hl=t;return(t+wo)/1000};
+const clock=()=>{const t=now();if(role==='guest'&&ho!==null){const h=pals.get(ids.get(host));if(h?.ok){const d=h.off+ho-wo;wo+=Math.abs(d)>1500?d:d*Math.min(1,(t-hl)/700)}}hl=t;return(t+wo)/1000},hold=T=>{/* fuori da una stanza l'ora si può fermare */if(!live())wo=T*1000-now()};
 const on={},pals=new Map(),ids=new Map(),gate=new Map(),lastSeq=new Map(),enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const say=(k,v,bad)=>on.status?.(k,v,bad),nm=s=>Store.name(s)||I18n.t('mp.pilot');
 /* ---- controlli sui pacchetti ---- */
@@ -58,10 +58,12 @@ function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now()
   for(const q of L){if(q[1]===myId)continue;const o=pals.get(q[0]);if(o&&o.k===q[1])continue;if(o)drop(q[0],1);add(q[0],q[1],q[2]);on.join?.(q[2]);sync(1)}for(const[k,o]of[...pals])if(!L.some(q=>q[1]===o.k))drop(k);
   ho=o;const h=ids.get(host),hp=pals.get(h);if(hp){hp.at=t;hp.gr=0}if(JSON.stringify(w)!==JSON.stringify(W)){W=w;on.world?.(W)}return}
  if(!p)return;p.at=t;p.gr=0;
- if(m.t==='s'){if(!bucket('s'+i,28,40)||!num(m.c))return;const s=state(m.d);if(s&&m.c>p.st){s.c=m.c;p.st=m.c;p.s=s}return}
+ if(m.t==='s'){if(!bucket('s'+i,28,40)||!num(m.c))return;const s=state(m.d);if(s&&m.c>p.st){s.c=m.c;p.st=m.c;p.s=s;if(s.fl&32)p.gun=t}return}
  /* orologi: chi riceve un ping risponde con il proprio tempo; vale la misura col giro più breve */
  if(m.t==='p'){if(num(m.c)&&bucket('p'+i,3,6))out({t:'o',to:i,a:m.c,c:r2(t)});return}
  if(m.t==='o'){if(m.to!==me||!num(m.a)||!num(m.c)||m.a>t||t-m.a>4000)return;const r=t-m.a;p.pk.push([r,m.c-(m.a+t)/2]);if(p.pk.length>8)p.pk.shift();const b=p.pk.reduce((x,y)=>y[0]<x[0]?y:x);p.rtt=b[0];p.off=b[1];p.ok=true;return}
+ /* missile distrutto a colpi: un limite suo, così non finisce nella coda dei colpi */
+ if(m.t==='z'){if(bucket('z'+i,2,12)&&int(m.n)&&int(m.by)&&m.by>=0&&m.by<CAP&&m.by!==i)on.mdown?.(i,m.by,m.n);return}
  if(!bucket('e'+i,8,12))return;
  if(m.t==='x'){const h=id===host;if(h)gone=p.n;drop(i);if(role==='host')tell();else if(h)succ();return}
  if(m.t==='h'){if(m.to===me&&num(m.d))on.hit?.(i,cl(m.d,1,40));return}
@@ -69,8 +71,6 @@ function read(id,m){const i=ids.get(id),p=i===undefined?null:pals.get(i),t=now()
  /* missile: partenza dichiarata da chi lancia, esito deciso da chi è inseguito */
  if(m.t==='m'){const v=q=>Array.isArray(q)&&q.length===3&&q.every(num);if(bucket('m'+i,.4,5)&&int(m.n)&&m.n>=0&&m.n<1e6&&int(m.to)&&m.to>=0&&m.to<CAP&&m.to!==i&&v(m.p)&&v(m.v)&&num(m.c)&&Math.hypot(...m.v)<70)on.missile?.(i,m.n,m.to,m.p.map(q=>cl(q,-2300,2300)),m.v,cl(t+p.off-m.c,0,400));return}
  if(m.t==='e'){if(int(m.n)&&int(m.by)&&m.by>=0&&m.by<CAP&&m.by!==i)on.mres?.(i,m.by,m.n,m.h===1);return}
- /* missile distrutto a colpi */
- if(m.t==='z'){if(int(m.n)&&int(m.by)&&m.by>=0&&m.by<CAP&&m.by!==i)on.mdown?.(i,m.by,m.n);return}
  /* urto in volo: normale e impulso calcolati da chi se ne accorge per primo */
  if(m.t==='c'){if(m.to===me&&Array.isArray(m.n)&&m.n.length===3&&m.n.every(num)&&num(m.j)&&num(m.v)&&Math.abs(Math.hypot(...m.n)-1)<.02)on.bump?.(i,m.n,cl(m.j,0,60),cl(m.v,0,120))}}
 const sync=n=>{for(let k=0;k<(n?4:1);k++)setTimeout(()=>{if(role&&role!=='joining')out({t:'p',c:r2(now())})},k*280)};
@@ -93,7 +93,7 @@ async function join(c,n){c=clean(c);if(!valid(c)){say('mp.s.badcode',null,1);ret
  dial(g,()=>{if(role!=='joining'){out({t:'a'});return}let k=0;const hi=()=>{if(role!=='joining')return clearInterval(joinT);if(++k>5)return quit('mp.s.none',null,1);out({t:'hi',n:name})};clearInterval(joinT);hi();joinT=setInterval(hi,1500)},()=>quit('mp.s.relay',null,1))}
 const live=()=>role==='host'||role==='guest';
 addEventListener('pagehide',()=>quit());
-return{on,clock,host:make,join,quit,clean,valid,LEN,get role(){return live()?role:''},get code(){return live()?code:''},get me(){return me},get pals(){return pals},
+return{on,clock,hold,host:make,join,quit,clean,valid,LEN,get role(){return live()?role:''},get code(){return live()?code:''},get me(){return me},get pals(){return pals},
  send(o){if(live())out({t:'s',c:r2(now()),d:pack(o)})},world(w){W=world(w)||W;if(role==='host')tell()},
  /* colpi a segno: li dichiara chi spara, chi li riceve li verifica e toglie la vita */
  hit(to,d){if(live())out({t:'h',to,d:r2(d)})},kill(by,w){if(live())out({t:'k',by,w:w?1:0})},missile(n,to,p,v){if(live())out({t:'m',n,to,p:p.map(r2),v:v.map(r2),c:r2(now())})},mres(by,n,h){if(live())out({t:'e',by,n,h:h?1:0})},mdown(by,n){if(live())out({t:'z',by,n})},bump(to,n,j,v){if(live())out({t:'c',to,n:n.map(r4),j:r2(j),v:r2(v)})}}})();

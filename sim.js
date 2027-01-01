@@ -14,8 +14,9 @@ ex:{ru:1,v:.75,g:1,f:.3,m:.55,rs:.122,c0:.04,ca:3.9,st:.37,d0:.045,dk:.15,t:9,vp
 mu:{ru:1,v:.9,g:.7,f:.4,m:.75,rs:.144,c0:.14,ca:4,st:.33,d0:.032,dk:.12,t:8.2,vp:30,vr:11,e:.95,a:1.05,y:1,h:.2,gear:1,bat:1.1,hp:140,dih:.9,b:1.2,tq:3,tc:.3}};
 let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
 /* il mondo dice altezza del suolo (y: da che altezza si guarda, conta sotto i ponti e in galleria) e tipo di superficie.
+   nrm: normale già nota in quel punto (la sede dei binari), altrimenti si ricava dalle altezze attorno.
    plat: piattaforma che si muove sotto l'aereo, cioè un treno; e: secondi fra questo passo e l'ultima posizione dei treni */
-const world={th:[],h:()=>0,plat:null,e:0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
+const world={th:[],h:()=>0,nrm:null,plat:null,e:0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
 /* pendenza del terreno: la normale, da quattro altezze attorno al punto. Sotto un grado vale come piano */
 /* armi, un profilo per aereo. gun: canne, danno per colpo, raffiche al secondo, distanza fra le canne, caricatore, ricarica in ms, velocità dei colpi, dispersione, tono dello sparo
    mis: missili a bordo, secondi per agganciare, danno */
@@ -30,7 +31,7 @@ cs:{gun:[1,4.5,9,.05,72,2200,95,.01,.95],mis:[3,1.2,40]},/* più lento, ma con u
 cb:{gun:[1,4.2,10,.05,110,2600,95,.012,.92],mis:[2,1.15,42]},/* caricatore enorme: tiene tutti lontani */
 al:{gun:[1,13,2.6,.05,14,2100,160,.0018,.62],mis:[2,.95,42]}};/* tiratore: pochi colpi, precisi e pesanti */
 for(const k in ARM)Object.assign(PL[k],ARM[k]);
-const UP=[0,1,0],slope=(x,z,y)=>{const e=.75,h=world.h,a=(h(x-e,z,y)-h(x+e,z,y))/(2*e),b=(h(x,z-e,y)-h(x,z+e,y))/(2*e),l=Math.hypot(a,1,b);return l<1.0002?UP:[a/l,1/l,b/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const UP=[0,1,0],slope=(x,z,y)=>{const R=world.nrm&&world.nrm(x,z,y);if(R)return R[1]>.9998?UP:R;const e=.75,h=world.h,a=(h(x-e,z,y)-h(x+e,z,y))/(2*e),b=(h(x,z-e,y)-h(x,z+e,y))/(2*e),l=Math.hypot(a,1,b);return l<1.0002?UP:[a/l,1/l,b/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), G=9.81;
 /* o: dove scrivere il risultato. I passi di fisica sono 240 al secondo: usano sempre gli stessi vettori, senza crearne di nuovi */
 const rot=(q,v,o)=>{const x=q[0],y=q[1],z=q[2],w=q[3],a=v[0],b=v[1],c=v[2],tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);
