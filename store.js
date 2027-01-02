@@ -21,7 +21,8 @@ const S={
  /* video: milioni di bit al secondo, fotogrammi al secondo, altezza, secondi massimi, dove salvare */vbit:one('8','4','8','16','24'),vfps:one('60','30','60'),vres:one('1080','720','1080','native'),vmax:one('60','30','60','120','180','300'),vsave:one('down','down','ask','dir'),
  invert:{d:[false,false,false,false],ok:v=>Array.isArray(v)&&v.length===4&&v.every(x=>typeof x==='boolean')?[...v]:undefined},throttleStays:bool(false),
  name:{d:'',ok:v=>typeof v==='string'?name(v):undefined},first:bool(true),
- /* ultime regole scelte per una stanza */room:{d:null,ok:v=>{const i=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;return v&&typeof v==='object'&&['giorno','tramonto','sera'].includes(v.t)&&[0,2,4,6.5].includes(v.w)&&i(v.e,0,1)&&i(v.g,0,2)&&i(v.n,0,3)&&i(v.l,0,2)&&i(v.c,2,4)&&i(v.b,0,1)?{t:v.t,w:v.w,e:v.e,g:v.g,n:v.n,l:v.l,c:v.c,b:v.b}:undefined}},best:int(0,0,1e9)};
+ /* ultima partita preparata: squadre, minuti, ripartenza */match:{d:{f:0,d:5,z:1},ok:v=>v&&typeof v==='object'&&[0,2,3].includes(v.f)&&[3,5,10].includes(v.d)&&(v.z===0||v.z===1)?{f:v.f,d:v.d,z:v.z}:undefined},
+ /* ultime regole scelte per una stanza */room:{d:null,ok:v=>{const i=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;return v&&typeof v==='object'&&['giorno','tramonto','sera'].includes(v.t)&&[0,2,4,6.5].includes(v.w)&&i(v.e,0,1)&&i(v.g,0,2)&&i(v.n,0,3)&&i(v.l,0,2)&&i(v.c,2,6)&&i(v.b,0,1)?{t:v.t,w:v.w,e:v.e,g:v.g,n:v.n,l:v.l,c:v.c,b:v.b}:undefined}},best:int(0,0,1e9)};
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:null}catch{return null}},raw=k=>{try{return localStorage.getItem(k)}catch{return null}};
 /* prima versione del gioco: si recupera quello che ha ancora senso, poi le vecchie voci spariscono */
 const OLD=['f22sim','f22keys','f22rec','f22first','f22best','f22tier','f22nome','f22inv0','f22inv1','f22inv2','f22inv3'];

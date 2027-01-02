@@ -3,8 +3,8 @@
    (l'ora della festa è registrata anche lei) e da qualunque punto di vista. Qui non si tocca né la scena né l'interfaccia. */
 const Replay=(()=>{
 const HZ=60,PLK=['f22','tr','cs','cb','ex','mu','ac','al','av'],MODE=['hand','ground','fly','crash'],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-/* una riga: il mio aereo (O numeri), fino a tre amici (M ciascuno), fino a quattro missili (K ciascuno) */
-const O=20,NM=3,M=20,NK=4,K=7,ROW=O+NM*M+NK*K,NE=49152,EW=12;
+/* una riga: il mio aereo (O numeri), fino a cinque amici (M ciascuno), fino a otto missili (K ciascuno) */
+const O=20,NM=5,M=20,NK=8,K=7,ROW=O+NM*M+NK*K,NE=49152,EW=12;
 let D=null,T=null,WT=null,EV=null,CT=null,CS=null,n=0,cap=0,ne=0,on=false,rt=0,nx=0,max=60;
 const start=sec=>{max=sec;const q=Math.ceil(sec*HZ)+120;if(q!==cap){cap=q;D=new Float32Array(cap*ROW);T=new Float64Array(cap);WT=new Float64Array(cap);CT=new Float32Array(cap*6);CS=new Uint8Array(cap)}EV=EV||new Float32Array(NE*EW);CS.fill(0);n=ne=0;rt=nx=0;ic=0;sh.length=0;on=true};
 const stop=()=>{on=false};
@@ -13,7 +13,7 @@ const tick=(dt,S,I,G,ML,MS,wT)=>{if(!on)return false;rt+=dt;if(rt<nx)return fals
  const o=n*ROW,p=S.p,q=S.q,v=S.v;let cut=0;if(n){const a=o-ROW,h=rt-T[n-1],d=Math.hypot(p[0]-D[a],p[1]-D[a+1],p[2]-D[a+2]),V=Math.max(Math.hypot(v[0],v[1],v[2]),Math.hypot(D[a+7],D[a+8],D[a+9]));if(d>(V+10)*h*1.8+.8||PLK[D[a+17]]!==G.pl)cut=128}
  T[n]=rt;WT[n]=wT;D[o]=p[0];D[o+1]=p[1];D[o+2]=p[2];D[o+3]=q[0];D[o+4]=q[1];D[o+5]=q[2];D[o+6]=q[3];D[o+7]=v[0];D[o+8]=v[1];D[o+9]=v[2];D[o+10]=S.pw;D[o+11]=S.bo;D[o+12]=S.el;D[o+13]=S.ail;D[o+14]=I.lx;D[o+15]=S.al||0;D[o+16]=S.hp;D[o+17]=PLK.indexOf(G.pl);
  D[o+18]=Math.max(0,MODE.indexOf(S.mode))|(G.led?8:0)|(G.smoke?16:0)|(S.hit?.shot||S.hit?.boom?32:0)|(S.hit?.sf==='acqua'?64:0)|cut;D[o+19]=I.wind;
- for(let i=0;i<NM;i++){const a=o+O+i*M,m=ML[i];if(!m||!m.on){D[a]=-1;continue}D[a]=m.id;for(let k=0;k<3;k++){D[a+1+k]=m.p[k];D[a+8+k]=m.v[k]}for(let k=0;k<4;k++)D[a+4+k]=m.q[k];D[a+11]=m.pw;D[a+12]=m.bo;D[a+13]=m.el;D[a+14]=m.ail;D[a+15]=m.lx||0;D[a+16]=m.hp;D[a+17]=PLK.indexOf(m.pl);D[a+18]=(m.fly?1:0)|(m.crash?2:0)|(m.led?4:0)|(m.smoke?8:0)|(m.bm?16:0);D[a+19]=m.al||0}
+ for(let i=0;i<NM;i++){const a=o+O+i*M,m=ML[i];if(!m||!m.on){D[a]=-1;continue}/* numero del pilota e, sopra, la sua squadra */D[a]=m.id+8*(m.tm||0);for(let k=0;k<3;k++){D[a+1+k]=m.p[k];D[a+8+k]=m.v[k]}for(let k=0;k<4;k++)D[a+4+k]=m.q[k];D[a+11]=m.pw;D[a+12]=m.bo;D[a+13]=m.el;D[a+14]=m.ail;D[a+15]=m.lx||0;D[a+16]=m.hp;D[a+17]=PLK.indexOf(m.pl);D[a+18]=(m.fly?1:0)|(m.crash?2:0)|(m.led?4:0)|(m.smoke?8:0)|(m.bm?16:0);D[a+19]=m.al||0}
  for(let i=0;i<NK;i++){const a=o+O+NM*M+i*K,m=MS[i];if(!m||m.pend){D[a]=-1;continue}D[a]=m.n*8+(m.by||0);for(let k=0;k<3;k++){D[a+1+k]=m.p[k];D[a+4+k]=m.v[k]}}
  n++;return false};
 /* cose che succedono una volta: [tempo, tipo, x y z, vx vy vz, tre numeri, fine] */
@@ -30,17 +30,17 @@ const quat=(a,b,u,o)=>{const s=D[a]*D[b]+D[a+1]*D[b+1]+D[a+2]*D[b+2]+D[a+3]*D[b+
 /* posizione del mio aereo al tempo t, e solo quella */
 const pos=(t,o)=>{t=cl(t,T[0],dur());const i=row(t),a=i*ROW,b=a+ROW,h=T[i+1]-T[i]||1,u=D[b+18]&128?0:cl((t-T[i])/h,0,1);for(let k=0;k<3;k++)o[k]=h<.3?herm(D[a+k],D[b+k],D[a+7+k],D[b+7+k],h,u):D[a+k]+(D[b+k]-D[a+k])*u;return o};
 const S={p:[0,0,0],q:[0,0,0,1],v:[0,0,0],w:[0,0,0],pw:0,bo:0,el:0,ail:0,al:0,hp:100,V:0,mode:'fly',flown:true,hit:null,pl:'f22',lx:0,led:true,smoke:false,wind:0,wT:0},HB={boom:true},HW={sf:'acqua'},HN={};
-const mk=()=>({id:0,on:true,p:[0,0,0],q:[0,0,0,1],v:[0,0,0],pw:0,bo:0,el:0,ail:0,lx:0,al:0,hp:100,pl:'f22',fly:true,crash:false,led:true,smoke:false,bm:false,pz:false,V:0}),MP=[mk(),mk(),mk()],mates=[],KP=Array.from({length:NK},()=>({k:0,p:[0,0,0],v:[0,0,0],sm:0})),missiles=[];
+const mk=()=>({id:0,on:true,p:[0,0,0],q:[0,0,0,1],v:[0,0,0],pw:0,bo:0,el:0,ail:0,lx:0,al:0,hp:100,pl:'f22',fly:true,crash:false,led:true,smoke:false,bm:false,pz:false,V:0}),MP=Array.from({length:NM},mk),mates=[],KP=Array.from({length:NK},()=>({k:0,p:[0,0,0],v:[0,0,0],sm:0})),missiles=[];
 /* tutto lo stato al tempo t, sempre negli stessi oggetti */
 const at=t=>{t=cl(t,T[0],dur());const i=row(t),a=i*ROW,b=a+ROW,h=T[i+1]-T[i]||1,u0=cl((t-T[i])/h,0,1),cut=D[b+18]&128,u=cut?0:u0,L=k=>D[a+k]+(D[b+k]-D[a+k])*u;
  for(let k=0;k<3;k++){S.p[k]=h<.3?herm(D[a+k],D[b+k],D[a+7+k],D[b+7+k],h,u):L(k);S.v[k]=L(7+k)}quat(a+3,b+3,u,S.q);S.pw=L(10);S.bo=L(11);S.el=L(12);S.ail=L(13);S.lx=L(14);S.al=L(15);S.hp=L(16);S.pl=PLK[D[a+17]]||'f22';const f=D[a+18];S.mode=MODE[f&7]||'fly';S.led=!!(f&8);S.smoke=!!(f&16);S.hit=S.mode==='crash'?f&32?HB:f&64?HW:HN:null;S.wind=D[a+19];S.V=Math.hypot(S.v[0],S.v[1],S.v[2]);{const d=WT[i+1]-WT[i];S.wT=WT[i]+(Math.abs(d)<1?d*u0:0)}
- mates.length=0;for(let j=0;j<NM;j++){const c=a+O+j*M,id=D[c];if(id<0)continue;let e=b+O+j*M;if(D[e]!==id)e=c;const m=MP[j];m.id=id;const far=Math.hypot(D[e+1]-D[c+1],D[e+2]-D[c+2],D[e+3]-D[c+3])>6,w=far?0:u0,Q=k=>D[c+k]+(D[e+k]-D[c+k])*w;for(let k=0;k<3;k++){m.p[k]=Q(1+k);m.v[k]=Q(8+k)}quat(c+4,e+4,w,m.q);m.pw=Q(11);m.bo=Q(12);m.el=Q(13);m.ail=Q(14);m.lx=Q(15);m.hp=Q(16);m.pl=PLK[D[c+17]]||'f22';const g=D[c+18];m.fly=!!(g&1);m.crash=!!(g&2);m.led=!!(g&4);m.smoke=!!(g&8);m.bm=!!(g&16);m.al=D[c+19];m.V=Math.hypot(m.v[0],m.v[1],m.v[2]);mates.push(m)}
+ mates.length=0;for(let j=0;j<NM;j++){const c=a+O+j*M,id=D[c];if(id<0)continue;let e=b+O+j*M;if(D[e]!==id)e=c;const m=MP[j];m.id=id&7;m.tm=id>>3;const far=Math.hypot(D[e+1]-D[c+1],D[e+2]-D[c+2],D[e+3]-D[c+3])>6,w=far?0:u0,Q=k=>D[c+k]+(D[e+k]-D[c+k])*w;for(let k=0;k<3;k++){m.p[k]=Q(1+k);m.v[k]=Q(8+k)}quat(c+4,e+4,w,m.q);m.pw=Q(11);m.bo=Q(12);m.el=Q(13);m.ail=Q(14);m.lx=Q(15);m.hp=Q(16);m.pl=PLK[D[c+17]]||'f22';const g=D[c+18];m.fly=!!(g&1);m.crash=!!(g&2);m.led=!!(g&4);m.smoke=!!(g&8);m.bm=!!(g&16);m.al=D[c+19];m.V=Math.hypot(m.v[0],m.v[1],m.v[2]);mates.push(m)}
  missiles.length=0;for(let j=0;j<NK;j++){const c=a+O+NM*M+j*K,id=D[c];if(id<0)continue;/* si riconosce dal numero: nella riga dopo può stare in un altro posto */let e=-1;for(let z=0;z<NK&&e<0;z++)if(D[b+O+NM*M+z*K]===id)e=b+O+NM*M+z*K;const m=KP[j];if(m.k!==id){m.k=id;m.sm=0}for(let k=0;k<3;k++){m.v[k]=D[c+4+k];m.p[k]=e<0?D[c+1+k]+m.v[k]*u0*h:D[c+1+k]+(D[e+1+k]-D[c+1+k])*u0}missiles.push(m)}
  return S};
 /* colpi in volo al tempo t */
-const sh=[],SP=Array.from({length:96},()=>({p:[0,0,0],v:[0,0,0],t:0,c:[0,0,0]}));
+const sh=[],SP=Array.from({length:224},()=>({p:[0,0,0],v:[0,0,0],t:0,c:[0,0,0]}));
 const evAt=t=>{/* primo evento dopo t */let a=0,b=ne;while(a<b){const m=a+b>>1;EV[m*EW]<=t?a=m+1:b=m}return a};
-const shots=t=>{sh.length=0;for(let i=evAt(t)-1;i>=0&&sh.length<96;i--){const o=i*EW,d=t-EV[o];if(d>1.4)break;if(EV[o+1]!==SHOT||t>EV[o+11])continue;const b=SP[sh.length];b.t=d;for(let k=0;k<3;k++){b.v[k]=EV[o+5+k];b.p[k]=EV[o+2+k]+b.v[k]*d;b.c[k]=EV[o+8+k]}sh.push(b)}return sh};
+const shots=t=>{sh.length=0;for(let i=evAt(t)-1;i>=0&&sh.length<224;i--){const o=i*EW,d=t-EV[o];if(d>1.4)break;if(EV[o+1]!==SHOT||t>EV[o+11])continue;const b=SP[sh.length];b.t=d;for(let k=0;k<3;k++){b.v[k]=EV[o+5+k];b.p[k]=EV[o+2+k]+b.v[k]*d;b.c[k]=EV[o+8+k]}sh.push(b)}return sh};
 /* eventi accaduti fra due istanti, in ordine */
 const P3=[0,0,0],V3=[0,0,0],fire=(a,b,f)=>{for(let i=evAt(a);i<ne;i++){const o=i*EW;if(EV[o]>b)break;for(let k=0;k<3;k++){P3[k]=EV[o+2+k];V3[k]=EV[o+5+k]}f(EV[o+1],P3,V3,EV[o+8],EV[o+9],EV[o])}};
 

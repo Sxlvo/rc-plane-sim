@@ -32,7 +32,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - a full map with places and friends
 - automatic graphics quality that keeps the flight smooth on slower devices, plus a Lightest mode without 3D clouds and effects for old computers and a render distance setting (near, medium, far, maximum) that never changes what you can hit
 - record a flight without losing a single frame: only the telemetry is stored, then a drone cameraman (flown by you or automatic) films it again from outside and exports an MP4
-- online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
+- online flying with friends, up to 6 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file
 - a video mode (H) that hides everything on screen for clean clips
 - on-screen sticks, keyboard, PS5 controller with vibration and adaptive triggers, or the real F22S transmitter with a USB receiver
@@ -108,23 +108,35 @@ Then open the menu and choose **Watch the clip from the drone** (not while in co
 
 The creator can change the rules at any time and everyone follows at once. If the creator leaves, the room stays open and the next pilot takes over; the link keeps working.
 
+### Matches
+
+A room is free flight by default: fly, shoot and score with no timer, for as long as you like. Whenever you want, the host can set up a deathmatch:
+
+- everyone for themselves, two teams or three, with any number of pilots on each side (2v1 works too). Teams are dealt evenly; the host can move anyone, and each pilot can switch team before the start
+- 3, 5 or 10 minutes with endless lives. Most kills wins and points break a tie
+- no friendly fire and no missile lock on your own team
+- whoever joins late goes to the smallest team. If someone leaves, their kills still count, and if the host leaves the match carries on
+- the result goes out once, from the host, so everyone sees the same table. Then a rematch, or back to free flight in the same room
+
 ### How it connects
 
 There is no peer-to-peer connection and no WebRTC, so pilots never learn each other's IP address. Everyone opens a secure WebSocket (WSS) to the same public MQTT relay and talks through it.
 
 - The 8-character room code is turned into an AES-GCM key and a random-looking channel name with PBKDF2. The code itself is never sent to the relay, which only carries encrypted bytes. Like any website, the relay does see the address of whoever connects to it.
 - Every packet is authenticated, checked for type and range, protected against replay and rate limited. Malformed packets are dropped.
-- Anyone who has the code can join and could send false positions or hits, so share the link only with people you want to fly with.
+- Anyone who has the code can join and could send false positions or hits, so share the link only with people you want to fly with. Kills are declared by the pilot who was shot down and match rules come only from the host.
 - Creating a room opens every relay at once and picks the one that echoes a message fastest. The first letter of the code tells the others which relay it was. A ping between two pilots crosses the relay twice, so a distant relay costs double.
+- Public relays accept about 10 packets a second from each pilot and drop the rest. So everything a pilot has to say travels together: each packet carries the latest position, in 62 bytes, plus any pending messages, and the game stays at 9 a second (`rate` in `config.js`).
 - The relays are free public ones, with no uptime promise. To use your own, put its `wss://` address in `config.js` and in the `connect-src` rule at the top of `index.html`.
 
 ## Files
 
 | File | Contents |
 | --- | --- |
-| `config.js` | relay addresses |
+| `config.js` | relay addresses and packet rate |
 | `i18n.js` | every text, in English and Italian |
 | `store.js` | saved settings, validated when read |
+| `match.js` | teams, match clock, scores and results |
 | `dualsense.js` | optional PS5 adaptive triggers and light bar over WebHID |
 | `replay.js` | flight recorder, playback, free drone and automatic cameraman |
 | `video.js` | MP4 writer, encoding, saving to a folder or to the downloads |
