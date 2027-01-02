@@ -41,9 +41,35 @@ const side=(p=S.p)=>{try{return R3.project(p).x*.7}catch{return 0}},camD=p=>{try
 
 /* ---------- registrazione: in volo solo numeri (replay.js), il video nasce dopo ---------- */
 const mmss=v=>{const q=Math.max(0,Math.floor(v+1e-6));return Math.floor(q/60)+':'+String(q%60).padStart(2,'0')};
-const recUI=()=>{const v=Replay.on;$('rec').hidden=!v;$('app').classList.toggle('recs',v);$('regB').textContent=t(v?'set.rec.s':'set.rec.b');const h=!Replay.has;$('hRep').hidden=$('rpO').hidden=h;if(!h)$('hRepV').textContent=$('rpOB').textContent=mmss(Math.round(Replay.dur()))};let recT=-1;
+const mm2=v=>mmss(v).padStart(5,'0');let recT=-1;
+/* due registrazioni, mai insieme: il volo (solo numeri, poi il drone) e lo schermo (quello che si vede). SCR.on: 1 si prepara, 2 registra */
+const SCR={on:0,id:0,t:0,max:0,r:null,B:null,nm:'',say:''},recNow=()=>Replay.on?'d':SCR.on?'s':'';
+const recUI=()=>{const k=recNow();$('rec').hidden=!k;$('app').classList.toggle('recs',!!k);if(k)tx($('recK'),t('rec.k.'+k));
+ for(const[q,a,b]of[['d','reg','hRd'],['s','sreg','hRs']]){$(a+'B').textContent=t(k===q?'set.rec.s':'set.rec.b');$(b).textContent=t((k===q?'home.stop.':'home.rec.')+q);$(b).classList.toggle('on',k===q);$(a).disabled=$(b).disabled=!!k&&k!==q}
+ $('zN').textContent=SCR.say;$('zN').hidden=!SCR.say;$('zA').hidden=!SCR.B;const h=!Replay.has;$('hRep').hidden=$('rpO').hidden=h;if(!h)$('hRepV').textContent=$('rpOB').textContent=mmss(Math.round(Replay.dur()))};
+const recTick=v=>{const q=Math.floor(v);if(q!==recT){recT=q;tx($('recT'),mm2(q))}},recGo=()=>{recT=-1;recTick(0);recUI();beep()};
 const recEnd=full=>{Replay.stop();recUI();beep();flash(Replay.has?t(full?'rec.full':'rec.done',{d:mmss(Math.round(Replay.dur()))}):t('rec.short'))};
-const record=()=>{if(RP.on)return;if(Replay.on)return recEnd();if(!R3)return;if(open()){if(G.title)play();else closeMenu()}Replay.start(+Store.get('vmax'));recT=-1;recUI();beep();flash(t('rec.on',{d:mmss(+Store.get('vmax'))}))};$('reg').onclick=$('rec').onclick=record;
+const recOut=()=>{if(open()){if(G.title)play();else closeMenu()}};
+const recDrone=()=>{if(RP.on||!R3)return;if(Replay.on)return recEnd();if(SCR.on)return;recOut();Replay.start(+Store.get('vmax'));recGo();flash(t('rec.on',{d:mmss(+Store.get('vmax'))}))};
+/* schermo: R3 passa l'immagine appena disegnata, senza HUD né menu. In pausa il tempo del video si ferma */
+const recScreen=async()=>{if(RP.on||!R3)return;if(SCR.on)return scrEnd();if(Replay.on)return;const id=++SCR.id;recOut();SCR.on=1;SCR.t=0;SCR.max=+Store.get('smax');SCR.B=null;SCR.say='';recGo();let r=null;
+ try{const q=vSize('s'),k=await Video.kind(q.w,q.h,q.f||hz(),q.b,true);if(k){SCR.ext=k.ext;r=await Video.screen(k,{w:q.w,h:q.h,fps:q.f,bits:q.b})}}catch(e){console.error('video',e)}
+ if(SCR.id!==id||SCR.on!==1){r?.stop();return}if(!r){SCR.on=0;recUI();scrSay('rp.x.no');return}
+ SCR.r=r;SCR.on=2;flash(t('scr.on',{d:mmss(SCR.max)}))};
+const scrSay=(k,v)=>{SCR.say=t(k,v);flash(SCR.say);recUI()},grab=c=>SCR.r?.grab(c,SCR.t);
+/* si può fermare dal controller o da sola alla durata massima: nessun clic, quindi niente finestre di salvataggio. Il file resta qui finché non se ne registra un altro */
+const scrEnd=async full=>{const r=SCR.r,on=SCR.on,d=SCR.t,id=SCR.id,nm=vName()+'.'+SCR.ext;if(!on)return;SCR.on=0;SCR.r=null;if(R3)R3.after=null;recUI();beep();if(on<2){scrSay('scr.short');return}r.hold(false);flash(t(full?'scr.full':'scr.wait'));
+ try{const v=await r.stop();if(!v){if(SCR.id===id)scrSay(r.err?'scr.err':'scr.short');return}const w=await Video.save(v.blob,nm,Store.get('ssave'));if(SCR.id!==id)return;SCR.B=v.blob;SCR.nm=nm;scrSay(w.where==='dir'?'scr.dir':'scr.down',{d:w.label||'',t:mmss(Math.round(d)),s:dec(Math.round(v.size/1e5)/10)})}
+ catch(e){console.error('video',e);if(SCR.id===id)scrSay('scr.err')}};
+/* a ogni immagine del gioco, prima del disegno */
+const scrTick=raw=>{if(SCR.on!==2)return;const go=!open()&&!G.pause&&raw>0&&raw<1000;SCR.r.hold(!go);R3.after=go?grab:null;if(SCR.r.err){scrEnd();return}if(!go)return;SCR.t+=raw/1000;if(SCR.t>=SCR.max)scrEnd(1);else recTick(SCR.t)};
+/* Create e F9: se si registra si ferma, altrimenti si sceglie cosa. La scelta dura 4 secondi; RQ.e sono i tasti del controller presi dalla scelta, che non valgono per altro finché non si lasciano */
+const RQ={on:false,tm:0,e:new Set()},rq=v=>{clearTimeout(RQ.tm);RQ.on=v;$('rq').hidden=!v;if(!v)return;tx($('rqA'),gpOn?pname(0):'1');tx($('rqB'),gpOn?pname(2):'2');RQ.tm=setTimeout(()=>rq(false),4000)},rqGo=k=>{rq(false);k==='s'?recScreen():recDrone()};
+const recStop=()=>Replay.on?recEnd():scrEnd(),record=()=>{if(RP.on||!R3)return;if(recNow())recStop();else{rq(!RQ.on);beep()}};
+const rqPad=b=>{for(const i of RQ.e)if(!(b[i]>.5))RQ.e.delete(i);if(!RQ.on)return;for(const[i,k]of[[0,'s'],[2,'d']])if(b[i]>.5&&!pb[i]){RQ.e.add(i);pb[i]=true;rqGo(k);return}};
+$('reg').onclick=$('hRd').onclick=$('rqD').onclick=()=>{rq(false);recDrone()};$('hRs').onclick=$('rqS').onclick=()=>{rq(false);recScreen()};$('rec').onclick=()=>{if(recNow())recStop()};
+$('sreg').onclick=async()=>{/* qui c'è un clic: se la cartella chiede conferma lo fa adesso, non in volo */if(!SCR.on&&Store.get('ssave')==='dir'&&Video.folder.name)await Video.folder.grant();recScreen()};
+$('zA').onclick=async()=>{if(!SCR.B)return;try{const w=await Video.saveAs(SCR.B,SCR.nm);if(w){SCR.say=t('scr.again',{f:w.name});recUI()}}catch(e){console.error('video',e);SCR.say=t('scr.err');recUI()}};
 /* colpi, scintille, scoppi e rottami passano tutti da qui: durante la registrazione se ne prende nota */
 if(R3){const{spark,blast,debris}=R3;R3.spark=(p,k)=>{if(Replay.on)Replay.ev(Replay.SPARK,p,null,Math.max(0,Replay.KIND.indexOf(k)));spark(p,k)};R3.blast=p=>{if(Replay.on)Replay.ev(Replay.BLAST,p);blast(p)};R3.debris=S=>{if(Replay.on)Replay.ev(Replay.WRECK,S.p,S.v,S.hit?.shot||S.hit?.boom?1:0,S.hit?.sf==='acqua'?1:0);debris(S)}}
 
@@ -151,7 +177,7 @@ const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u202f');let tipN
 const TABS=['sim','controls','view','graphics','video','audio','general'],HEAD={result:'mt.over',plane:'plane.title',world:'world.title',friends:'mp.title',settings:'set.title'};let scr='home',tab='sim',staged=true;
 const open=()=>scr!==null,paus=v=>{G.pause=v};
 /* il volo in corso si ferma e basta; prima del lancio si vede l'aereo da vicino; nel titolo si gira sopra la mappa */
-const label=()=>{staged=G.title||pre()||G.over;G.menu=!open()?0:scr==='plane'?1:G.title?2:staged?1:0;$('hSt').textContent=G.title?'':t('home.paused');$('hTag').hidden=!G.title;$('hPlay').textContent=t(G.title?'home.play':G.over?'home.again':staged?'plane.fly':'home.resume');if(!G.title&&staged&&!G.over)$('hPlay').textContent=t('home.play');$('hRe').hidden=G.title||staged;$('hTitle').hidden=G.title;$('hInf').hidden=G.title;if(!G.title)$('hInf').replaceChildren(...[[t('pl.'+G.pl)],[t('map.festa')],[t('hud.tot',{n:fmt(SC.sum)})],...(Net.role?[[t('board.k',{n:G.ko})]]:[])].map(([v])=>el('span',null,v)));$('hSchool').hidden=!G.title;if(scr==='home')$('hTip').textContent=t('tip.'+tipN);$('pT').textContent=HEAD[scr]?t(HEAD[scr]):'';$('pGo').textContent=t(scr==='plane'?'plane.fly':scr==='result'?'mt.fly':'home.play')};
+const label=()=>{staged=G.title||pre()||G.over;G.menu=!open()?0:scr==='plane'?1:G.title?2:staged?1:0;$('hSt').textContent=G.title?'':t('home.paused');$('hTag').hidden=!G.title;$('hPlay').textContent=t(G.title?'home.play':G.over?'home.again':staged?'plane.fly':'home.resume');if(!G.title&&staged&&!G.over)$('hPlay').textContent=t('home.play');$('hRe').hidden=G.title||staged;$('hRec').hidden=G.title;$('hTitle').hidden=G.title;$('hInf').hidden=G.title;if(!G.title)$('hInf').replaceChildren(...[[t('pl.'+G.pl)],[t('map.festa')],[t('hud.tot',{n:fmt(SC.sum)})],...(Net.role?[[t('board.k',{n:G.ko})]]:[])].map(([v])=>el('span',null,v)));$('hSchool').hidden=!G.title;if(scr==='home')$('hTip').textContent=t('tip.'+tipN);$('pT').textContent=HEAD[scr]?t(HEAD[scr]):'';$('pGo').textContent=t(scr==='plane'?'plane.fly':scr==='result'?'mt.fly':'home.play')};
 const go=k=>{tab=k;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.p===k);for(const q of TABS)$('s-'+q).hidden=scr!=='settings'||q!==k;$('body').scrollTop=0;if(k!=='controls'||scr!=='settings'){test(false);capEnd();nst2('')}};
 const test=v=>{G.test=v;press('tst',v)};$('tst').onclick=()=>test(!G.test);$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 const show=k=>{scr=k;$('app').classList.toggle('menu',k!==null);$('home').hidden=k!=='home';$('panel').hidden=!k||k==='home';$('panel').classList.toggle('nar',k==='plane');$('tabs').hidden=k!=='settings';for(const q of['plane','world','friends','result'])$('s-'+q).hidden=q!==k;$('pFoot').hidden=!(k==='plane'||k==='result'||k==='friends'&&Net.role);go(tab);label();if(k==='home'){$('hPlay').focus({preventScroll:true});pick1($('hPlay'))}else if(k)$('pBack').focus({preventScroll:true})};
@@ -210,7 +236,7 @@ const saveK=()=>{Store.set('keys',{...BK});Store.set('pads',{...BP});Store.set('
 const KN={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Equal:'+',Minus:'−',Backspace:'⌫'},KT=['Space','Enter','ShiftLeft','ShiftRight'],kname=c=>!c?'–':KT.includes(c)?t('key.'+c):KN[c]||KL[c]||(/^Numpad/.test(c)?t('key.num',{k:c.slice(6)==='Enter'?t('key.Enter'):c.slice(6)}):c.replace(/^(Key|Digit)/,''));
 const PSN=['✕','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →','PS','Touchpad'],XBN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','D-pad ↑','D-pad ↓','D-pad ←','D-pad →','Xbox','Share'],pname=i=>i==null?'–':(ps?PSN:XBN)[i];
 const kn=a=>kname(BK[a]),/* R3 lancia missili come prima, finché non gli si dà un altro compito; ✕ in volo arma l'ACRO se l'ACRO non ha un tasto suo */
- r3=()=>!byP(11)&&BP.mis!=null&&BP.mis!==11,pn=a=>a==='stunt'&&BP.stunt==null?pname(BP.go):pname(BP[a])+(a==='mis'&&r3()?' / '+pname(11):''),byK=c=>AL.find(a=>BK[a[0]]===c)?.[0],byP=i=>AL.find(a=>BP[a[0]]===i)?.[0],KH=a=>!!(BK[a]&&kb[BK[a]]),PH=a=>gpOn&&!G.test&&BP[a]!=null&&!!pb[BP[a]],key=s=>el('kbd',null,s);
+ r3=()=>!byP(11)&&BP.mis!=null&&BP.mis!==11,pn=a=>a==='stunt'&&BP.stunt==null?pname(BP.go):pname(BP[a])+(a==='mis'&&r3()?' / '+pname(11):''),byK=c=>AL.find(a=>BK[a[0]]===c)?.[0],byP=i=>AL.find(a=>BP[a[0]]===i)?.[0],KH=a=>!!(BK[a]&&kb[BK[a]]),PH=a=>gpOn&&!G.test&&BP[a]!=null&&!!pb[BP[a]]&&!RQ.e.has(BP[a]),key=s=>el('kbd',null,s);
 /* tabella dei comandi: si clicca una casella e si preme il nuovo tasto. Se era già usato, le due azioni se lo scambiano */
 const SA={up:'L ↑',dn:'L ↓',yl:'L ←',yr:'L →',pu:'R ↓',pd:'R ↑',rl:'R ←',rr:'R →'};/* dove un comando sta sulle levette */let CAP=null;const keyUI=()=>{$('kbT').replaceChildren(...ACT.flatMap(([g,L])=>[el('h3',null,t('act.g.'+g)),...L.map(([a])=>el('div',{class:'kr',data:{p:(a==='stunt'?BP.stunt??BP.go:BP[a])??''}},el('span',null,an(a)),el('button',{data:{a,d:'k'},'aria-label':t('cap.aria.k',{a:an(a),k:kn(a)})},kn(a)),el('button',{data:{a,d:'p'},'aria-label':t('cap.aria.p',{a:an(a),k:pn(a)})},BP[a]==null&&SA[a]||pn(a))))]));$('kT').replaceChildren(key(kn('up')),key(kn('dn')));$('kS').replaceChildren(...['rl','pd','pu','rr'].map(a=>key(kn(a))));kh=''};
 const cell=(a,d)=>$('kbT').querySelector(`[data-a="${a}"][data-d="${d}"]`),capEnd=()=>{if(!CAP)return;const{a,d}=CAP;CAP=null;$('capS').hidden=true;keyUI();cell(a,d)?.focus({preventScroll:true})};
@@ -222,6 +248,7 @@ const ARR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 addEventListener('keydown',e=>{if(CAP){e.preventDefault();e.stopPropagation();if(e.repeat)return;if(e.code==='Escape'){capEnd();nst2('');return}if(CAP.d!=='k')return;if(e.code==='Backspace'){assign(CAP.a,'k',null);return}if(!Store.okKey(e.code)){nst2(t('cap.res'));return}if(e.key.length===1&&e.key!==' ')KL[e.code]=e.key.toUpperCase();assign(CAP.a,'k',e.code);return}
  if(e.ctrlKey||e.metaKey||e.altKey||!$('load').hidden)return;
  if(RP.on){rpKey(e);return}
+ if(RQ.on&&!open()){const c=e.code,k=/^(Digit|Numpad)1$/.test(c)?'s':/^(Digit|Numpad)2$/.test(c)?'d':'';if(k||c==='Escape'){e.preventDefault();if(!e.repeat)k?rqGo(k):rq(false);return}}
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat)bigOn?bigMap(false):toggle();return}
  if(bigOn){const c=e.code;if(ARR[c]){bigPan(...ARR[c]);e.preventDefault()}else if(e.key==='+'||c==='Equal')bigZ(.8);else if(e.key==='-'||c==='Minus')bigZ(1.25);else if(c===BK.map&&!e.repeat)bigMap(false);return}
  if(open()){const q=e.target;if(q.tagName==='INPUT'&&/text|search|^$/.test(q.type))return;if(ARR[e.code]){e.preventDefault();nav(...ARR[e.code])}else if(e.code==='Enter'&&!box0().contains(q))play();return}
@@ -264,10 +291,10 @@ function pads(dt){let g=null;try{g=[...navigator.getGamepads()].find(p=>p&&p.con
   pst(t(blocked?'ctl.blocked':'ctl.none'));return}
  if(REAL.test(g.id)&&g.mapping!=='standard'){if(gpo!==g.id){gpo=g.id;rl=[];flash(t('msg.recvon'))}realTx(g);return}
  gpo=g;if(!gpOn){gpOn=true;ps=/054c|dualsense|dualshock|wireless controller|playstation/i.test(g.id)||!/xbox|045e/i.test(g.id);panel(false);padN=g.id.replace(/\(.*/,'').trim().slice(0,40);keyUI();flash(t('msg.padon',{k:pname(9)}));pb=norm(g).b.map(v=>v>.5)}
- pst(t('ctl.found',{n:padN}));const{b,a}=norm(g),z=(v,d=.1)=>Math.abs(v||0)<d?0:(v-Math.sign(v)*d)/(1-d),busy=open()||bigOn;
+ pst(t('ctl.found',{n:padN}));const{b,a}=norm(g),z=(v,d=.1)=>Math.abs(v||0)<d?0:(v-Math.sign(v)*d)/(1-d),busy=open()||bigOn;rqPad(b);const bv=i=>RQ.e.has(i)?0:b[i]||0;
  if(bigOn){const zx=(b[7]||0)-(b[6]||0);if(Math.abs(zx)>.08)bigZ(Math.exp(-zx*dt*1.6));const u=z(a[0],.15)+z(a[2],.15),w=z(a[1],.15)+z(a[3],.15);if(u||w)bigPan(u*dt*5,w*dt*5)}
  const dl=Store.get('dead'),act=a.some(v=>Math.abs(v)>dl);if(act)seen=true;/* si gioca col controller: via la freccia del mouse, finché non lo si muove */if(act||b.some(v=>v>.5))padCur(1);
- if(!busy){const tg=(b[BP.up]||0)-(b[BP.dn]||0);if(Math.abs(tg)>.05)I.thr=cl(I.thr+tg*dt*1.1,0,1);
+ if(!busy){const tg=bv(BP.up)-bv(BP.dn);if(Math.abs(tg)>.05)I.thr=cl(I.thr+tg*dt*1.1,0,1);
   if(seen){if(!touch.L){I.lx=stk(z(a[0],Math.max(Store.get('dead'),Math.abs(a[1])>.4?.35:.06)),Store.get('sensL'));if($('dir').checked)I.thr=cl((1-a[1])/2,0,1);else I.thr=cl(I.thr-z(a[1],Math.max(dl,.14))*dt*.9,0,1)}
    if(!touch.R&&!['pu','pd','rl','rr'].some(k=>KH(k)||PH(k))){const d=Store.get('dead'),e=Store.get('sensR');I.rx=stk(z(a[2],d),e);I.ry=-stk(z(a[3],d),e)}if(!act&&!$('dir').checked){/* stick lasciati: i comandi tornano esattamente al centro */seen=false;if(!touch.L)I.lx=0;if(!touch.R)I.rx=I.ry=0}}}
  b.forEach((v,i)=>{const p=v>.5,on=p&&!pb[i];pb[i]=p;
@@ -444,7 +471,7 @@ Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||G.arms
  mres:(i,by,k,h)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k&&m.to===i),m=MS.L[j];if(h&&m){const p=mateOf(i)?.p||m.p;R3?.blast(p);fx('scoppio',side(p),camD(p));MS.L.splice(j,1)}else if(m){m.lost=true;m.pend=0}if(by!==Net.me)return;if(h){GN.hm=performance.now();fx('segno');award('pt.mis',60)}else flash(t('ms.miss',{n:nameOf(i)}))},
  /* qualcuno dichiara di aver distrutto un missile a colpi: vale se era a portata e se negli ultimi tre secondi il suo stato diceva che sparava.
     Lo sparo è segnato all'arrivo del pacchetto, non al fotogramma. Niente controllo di mira: un colpo vola più di un secondo, intanto chi spara può aver virato */
- mdown:(i,by,k)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k),m=MS.L[j],a=mateOf(i);if(!m||!a||!G.guns||performance.now()-(Net.pals.get(i)?.gun??-1e9)>3000||Math.hypot(a.p[0]-m.p[0],a.p[1]-m.p[1],a.p[2]-m.p[2])>230)return;if(m.to===Net.me)flash(t('ms.saved',{n:nameOf(i)}));else if(by===Net.me)flash(t('ms.shot',{n:nameOf(i)}));boomM(j)}});
+ mdown:(i,by,k)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k),m=MS.L[j],a=mateOf(i);if(!m||!a||!G.guns||same(i,by)||performance.now()-(Net.pals.get(i)?.gun??-1e9)>3000||Math.hypot(a.p[0]-m.p[0],a.p[1]-m.p[1],a.p[2]-m.p[2])>230)return;if(m.to===Net.me)flash(t('ms.saved',{n:nameOf(i)}));else if(by===Net.me)flash(t('ms.shot',{n:nameOf(i)}));boomM(j)}});
 
 /* ---------- urti in volo fra piloti ----------
    Se ne accorge per primo uno dei due: calcola normale e impulso, applica la sua metà e manda l'altra all'amico.
@@ -549,7 +576,7 @@ const spin=(q,w,t)=>{const h=t/2,[x,y,z,W]=q,[a,b,c]=w;VQ[0]=x+h*(W*a+y*c-z*b);V
 const busy3=n=>{if(!$('load').hidden)ld0=n;return n-ld0<2500};
 /* i tempi del browser tremano di qualche decimo: si segue il ritmo dello schermo e si recupera piano la differenza */
 const clock=raw=>{if(!(raw>0))return 0;if(raw>100){drift=0;return 50}est+=(raw-est)*.04;let d=raw;if(Math.abs(raw-est)<est*.35){d=est+drift*.12;drift=cl(drift+raw-d,-8,8)}else drift=0;return Math.min(d,50)};
-const crash=n=>{G.over=true;G.ov=n;if(mt.ph==='on')G.dth++;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));if(Net.role&&G.guns&&!h.shot&&!h.air&&HL.l>0&&mateOf(HL.i)?.k===HL.k){h.by=nameOf(HL.i);Net.kill(HL.i,HL.w);feed(HL.i,Net.me,HL.w)}HL.l=0;
+const crash=n=>{G.over=true;G.ov=n;if(mt.ph==='on')G.dth++;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));if(Net.role&&G.guns&&!h.shot&&!h.air&&HL.l>0&&!ally(HL.i)&&mateOf(HL.i)?.k===HL.k){h.by=nameOf(HL.i);Net.kill(HL.i,HL.w);feed(HL.i,Net.me,HL.w)}HL.l=0;
  const big=h.shot||h.boom;R3?.debris(S);R3?.shake((big?1.1:.5)/(1+camD(S.p)*.3));fx(big?'esplosione':h.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,big?.9:.5,big?480:300,3)};
 const strike=o=>{S.mode='crash';S.hit={...o,thr:S.pw,al:0,pitch:0,roll:0}};
 function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-pt;pt=n;if(RP.on){replayT(n,raw);return}fps+=(1000/Math.max(raw,1)-fps)*.05;const dt=clock(raw)/1000;/* in pausa da soli si ferma anche il mondo: il treno non scappa da sotto l'aereo. In stanza l'ora è di tutti */if(G.pause&&!Net.role&&!pre()&&wT)Net.hold(wT);else wT=Net.clock();R3?.tick(wT);mtTick(n);
@@ -571,13 +598,13 @@ function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-
   if(G.lesson>=0&&G.bound&&G.lesson<LES.length-1&&LES[G.lesson][0]()){G.lesson++;G.turn=0;beep()}}
  if(R3&&G.q==='auto'&&!document.hidden&&$('load').hidden&&!busy3(n))pace(n-lf);lf=n;
  guns(n,dt,pl);feel(n);sense(n);if(R3){R3.setMates(pl,dt);if(G.snd&&Snd.on){const e=R3.eye();SO.pl=G.pl;SO.lx=I.lx;SO.p=S.p;SO.v=S.v;SO.q=S.q;SO.pw=S.pw;SO.V=S.V;SO.mode=S.mode;SO.al=S.al;SO.hp=S.hp;SE.time=G.time;SE.wind=I.wind;SE.x=e.p[0];SE.y=e.p[1];SE.z=e.p[2];Snd.update(Object.assign(SO,S,{pl:G.pl,lx:I.lx}),pl.filter(m=>m.on&&!m.crash),e,SE,dt,G.pause||G.menu)}}
- if(Replay.on&&!G.pause){if(Replay.tick(dt,S,I,G,pl,MS.L,wT))recEnd(1);else{const q=Math.floor(Replay.time);if(q!==recT){recT=q;tx($('recT'),mmss(q))}}}
+ if(Replay.on&&!G.pause){if(Replay.tick(dt,S,I,G,pl,MS.L,wT))recEnd(1);else recTick(Replay.time)}if(RQ.on&&(open()||bigOn))rq(false);scrTick(raw);
  post(n);ui();hud(n,dt);if(n-sT>500){sT=n;const e=$('stat'),on=Store.get('stats');if(e.hidden===on)e.hidden=!on;if(on){const p=[...Net.pals.values()].filter(q=>q.ok).map(q=>q.rtt);tx(e,Math.round(fps)+' FPS'+(Net.role?' · '+(p.length?Math.round(Math.max(...p))+' ms':'– ms'):''))}}
  if(R3){const w=innerWidth;R3.frame(!open()||w<=900?0:scr==='home'?(G.menu===1?Math.min(420,w*.3):0):$('panel').offsetWidth,!open()&&w<=900&&w<innerHeight&&G.tp?innerHeight-$('low').getBoundingClientRect().top:0);
   {const keep=S.p,kq=S.q;if(!G.pause&&(S.mode==='fly'||S.mode==='ground')){VP[0]=keep[0]+S.v[0]*acc;VP[1]=keep[1]+S.v[1]*acc;VP[2]=keep[2]+S.v[2]*acc;S.p=VP;if(S.mode==='fly')S.q=spin(kq,S.w,acc)}R3.draw(S,I,G,dt);S.p=keep;S.q=kq}marks(pl,n);if(n-rdT>90){rdT=n;radar()}}
  cpu+=(performance.now()-c0-cpu)*.05}
 const SO={},SE={};
-let hidT=0;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);if(document.hidden){hideM();const f=()=>{if(document.hidden&&!open()&&!RP.on&&!pre()&&!G.over&&S.mode!=='crash'){HL.l=0;openMenu('home',1);post(performance.now(),1)}};/* in combattimento nascondere la scheda non è una via d'uscita: si resta bersaglio finché la finestra non scade */if(fight())hidT=setTimeout(f,Math.max(1,HL.l)*1000);else f();/* il ciclo sta per fermarsi: gli altri devono sapere subito che sono in pausa */post(performance.now(),1);Snd.sleep(true)}else Snd.sleep(false)});
+let hidT=0;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);if(document.hidden){hideM();const f=()=>{if(document.hidden&&!open()&&!RP.on&&!pre()&&!G.over&&S.mode!=='crash'){HL.l=0;openMenu('home',1);post(performance.now(),1)}};/* in combattimento nascondere la scheda non è una via d'uscita: si resta bersaglio finché la finestra non scade */if(fight())hidT=setTimeout(f,Math.max(1,HL.l)*1000);else f();SCR.r?.hold(true);/* il ciclo sta per fermarsi: gli altri devono sapere subito che sono in pausa */post(performance.now(),1);Snd.sleep(true)}else Snd.sleep(false)});
 /* #perf nell'indirizzo mostra quanto costa ogni passaggio alla scheda video */
 if(R3){const on=()=>location.hash==='#perf',upd=()=>{R3.misura=on();let e=$('perf');if(!on()){e?.remove();return}if(!e){e=el('pre',{id:'perf'});document.body.append(e)}const L=Object.entries(R3.tempi()).sort((a,b)=>b[1]-a[1]);e.textContent=L.map(([n,v])=>v.toFixed(2).padStart(6)+' ms  '+n).join('\n')+'\n'+L.reduce((a,[,v])=>a+v,0).toFixed(2).padStart(6)+' ms  '+t('perf.gpu')+'\n'+cpu.toFixed(2).padStart(6)+' ms  '+t('perf.cpu')+'\n'+t('perf.fps',{n:fps.toFixed(0).padStart(6),s:R3.size.join('x')})};addEventListener('hashchange',upd);setInterval(()=>{if(on())upd()},500)}
 
@@ -593,7 +620,7 @@ const rpSeek=v=>{const d=Replay.dur();RP.t=cl(v,0,d);/* gli amici già abbattuti
 const rpCam=(t,live,dt)=>RP.mode==='auto'?Replay.auto(t):live?Replay.drone(RP.q,dt,Replay.pos(t,RP.l)):Replay.shot(t);RP.q={f:0,r:0,u:0,a:0,b:0,z:0,s:1};RP.l=[0,0,0];
 /* disegna l'istante t; dt è il tempo di clip trascorso dall'immagine prima */
 const rpDraw=(tt,dt,cam)=>{const s=Replay.at(tt);if(s.pl!==RP.pl){RP.pl=s.pl;R3.setPlane(s.pl)}Net.role||Net.hold(s.wT);R3.tick(s.wT);R3.setMates(Replay.mates,dt);R3.shots=Replay.shots(tt);R3.missiles=Replay.missiles;RG.led=s.led;RG.smoke=s.smoke;RG.pause=!(dt>0);RG.drone=cam;RI.lx=s.lx;RI.wind=s.wind;R3.draw(s,RI,RG,dt)};
-const replayOn=()=>{if(RP.on||!Replay.has||!R3||!R3.mini||!$('load').hidden||stuck('r'))return;if(Replay.on)recEnd();RP.wT=wT;RP.tt=G.title;if(open()){G.title=false;show(null);label()}paus(true);HL.l=0;for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;document.activeElement?.blur?.();
+const replayOn=()=>{if(RP.on||!Replay.has||!R3||!R3.mini||!$('load').hidden||stuck('r'))return;if(Replay.on)recEnd();if(SCR.on)scrEnd();RP.wT=wT;RP.tt=G.title;if(open()){G.title=false;show(null);label()}paus(true);HL.l=0;for(const k in kb)delete kb[k];I.lx=I.rx=I.ry=0;document.activeElement?.blur?.();
  RP.on=true;RP.pl=G.pl;RP.play=false;RP.a=RP.b=RP.z=0;RP.pb=[];$('app').classList.add('replay');$('rp').hidden=false;rpSay('');MS.L.length=GN.L.length=0;R3.frame(0,0);Replay.at(0);Replay.plan({h:(x,z,y)=>Sim.world.h(x,z,y),near:R3.near,wall:R3.wall});Replay.from(Replay.auto(0));RP.mode='free';rpSeek(0);RP.play=true;rpUI()};
 /* uscita: si rimette ogni cosa com'era, e degli aerei della clip non resta niente in memoria */
 const replayOff=()=>{if(!RP.on||RP.ex)return;RP.on=false;$('app').classList.remove('replay');$('rp').hidden=true;R3.setMates([],0);R3.shots=R3.missiles=[];R3.clear(true);R3.setPlane(G.pl);if(!Net.role){Net.hold(RP.wT);wT=RP.wT}R3.tick(wT);recUI();if(G.over)reset();G.title=RP.tt;openMenu(mt.sh?'result':'home',1);mt.sh=0};
@@ -609,19 +636,24 @@ function replayT(n,raw){const dt=clock(raw)/1000;mates(n,dt);post(n);if(RP.ex)re
  if(G.snd&&Snd.on){const e=R3.eye(),s=Replay.at(RP.t);SE.time=G.time;SE.wind=s.wind;SE.x=e.p[0];SE.y=e.p[1];SE.z=e.p[2];Snd.update(Object.assign(SO,s,{p:s.p,v:s.v}),Replay.mates.filter(m=>!m.crash),e,SE,dt,!RP.play)}
  if(n-RP.last>150||!RP.play&&RP.was){RP.last=n;rpUI()}RP.was=RP.play}
 /* ---------- esportazione ---------- */
-const VQ0=()=>{const nat=Store.get('vres')==='native',f=+Store.get('vfps'),b=+Store.get('vbit')*1e6,c=$('gl');let w,h;if(nat){w=c.width;h=c.height}else{const s=+Store.get('vres'),L=Math.round(s*16/9);[w,h]=innerWidth>=innerHeight?[L,s]:[s,L]}/* H.264 vuole misure pari */return{w:w&~1,h:h&~1,f,b}};
-const rpExport=async()=>{if(RP.ex||!RP.on)return;const{w,h,f,b}=VQ0(),d=Replay.dur(),sp=RP.sp,total=Math.max(1,Math.round(d/sp*f)),z=new Date(),nm='skyfair-'+[z.getFullYear(),z.getMonth()+1,z.getDate()].map(v=>String(v).padStart(2,'0')).join('-')+'-'+[z.getHours(),z.getMinutes(),z.getSeconds()].map(v=>String(v).padStart(2,'0')).join('');
+/* ritmo dello schermo: il valore comune più vicino a quello misurato, o quello subito sopra se il gioco sta andando più piano */
+const hz=()=>{const f=1000/est;return[60,75,90,100,120,144,165,240].find(v=>v>=f*.96)||240};
+/* v il drone, s lo schermo: stesse voci, impostazioni separate. Il drone riprende in 16:9; lo schermo tiene la forma di quello che si vede, col lato corto a 720 o 1080 */
+const vSize=p=>{const res=Store.get(p+'res'),F=Store.get(p+'fps'),c=$('gl'),b=+Store.get(p+'bit')*1e6,f=F==='native'?p==='s'?0:hz():+F;let w=c.width,h=c.height;if(res!=='native'){const s=+res,L=s*(p==='s'?Math.max(w,h)/Math.min(w,h):16/9),wide=p==='s'?w>=h:innerWidth>=innerHeight;[w,h]=wide?[L,s]:[s,L]}/* H.264 vuole misure pari */return{w:Math.round(w)&~1,h:Math.round(h)&~1,f,b}};
+const vName=()=>{const z=new Date(),p=L=>L.map(v=>String(v).padStart(2,'0'));return'skyfair-'+p([z.getFullYear(),z.getMonth()+1,z.getDate()]).join('-')+'-'+p([z.getHours(),z.getMinutes(),z.getSeconds()]).join('')};
+const rpExport=async()=>{if(RP.ex||!RP.on)return;const{w,h,f,b}=vSize('v'),d=Replay.dur(),sp=RP.sp,total=Math.max(1,Math.round(d/sp*f)),nm=vName();
  RP.ex=1;RP.play=false;RP.stop=false;rpSay('');const k0=await Video.kind(w,h,f,b);if(!k0){RP.ex=0;rpSay(t('rp.x.no'),1);return}let out;try{out=await Video.target(Store.get('vsave'),nm+'.'+k0.ext,k0.type)}catch{out=null}if(!out){RP.ex=0;return}
  const t0=RP.t,bar=v=>{$('rpU').style.transform=`scaleX(${v.toFixed(3)})`;$('rpN').textContent=Math.round(v*100)+'%'};$('app').classList.add('export');$('rpG').hidden=false;bar(0);let r=null,bad=false;
- try{R3.video(w,h,G.q==='lite'||G.q==='0'?0:f<60?4:2);rpSeek(0);let last=0;/* due immagini a vuoto: la scena alla nuova misura si assesta prima del primo fotogramma */for(let i=0;i<2;i++)rpDraw(0,0,rpCam(0));
+ try{R3.video(w,h,G.q==='lite'||G.q==='0'?0:f<60?4:f<100?2:0);rpSeek(0);let last=0;/* due immagini a vuoto: la scena alla nuova misura si assesta prima del primo fotogramma */for(let i=0;i<2;i++)rpDraw(0,0,rpCam(0));
   r=await Video.run(k0,{canvas:$('gl'),w,h,fps:f,bits:b,total,out,stopped:()=>RP.stop,step:bar,draw:i=>{const v=Math.min(d,i/f*sp);rpFire(last,v,1);rpDraw(v,i?v-last||1e-4:0,rpCam(v));last=v}});if(r){const q=await out.done(nm+'.'+k0.ext,k0.type);rpSay(t('rp.x.'+q.where,{f:q.name,d:q.label||'',s:(r.size/1e6).toLocaleString(I18n.lang,{maximumFractionDigits:1}),n:r.frames,c:r.codec}))}else{await out.drop();rpSay(t('rp.x.stop'))}}
  catch(e){console.error('video',e);bad=true;await out.drop?.();rpSay(t('rp.x.err'),1)}
  R3.video(0);$('app').classList.remove('export');$('rpG').hidden=true;RP.ex=0;rpSeek(t0);return bad?null:r};
 $('rpP').onclick=rpPlay;$('rpS').oninput=()=>{RP.play=false;rpSeek($('rpS').value/1000*Replay.dur())};$('rpL').onclick=rpTrack;$('rpX').onclick=()=>replayOff();$('rpE').onclick=()=>rpExport();$('rpC').onclick=()=>{RP.stop=true};$('hRep').onclick=$('rpO').onclick=()=>replayOn();
 /* impostazioni del video */
-const vidUI=()=>{recUI();const L={rB:['vbit',['4','8','16','24'],k=>t('v.b.'+k)+' · '+k+' Mbps'],rF:['vfps',['30','60'],k=>k+' fps'],rR:['vres',['720','1080','native'],k=>k==='native'?t('v.nat'):k+'p'],rD:['vmax',['30','60','120','180','300'],k=>mmss(+k)],rW:['vsave',Video.pick?['down','ask','dir']:['down'],k=>t('v.w.'+k)]};
- for(const[id,[k,V,f]]of Object.entries(L)){chips(id,V.map(v=>[v,f(v)]),async v=>{if(k==='vsave'&&v==='dir'&&!await Video.folder.choose())return;Store.set(k,v);vidUI()});seg(id,Video.pick||k!=='vsave'?Store.get(k):'down')}
- $('rBn').textContent=t('v.mb',{n:+Store.get('vbit')*7.5});const w=Video.pick?Store.get('vsave'):'down';$('rWn').textContent=t(w==='dir'&&!Video.folder.name?'v.w.none':!Video.pick?'v.w.only':'v.w.'+w+'.d',{d:Video.folder.name});
+const vidUI=()=>{recUI();const L={rB:['vbit',['4','8','16','24'],k=>t('v.b.'+k)+' · '+k+' Mbps'],rF:['vfps',['30','60','native'],k=>k==='native'?t('v.natf')+' · '+hz()+' fps':k+' fps'],rR:['vres',['720','1080','native'],k=>k==='native'?t('v.nat'):k+'p'],rD:['vmax',['30','60','120','180','300'],k=>mmss(+k)],rW:['vsave',Video.pick?['down','ask','dir']:['down'],k=>t('v.w.'+k)],
+  zB:['sbit',['4','8','16','24'],k=>t('v.b.'+k)+' · '+k+' Mbps'],zF:['sfps',['30','60','native'],k=>k==='native'?t('v.natf'):k+' fps'],zR:['sres',['720','1080','native'],k=>k==='native'?t('v.nat'):k+'p'],zD:['smax',['30','60','120','180','300'],k=>mmss(+k)],zW:['ssave',Video.pick?['down','dir']:['down'],k=>t('v.w.'+k)]};
+ for(const[id,[k,V,f]]of Object.entries(L)){chips(id,V.map(v=>[v,f(v)]),async v=>{/* cartella già scelta ma da riconfermare: basta un sì, senza sceglierla di nuovo */if(/save$/.test(k)&&v==='dir'&&!(Video.folder.name&&!await Video.folder.ok()?await Video.folder.grant():await Video.folder.choose()))return;Store.set(k,v);vidUI()});seg(id,Video.pick||!/save$/.test(k)?Store.get(k):'down')}
+ $('rBn').textContent=t('v.mb',{n:+Store.get('vbit')*7.5});$('zBn').textContent=t('v.mb',{n:+Store.get('sbit')*7.5});const wn=(id,k)=>{const w=Video.pick?Store.get(k):'down';$(id).textContent=t(w==='dir'&&!Video.folder.name?'v.w.none':!Video.pick?'v.w.only':'v.w.'+w+'.d',{d:Video.folder.name});return w==='dir'&&!!Video.folder.name};wn('rWn','vsave');if(wn('zWn','ssave'))Video.folder.ok().then(v=>{if(!v&&Store.get('ssave')==='dir')$('zWn').textContent=t('v.w.again',{d:Video.folder.name})});
  chips('rpV',['0.25','0.5','1','2'].map(k=>[k,k.replace('.',I18n.lang==='it'?',':'.')+'×']),v=>{RP.sp=+v;rpUI()});chips('rpK',['free','auto'].map(k=>[k,t('rp.m.'+k)]),rpMode);rpUI()};Video.folder.load().then(()=>{if(Video.folder.name)vidUI()});
 
 /* ---------- volo in compagnia ---------- */
@@ -668,13 +700,13 @@ const mtReset=()=>{MT=Match.fresh();if(mt.mk&&Net.role==='host')Object.assign(MT
 /* qualcuno arriva: se è chi era uscito vale la sua riga nuova; entra nella squadra con meno piloti */
 function mtSeat(i,k){MT.G=MT.G.filter(r=>r[0]!==k);if(Net.role==='host')mtDo(m=>Match.deal(m,slots()))}
 /* qualcuno esce: quello che ha fatto resta nel conto della sua squadra. Se ne prende nota tutti, così il conto sopravvive anche a chi ospita */
-function mtGone(p){if(MT.s===1&&p.s&&p.s.mn===mnOf(MT)&&!MT.G.some(r=>r[0]===p.k)){if(MT.G.length>=Match.ROWS){const r=MT.G.shift();if(r[2]>=0)MT.B[r[2]]+=r[3]}MT.G.push([p.k,p.n,MT.f?MT.T[p.id]:-1,p.s.ko,p.s.de,p.s.pt])}MT.T[p.id]=-1}
+function mtGone(p){if(MT.s===1&&p.s&&p.s.mn===mnOf(MT)&&!MT.G.some(r=>r[0]===p.k)){if(MT.G.length>=Match.ROWS){const r=MT.G.shift();if(r[2]>=0){MT.B[r[2]]+=r[3];MT.P[r[2]]+=r[5]}}MT.G.push([p.k,p.n,MT.f?MT.T[p.id]:-1,p.s.ko,p.s.de,p.s.pt])}MT.T[p.id]=-1}
 /* una volta al secondo, anche con la scheda nascosta */
 function mtBeat(){if(Net.role!=='host')return;if(!mtEnd())Net.match(MT)}mtBeat.q=()=>{if(Net.role==='host'&&MT.s===1)mtEnd()};
 /* tempo scaduto: un attimo perché arrivino gli ultimi abbattimenti, poi il risultato ufficiale, uguale per tutti */
-function mtEnd(){if(MT.s!==1||Net.clock()<MT.e+Match.GRACE)return false;mtDo(m=>{const A=Match.all(m,mtRows()),q=Match.teams(m,A);m.R=Match.rank(A).slice(0,Match.ROWS);m.G=[];m.B=[0,0,0];for(const r of Match.teams(m,m.R))m.B[r.t]=q.find(z=>z.t===r.t).k-r.k;m.s=2});return true}
+function mtEnd(){if(MT.s!==1||Net.clock()<MT.e+Match.GRACE)return false;mtDo(m=>{const A=Match.all(m,mtRows()),q=Match.teams(m,A);m.R=Match.rank(A).slice(0,Match.ROWS);m.G=[];m.B=[0,0,0];m.P=[0,0,0];for(const r of Match.teams(m,m.R)){const z=q.find(z=>z.t===r.t);m.B[r.t]=z.k-r.k;m.P[r.t]=z.p-r.p}m.s=2});return true}
 const mtCan=()=>{const L=slots();return L.length>1&&(!MT.f||Match.size(MT,L).filter(Boolean).length>1)};
-const mtStart=()=>{if(Net.role!=='host'||MT.s===1||!mtCan())return;if(!G.arms)setR('g',2);mtDo(m=>{m.n=(m.n+1)%65536;m.s=1;m.a=Net.clock()+Match.LEAD;m.e=m.a+m.d*60;m.B=[0,0,0];m.G=[];m.R=[];Match.deal(m,slots())})};
+const mtStart=()=>{if(Net.role!=='host'||MT.s===1||!mtCan())return;if(!G.arms)setR('g',2);mtDo(m=>{m.n=(m.n+1)%65536;m.s=1;m.a=Net.clock()+Match.LEAD;m.e=m.a+m.d*60;m.B=[0,0,0];m.P=[0,0,0];m.G=[];m.R=[];Match.deal(m,slots())})};
 const mtStop=()=>{if(MT.s===1)mtDo(m=>{const c=Net.clock();m.a=Math.min(m.a,c);m.e=Math.max(m.a,Math.min(m.e,c))})};
 const mtOpt=(k,v)=>{if(guest())return only();if(MT.s===1&&k==='f')return;mtDo(m=>{m[k]=+v;if(k==='f'){if(m.s===2){m.s=0;m.R=[]}m.T.fill(-1);Match.deal(m,slots())}});Store.set('match',{f:MT.f,d:MT.d,z:MT.z})};
 /* ogni immagine: fase, conto alla rovescia e tempo che resta */
@@ -691,7 +723,7 @@ function mtRoom(){if(!$('nM'))return;const on=!!Net.role,host=Net.role==='host',
  $('mTw').hidden=!host||!MT.f||run;$('mGo').hidden=!host;$('mGo').textContent=t(run?'mt.stop':'mt.start');$('mGo').classList.toggle('go',!run);const c=run||mtCan();$('mGo').disabled=!c;$('mN').textContent=t(!host?run?'mt.n.run':'mt.n.guest':run?'mt.n.run':!c?MT.f&&Net.pals.size?'mt.n.teams':'mt.n.two':G.arms?'mt.n.host':'mt.n.arms')}
 const mtChips=()=>{if(!$('nM'))return;chips('mF',[[0,t('mt.f.0')],[2,t('mt.f.2')],[3,t('mt.f.3')]],v=>mtOpt('f',v));chips('mD',Match.DUR.map(k=>[k,t('mt.min',{n:k})]),v=>mtOpt('d',v));chips('mZ',[[1,t('mt.z.1')],[0,t('mt.z.0')]],v=>mtOpt('z',v));mtRoom()};
 if($('nM')){$('mB').onclick=()=>mtDo(m=>Match.level(m,slots()));$('mS').onclick=()=>mtDo(m=>Match.deal(m,slots(),Math.random));$('mGo').onclick=()=>MT.s===1?mtStop():mtStart();
- $('nP').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,k=+b.dataset.k;if(Net.role==='host'){const r=mtRows().find(q=>q[0]===(i===Net.me?Net.id:Net.pals.get(i)?.k));mtDo(m=>Match.move(m,i,k,r?.[3]||0))}else if(i===Net.me)Net.pick(k)}}
+ $('nP').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,k=+b.dataset.k;if(Net.role==='host'){const r=mtRows().find(q=>q[0]===(i===Net.me?Net.id:Net.pals.get(i)?.k));mtDo(m=>Match.move(m,i,k,r?.[3]||0,r?.[5]||0))}else if(i===Net.me)Net.pick(k)}}
 /* ---- risultato ---- */
 function mtRes(){if(MT.s!==2)return;const w=Match.winner(MT,MT.R),host=Net.role==='host',mvp=Match.rank(MT.R)[0];
  $('rsW').textContent=!MT.R.length||w.tie?t('mt.tie'):MT.f?t('mt.win.t',{n:t('team.'+w.t)}):w.r[0]===Net.id?t('mt.win.me'):t('mt.win.p',{n:w.r[1]});$('rsW').style.color=w.tie?'':MT.f?Match.TEAM[w.t]:'';
@@ -699,14 +731,14 @@ function mtRes(){if(MT.s!==2)return;const w=Match.winner(MT,MT.R),host=Net.role=
  const o=MT.f?w.q.map(q=>q.t):[-1],L=MT.f?o.flatMap(k=>Match.rank(MT.R.filter(r=>r[2]===k))).concat(MT.R.filter(r=>r[2]<0)):Match.rank(MT.R),id=k=>k===Net.id?Net.me:[...Net.pals.values()].find(p=>p.k===k)?.id,tr=(g,...k)=>el('tr',g?{class:g}:null,...k);
  $('rsT').replaceChildren(el('thead',null,tr('',el('th',null,t('mt.c.p')),el('th',null,t('board.kt')),el('th',null,t('mt.c.d')),el('th',null,t('hud.score')))),el('tbody',null,...L.map(r=>{const i=id(r[0]),d=el('i',{class:'dot'});d.style.background=r[2]>=0?Match.TEAM[r[2]]:i===undefined?'#8a97a1':Match.PAL[i%6];const n=el('td',null,d,el('b',null,r[0]===Net.id?r[1]+' ('+t('mp.you').toLowerCase()+')':r[1]));if(mvp&&r[0]===mvp[0]&&mvp[3]>0)n.append(el('mark',null,'MVP'));if(i===undefined)n.append(el('small',null,t('mt.left')));return tr(r[0]===Net.id?'me':'',n,el('td',null,String(r[3])),el('td',null,String(r[4])),el('td',null,fmt(r[5])))})));
  {const q=w.q;$('rsP').hidden=w.tie||!q||q.length<2||(MT.f?q[0].k!==q[1].k:q[0][3]!==q[1][3])}$('rsB').hidden=!host;$('rsN').hidden=host;$('rsA').disabled=!mtCan()}
-$('rsA').onclick=mtStart;$('rsF').onclick=()=>mtDo(m=>{m.s=0;m.R=[];m.G=[];m.B=[0,0,0]});
+$('rsA').onclick=mtStart;$('rsF').onclick=()=>mtDo(m=>{m.s=0;m.R=[];m.G=[];m.B=[0,0,0];m.P=[0,0,0]});
 /* messaggio di stato della stanza, rifatto se cambia la lingua */
 const nst=(m,bad)=>{const e=$('nS');if(!e)return;e.textContent=m;e.hidden=!m;e.classList.toggle('bad',!!bad)},nsk=(k,v,bad)=>{nst.redo=()=>nst(t(k,v),bad);nst.redo()};
 const nui=()=>{const on=!!Net.role;if($('nA')&&$('nA').hidden!==on)$('body').scrollTop=0;$('hFriendsV').textContent=on?Net.code:'';if(!$('nA'))return;$('nA').hidden=on;$('nB').hidden=!on;$('nH').hidden=on;roomUI();$('nC').textContent=Net.code;if(!on)$('nU').hidden=true;for(const b of document.querySelectorAll('#cT button,#cW button,#cE button'))b.style.opacity=guest()?.5:1;$('nP').replaceChildren(...(on?[[Net.me,t('mp.you')],...[...Net.pals].map(([i,p])=>[i,p.n])].map(([i,n])=>li(i,el('b',null,n),...picks(i,n))):[]));mtRoom();$('pFoot').hidden=!(scr==='plane'||scr==='result'||scr==='friends'&&on);board()};
 let wasG=false,lent=false;Object.assign(Net.on,{status:nsk,pals:nui,state:()=>{mtReset();nui();G.ko=0;SC.sum=SC.t;MS.fr=1;MS.n=mMax();MS.L.length=0;BT.clear();const g=Net.role==='guest';if(g&&!wasG||Net.role&&pre())restart();/* uscendo tornano le mie scelte, anche se nel frattempo la stanza era passata a me */if(Net.role)lent=true;else if(lent){lent=false;G.rn=-1;applyW({t:Store.get('time'),w:Store.get('wind'),e:Store.get('easy')?1:0,g:2,n:+Store.get('clouds'),l:2,c:6,b:1});G.rn=-1}wasG=g},hit:hurt,bump:bumped,
  /* la stanza passa di mano: mondo, punti e missili restano come sono */heir:(n,o)=>{wasG=Net.role==='guest';if(wasG)lent=true;if(Net.role==='host')mtDo(m=>Match.deal(m,slots()));nui();flash((o?t('mp.out',{n:o})+' ':'')+t(n?'mp.heir2':'mp.heir',{n}));fx('msg')},
  match:mtSet,seat:mtSeat,gone:mtGone,beat:mtBeat,pick:(i,w)=>{if(MT.s!==1&&w<MT.f)mtDo(m=>Match.move(m,i,w,0))},
- kill:(i,b,w)=>{if(b===i||mt.ph==='pre'||mt.ph==='over')return;feed(b,i,w);if(b===Net.me){G.ko++;killed(i,w)}},join:n=>{flash(t('mp.in',{n}));fx('msg')},left:n=>flash(t('mp.out',{n})),
+ kill:(i,b,w)=>{if(!G.guns||b===i||same(i,b)||mt.ph==='pre'||mt.ph==='over')return;feed(b,i,w);if(b===Net.me){G.ko++;killed(i,w)}},join:n=>{flash(t('mp.in',{n}));fx('msg')},left:n=>flash(t('mp.out',{n})),
  world:w=>{if(w)applyW(w)}});
 if($('nA')){const nn=()=>{const v=Store.set('name',Store.name($('nN').value))||'';$('nN').value=v;return v};$('nN').value=Store.get('name');
  $('nH').onclick=()=>{const w=roomW();mt.mk=1;Net.host(nn(),w);lent=true;applyW(w)};$('nJ').onclick=()=>Net.join($('nK').value,nn());$('nX').onclick=()=>{Net.quit('mp.s.left');history.replaceState(null,'',location.pathname+location.search)};$('nK').onkeydown=e=>{if(e.key==='Enter')$('nJ').click()};
@@ -726,4 +758,4 @@ Hud.build();Hud.plane(Sim.PL[G.pl]);I18n.on(texts);I18n.set(Store.get('lang'));
 setQ(G.q);panel(touchy||Store.get('sticks'));press('txb',Store.get('sticks'));setCam(G.cam);press('sco',G.score);press('hin',Store.get('hints'));press('sta',Store.get('stats'));$('app').classList.toggle('st',Store.get('stats'));press('vib',Store.get('rumble'));hudOff(Store.get('nohud'));press('smk',G.smoke);$('vol').value=G.vol*100;$('ev').value=G.ev*100;camUI();press('snd',G.snd);if(Store.get('crook'))crook(true);press('crook',G.crook);
 Sim.setPlane(G.pl);R3?.setPlane(G.pl);mark();show('home');ready=()=>{INV?.()};world();
 requestAnimationFrame(frame);
-}
+;Object.assign(window,{G,I,R3,Store,openMenu,closeMenu,setCam});Object.defineProperty(window,'S',{get:()=>S});window.EV=c=>eval(c)}
