@@ -94,7 +94,7 @@ const mkGrass=(geo,far)=>{const PATCH=far?'pf':'46.',m=new T.Mesh(geo,new T.Shad
  /* dove cresce: strade, edifici, campi e acqua la tengono fuori */float veg=smoothstep(.35,.8,texture2D(vm,p/560.+.5).r);
  veg*=1.-smoothstep(235.,285.,R);if(ht.y*ht.y+ht.z*ht.z>.07)veg=0.;
  float n=vn(p*.5),H=(${far?'.13+.2*o.z':'.09+.15*o.z'})*(.6+.8*n)*mix(1.,.42,mw)*(1.-smoothstep(${far?'.35,1.':'.55,1.'},d))*(1.-rw)*veg;${far?'H*=smoothstep(11.,21.,length(p-c));':''}
- float a=o.w*6.283,wd=${far?'(.03+.0021*length(p-cameraPosition.xz))*(.5+o.z)':'.0125+.0017*length(p-cameraPosition.xz)'};vec2 dr=vec2(cos(a),sin(a));float y=position.y;
+ float a=o.w*6.283,wd=${far?'(.03+.0021*length(p-cameraPosition.xz)*min(1.,1.96/projectionMatrix[1][1]))*(.5+o.z)':'.0125+.0017*length(p-cameraPosition.xz)'};vec2 dr=vec2(cos(a),sin(a));float y=position.y;
  float g=sin(t*2.2+p.x*.35+p.y*.5)+.5*sin(t*4.1+p.y*1.3);vec2 bend=(vec2(cos(a*3.),sin(a*3.))*.35+vec2(.05,.16*w)*(.6+.4*g))*H*y*y;
  vec3 P=vec3(p.x+dr.x*position.x*wd+bend.x,ht.x+H*y,p.y+dr.y*position.x*wd+bend.y);
  float m=texture2D(rk,p*.0088).a*.98;vec3 col=mix(vec3(.10,.165,.035),vec3(.235,.27,.075),o.z*.75+.25*n);col*=mix(vec3(.82,.92,.72),vec3(1.22,1.1,.95),smoothstep(.3,.7,m));col=mix(col,vec3(.4,.35,.17),step(.93,o.w)*.7);
@@ -154,9 +154,9 @@ const treeFill=bake=>{const Q=W0.tr;if(!Q)return;const{n,M,K,X,k,S,b}=Q,[r1,r2]=
   if(d<a1)cpy(s.f,s.i++,M,K,q);if(d>a0&&d<b1)cpy(s.m,s.j++,M,K,q);if(d>b0){cpy(b,w,M,K,q);b.instanceMatrix.array[w++*16+15]=k[q]}}
  for(const s of S)if(s){upd(s.f,s.i);upd(s.m,s.j)}upd(b,w)};
 /* si riassegna tutto quando la vista si è spostata di qualche metro, ha girato o ha cambiato ingrandimento */
-const lodTick=(px,pz,f)=>{const e=cam.matrixWorld.elements,x=cam.position.x,z=cam.position.z,fx=-e[8],fy=-e[9],fz=-e[10],h=Math.hypot(fx,fz),zf=Math.min(4,Math.max(1,.5095/Math.tan(cam.fov*Math.PI/360)));LF.lodU.p.value.set(x,z,1/CV.zf);
- if(!f&&Math.hypot(x-CV.x,z-CV.z)<5&&Math.hypot(px-CV.px,pz-CV.pz)<6&&Math.abs(cam.position.y-CV.y)<12&&Math.abs(zf/CV.zf-1)<.07&&(CV.all?h<.7:h>.66&&(fx*CV.dx+fz*CV.dz)/h>.985))return;
- CV.x=x;CV.y=cam.position.y;CV.z=z;CV.px=px;CV.pz=pz;CV.zf=zf;LF.lodU.p.value.z=1/zf;CV.all=h<.66?1:0;CV.dx=fx/(h||1);CV.dz=fz/(h||1);{const t=Math.tan(cam.fov*Math.PI/360)*Math.sqrt(1+cam.aspect*cam.aspect);CV.ch=Math.cos(Math.min(3.1,Math.atan(t/Math.max(h,.3))+.34))}
+const lodTick=(px,pz,f)=>{const e=cam.matrixWorld.elements,x=cam.position.x,z=cam.position.z,fx=-e[8],fy=-e[9],fz=-e[10],h=Math.hypot(fx,fz),zf=Math.min(1.45,Math.max(1,Math.sqrt(.5095/Math.tan(cam.fov*Math.PI/360))));/* con lo zoom si guarda più lontano, ma senza riempire la scena di modelli completi */LF.lodU.p.value.set(x,z,1/CV.zf);
+ if(!f&&Math.hypot(x-CV.x,z-CV.z)<5&&Math.hypot(px-CV.px,pz-CV.pz)<6&&Math.abs(cam.position.y-CV.y)<12&&Math.abs(zf/CV.zf-1)<.07&&(CV.all?h<.7:h>.66&&(fx*CV.dx+fz*CV.dz)/h>.9925))return;
+ CV.x=x;CV.y=cam.position.y;CV.z=z;CV.px=px;CV.pz=pz;CV.zf=zf;LF.lodU.p.value.z=1/zf;CV.all=h<.66?1:0;CV.dx=fx/(h||1);CV.dz=fz/(h||1);{const t=Math.tan(cam.fov*Math.PI/360)*Math.sqrt(1+cam.aspect*cam.aspect);CV.ch=Math.cos(Math.min(3.1,Math.atan(t/Math.max(h,.3))+.2))}
  treeFill();for(const S of W0.lods)lodFill(S)};
 /* cambia la distanza a gioco in corso */
 const setDist=d=>{dist=d;const[a,b]=RD[d];LF.lodU.f.value.set(a*.88,a);LF.lodU.g.value.set(b*.9,b);LF.far([1,1.25,1.7,2.2][d],DF[d],[24,24,36,48][d]);gu.pf.value=[150,180,240,320][d];CN.TU.dk.value=.007/[1,1.35,1.9,2.8][d];grassN();CV.x=1e9};
