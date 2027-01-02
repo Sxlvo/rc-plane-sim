@@ -18,6 +18,7 @@ const S={
  sound:bool(true),volume:num(.7,0,1),engine:num(.7,0,1),
  keys:table(v=>v===null||code(v)?v:undefined,60),pads:table(v=>v===null||btn(v)?v:undefined,60),labels:table((v,k)=>code(k)&&typeof v==='string'?v.slice(0,6):undefined,60),
  rumble:bool(true),dsense:bool(true),padV:int(0,0,9),nohud:bool(false),
+ /* video: milioni di bit al secondo, fotogrammi al secondo, altezza, secondi massimi, dove salvare */vbit:one('8','4','8','16','24'),vfps:one('60','30','60'),vres:one('1080','720','1080','native'),vmax:one('60','30','60','120','180','300'),vsave:one('down','down','ask','dir'),
  invert:{d:[false,false,false,false],ok:v=>Array.isArray(v)&&v.length===4&&v.every(x=>typeof x==='boolean')?[...v]:undefined},throttleStays:bool(false),
  name:{d:'',ok:v=>typeof v==='string'?name(v):undefined},first:bool(true),
  /* ultime regole scelte per una stanza */room:{d:null,ok:v=>{const i=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;return v&&typeof v==='object'&&['giorno','tramonto','sera'].includes(v.t)&&[0,2,4,6.5].includes(v.w)&&i(v.e,0,1)&&i(v.g,0,2)&&i(v.n,0,3)&&i(v.l,0,2)&&i(v.c,2,4)&&i(v.b,0,1)?{t:v.t,w:v.w,e:v.e,g:v.g,n:v.n,l:v.l,c:v.c,b:v.b}:undefined}},best:int(0,0,1e9)};

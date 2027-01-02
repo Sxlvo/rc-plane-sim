@@ -29,7 +29,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - a scoreboard and kill feed, with score and combo on the cockpit screen, and an optional FPS and ping readout
 - a full map with places and friends
 - automatic graphics quality that keeps the flight smooth on slower devices, plus a Lightest mode without 3D clouds and effects for old computers and a render distance setting (near, medium, far, maximum) that never changes what you can hit
-- video recording at a steady 30 frames per second
+- record a flight without losing a single frame: only the telemetry is stored, then a drone cameraman (flown by you or automatic) films it again from outside and exports an MP4
 - online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file
 - a video mode (H) that hides everything on screen for clean clips
@@ -55,7 +55,7 @@ Press **Esc** at any time for the menu: planes, time and weather, multiplayer, l
 | M | touchpad | full map |
 | R | ○ | restart (not while in combat) |
 | I / K, J / L | D-pad | trim |
-| F9 | Create / Share | record a video |
+| F9 | Create / Share | start or stop recording the flight |
 | H | | hide or show everything on screen (video mode) |
 | + / − / Z | | chase camera nearer, farther, reset (or drag and scroll) |
 | N | | minimap scale |
@@ -86,6 +86,18 @@ Any controller with two motors vibrates where the browser supports it: gunfire a
 
 On a computer with Chrome or Edge, **Connect DualSense** in the same place talks to a PS5 controller by USB or Bluetooth through WebHID: R2 pulses with the gun and locks while it is overheated, L2 clicks when a missile can go, and the light bar is blue in 6G, purple in 3D, orange in ACRO, green on lock and flashing red with a missile on your tail or an empty battery. Other browsers simply do not offer it.
 
+## Record, film, export
+
+**F9** or **Create** starts and stops the recording. While you fly the game only writes numbers to a preallocated buffer, 60 rows a second: position and attitude of every plane, control surfaces, show clock, tracers, missiles and explosions. Nothing is read back from the graphics card, so the frame rate stays where it was. The small REC counter is part of the page and never ends up in the picture.
+
+Then open the menu and choose **Watch the clip from the drone** (not while in combat):
+
+- **Free drone**: WASD and Q/E or the sticks to move, mouse or right stick to look, wheel or triggers to zoom, with inertia, and a switch that keeps the plane framed. The flight of the drone is kept and is what gets exported
+- **Automatic**: fly-bys, elastic chase, orbits and shots from ahead, always the same for the same clip
+- play, pause, seek, 0.25×, 0.5×, 1×, 2×, and H to hide the bar
+
+**Export video** draws the clip frame by frame and encodes it with WebCodecs (H.264 in MP4, VP9 where H.264 is missing), so the file has exactly the chosen frame rate even on a slow computer. Browsers without WebCodecs fall back to recording the canvas in real time. Under **Settings**, **Video** you choose bitrate (4, 8, 16 or 24 Mbps), 30 or 60 fps, 720p, 1080p or native resolution, the longest clip (30 s to 5 min) and where to save: downloads, or in Chrome and Edge on a computer a folder of your choice. Videos have no sound.
+
 ## Fly with a friend
 
 1. Open **Multiplayer**, pick the room rules (time, wind, clouds, flight model, weapons, take-off, mid-air collisions, number of pilots) and create the room.
@@ -112,6 +124,8 @@ There is no peer-to-peer connection and no WebRTC, so pilots never learn each ot
 | `i18n.js` | every text, in English and Italian |
 | `store.js` | saved settings, validated when read |
 | `dualsense.js` | optional PS5 adaptive triggers and light bar over WebHID |
+| `replay.js` | flight recorder, playback, free drone and automatic cameraman |
+| `video.js` | MP4 writer, encoding, saving to a folder or to the downloads |
 | `suoni.js` | the recorded overheating sound (`audio/overheat.mp3`), generated |
 | `sim.js` | flight physics and plane data |
 | `instruments.js` | dials, on screen and in the cockpit |
