@@ -182,7 +182,7 @@ const go=k=>{tab=k;for(const b of $('tabs').children)b.setAttribute('aria-select
 const test=v=>{G.test=v;press('tst',v)};$('tst').onclick=()=>test(!G.test);$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 const show=k=>{scr=k;$('app').classList.toggle('menu',k!==null);$('home').hidden=k!=='home';$('panel').hidden=!k||k==='home';$('panel').classList.toggle('nar',k==='plane');$('tabs').hidden=k!=='settings';for(const q of['plane','world','friends','result'])$('s-'+q).hidden=q!==k;$('pFoot').hidden=!(k==='plane'||k==='result'||k==='friends'&&Net.role);go(tab);label();if(k==='home'){$('hPlay').focus({preventScroll:true});pick1($('hPlay'))}else if(k)$('pBack').focus({preventScroll:true})};
 /* nel titolo e in pausa c'è sempre una sola voce scelta, piena di arancione: segue mouse, frecce e controller */
-const pick1=e=>{for(const b of $('hNav').children)b.classList.toggle('cur',b===e)};
+const pick1=e=>{for(const b of $('hNav').querySelectorAll('button'))b.classList.toggle('cur',b===e)};
 $('hNav').addEventListener('pointerover',e=>{const b=e.target.closest('button');if(b&&e.pointerType!=='touch'){b.focus({preventScroll:true});pick1(b)}});$('hNav').addEventListener('focusin',e=>pick1(e.target));
 /* in combattimento non ci si mette in pausa: in pausa si è intoccabili. force: la scheda è nascosta, il gioco è fermo comunque */
 const openMenu=(k='home',force)=>{if(!open()&&!force&&stuck('p'))return;tipN=(tipN+1)%8;bigMap(false,1);if(!open()){for(const c in kb)delete kb[c];I.lx=I.rx=I.ry=0;paus(true)}show(k)};
