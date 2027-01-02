@@ -53,7 +53,7 @@ const recOut=()=>{if(open()){if(G.title)play();else closeMenu()}};
 const recDrone=()=>{if(RP.on||!R3)return;if(Replay.on)return recEnd();if(SCR.on)return;recOut();Replay.start(+Store.get('vmax'));recGo();flash(t('rec.on',{d:mmss(+Store.get('vmax'))}))};
 /* schermo: R3 passa l'immagine appena disegnata, senza HUD né menu. In pausa il tempo del video si ferma */
 const recScreen=async()=>{if(RP.on||!R3)return;if(SCR.on)return scrEnd();if(Replay.on)return;const id=++SCR.id;recOut();SCR.on=1;SCR.t=0;SCR.max=+Store.get('smax');SCR.B=null;SCR.say='';recGo();let r=null;
- try{const q=vSize('s'),k=await Video.kind(q.w,q.h,q.f||hz(),q.b,true);if(k){SCR.ext=k.ext;r=await Video.screen(k,{w:q.w,h:q.h,fps:q.f,bits:q.b})}}catch(e){console.error('video',e)}
+ try{const q=vSize('s'),k=await Video.kind(q.w,q.h,q.f||hz(),q.b,true);if(k){SCR.ext=k.ext;r=await Video.screen(k,{w:q.w,h:q.h,fps:q.f,bits:q.b,reset:R3.reset})}}catch(e){console.error('video',e)}
  if(SCR.id!==id||SCR.on!==1){r?.stop();return}if(!r){SCR.on=0;recUI();scrSay('rp.x.no');return}
  SCR.r=r;SCR.on=2;flash(t('scr.on',{d:mmss(SCR.max)}))};
 const scrSay=(k,v)=>{SCR.say=t(k,v);flash(SCR.say);recUI()},grab=c=>SCR.r?.grab(c,SCR.t);
@@ -639,7 +639,7 @@ function replayT(n,raw){const dt=clock(raw)/1000;mates(n,dt);post(n);if(RP.ex)re
 /* ritmo dello schermo: il valore comune più vicino a quello misurato, o quello subito sopra se il gioco sta andando più piano */
 const hz=()=>{const f=1000/est;return[60,75,90,100,120,144,165,240].find(v=>v>=f*.96)||240};
 /* v il drone, s lo schermo: stesse voci, impostazioni separate. Il drone riprende in 16:9; lo schermo tiene la forma di quello che si vede, col lato corto a 720 o 1080 */
-const vSize=p=>{const res=Store.get(p+'res'),F=Store.get(p+'fps'),c=$('gl'),b=+Store.get(p+'bit')*1e6,f=F==='native'?p==='s'?0:hz():+F;let w=c.width,h=c.height;if(res!=='native'){const s=+res,L=s*(p==='s'?Math.max(w,h)/Math.min(w,h):16/9),wide=p==='s'?w>=h:innerWidth>=innerHeight;[w,h]=wide?[L,s]:[s,L]}/* H.264 vuole misure pari */return{w:Math.round(w)&~1,h:Math.round(h)&~1,f,b}};
+const vSize=p=>{const res=Store.get(p+'res'),F=Store.get(p+'fps'),c=$('gl'),b=+Store.get(p+'bit')*1e6,f=F==='native'?p==='s'?0:hz():+F;let w=c.width,h=c.height;if(res!=='native'){const s=+res,L=s*(p==='s'?Math.max(w,h)/Math.min(w,h):16/9),wide=p==='s'?w>=h:innerWidth>=innerHeight;[w,h]=wide?[L,s]:[s,L]}/* H.264 vuole misure pari; la lettura dello schermo una larghezza multipla di 4 */return{w:Math.round(w)&(p==='s'?~3:~1),h:Math.round(h)&~1,f,b}};
 const vName=()=>{const z=new Date(),p=L=>L.map(v=>String(v).padStart(2,'0'));return'skyfair-'+p([z.getFullYear(),z.getMonth()+1,z.getDate()]).join('-')+'-'+p([z.getHours(),z.getMinutes(),z.getSeconds()]).join('')};
 const rpExport=async()=>{if(RP.ex||!RP.on)return;const{w,h,f,b}=vSize('v'),d=Replay.dur(),sp=RP.sp,total=Math.max(1,Math.round(d/sp*f)),nm=vName();
  RP.ex=1;RP.play=false;RP.stop=false;rpSay('');const k0=await Video.kind(w,h,f,b);if(!k0){RP.ex=0;rpSay(t('rp.x.no'),1);return}let out;try{out=await Video.target(Store.get('vsave'),nm+'.'+k0.ext,k0.type)}catch{out=null}if(!out){RP.ex=0;return}
