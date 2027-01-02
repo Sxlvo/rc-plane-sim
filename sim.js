@@ -1,7 +1,7 @@
 /* Fisica del volo (nomi e descrizioni degli aerei stanno in i18n.js). Assi: x destra, y su, -z avanti. */
 const Sim=(()=>{
 /* m massa, rs ½ρS, c0/ca portanza, st stallo, d0/dk resistenza, t spinta N, vp velocità dell'elica, vr velocità di riferimento,
-   e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo, hp resistenza ai colpi, gun [canne, danno, colpi al secondo, distanza fra le canne] */
+   e/a/y efficacia di quota, alettoni, imbardata; h altezza del carrello, bat consumo, hp resistenza ai colpi, gun e mis in ARM */
 const PL={
 f22:{v:.5,g:.65,f:.55,m:.075,rs:.0276,c0:.22,ca:3.3,st:.34,d0:.05,dk:.2,t:.73,vp:19,vr:7.5,e:1,a:1,y:1,h:.16,gear:1,bat:1,hp:100,b:0.32,tq:0,tc:1.1},
 tr:{ru:1,v:.3,g:.35,f:1,m:.35,rs:.112,c0:.3,ca:3.7,st:.38,d0:.055,dk:.15,t:2.7,vp:16,vr:7.4,e:.8,a:.6,y:.9,h:.2,gear:1,bat:.7,hp:130,dih:2.2,b:1.3,tq:1.1,tc:0.5},
@@ -18,18 +18,18 @@ let P=PL.f22;const setPlane=k=>{P=PL[k]||PL.f22};
    plat: piattaforma che si muove sotto l'aereo, cioè un treno; e: secondi fra questo passo e l'ultima posizione dei treni */
 const world={th:[],h:()=>0,nrm:null,plat:null,e:0,surf:(x,z)=>onRw([x,0,z])?'pista':'erba'};
 /* pendenza del terreno: la normale, da quattro altezze attorno al punto. Sotto un grado vale come piano */
-/* armi, un profilo per aereo. gun: canne, danno per colpo, raffiche al secondo, distanza fra le canne, caricatore, ricarica in ms, velocità dei colpi, dispersione, tono dello sparo
+/* armi, un profilo per aereo. gun: canne, danno per colpo, raffiche al secondo, distanza fra le canne, secondi di fuoco continuo da fredda al surriscaldamento, secondi per raffreddarsi da rovente a fredda, velocità dei colpi, dispersione, tono dello sparo
    mis: missili a bordo, secondi per agganciare, danno */
 const ARM={
-f22:{gun:[2,1.8,17,.055,96,1700,120,.008,1.12],mis:[4,.75,36]},/* cannone rapidissimo e quattro missili */
-mu:{gun:[2,4.4,8,.5,56,2700,95,.012,.72],mis:[2,1.3,44]},/* sei mitragliatrici pesanti nelle ali: pochi istanti nel mirino bastano */
-av:{gun:[2,2,13,.05,64,1500,108,.009,1.15],mis:[2,.55,34]},/* aggancio fulmineo */
-ac:{gun:[1,4.2,10,.05,36,1400,95,.011,1],mis:[1,1,42]},/* leggeri: contano le virate */
-ex:{gun:[1,3.2,14,.05,42,1300,100,.012,1.08],mis:[1,.85,42]},
-tr:{gun:[1,4.5,9,.05,60,2000,95,.009,.95],mis:[2,1.05,42]},/* equilibrato */
-cs:{gun:[1,4.5,9,.05,72,2200,95,.01,.95],mis:[3,1.2,40]},/* più lento, ma con un missile in più per difendersi */
-cb:{gun:[1,4.2,10,.05,110,2600,95,.012,.92],mis:[2,1.15,42]},/* caricatore enorme: tiene tutti lontani */
-al:{gun:[1,13,2.6,.05,14,2100,160,.0018,.62],mis:[2,.95,42]}};/* tiratore: pochi colpi, precisi e pesanti */
+f22:{gun:[2,1.8,17,.055,6,2.2,120,.008,1.12],mis:[4,.75,36]},/* cannone rapidissimo, si raffredda prima di tutti, e quattro missili */
+mu:{gun:[2,4.4,8,.5,6.6,2.8,95,.012,.72],mis:[2,1.3,44]},/* sei mitragliatrici pesanti nelle ali: pochi istanti nel mirino bastano, e reggono la raffica più lunga */
+av:{gun:[2,2,13,.05,4.4,2.7,108,.009,1.15],mis:[2,.55,34]},/* aggancio fulmineo */
+ac:{gun:[1,4.2,10,.05,3.2,2.9,95,.011,1],mis:[1,1,42]},/* leggeri: contano le virate */
+ex:{gun:[1,3.2,14,.05,2.9,2.6,100,.012,1.08],mis:[1,.85,42]},
+tr:{gun:[1,4.5,9,.05,4.8,3.4,95,.009,.95],mis:[2,1.05,42]},/* equilibrato */
+cs:{gun:[1,4.5,9,.05,5.2,3.8,95,.01,.95],mis:[3,1.2,40]},/* più lento, ma con un missile in più per difendersi */
+cb:{gun:[1,4.2,10,.05,5.6,4.6,95,.012,.92],mis:[2,1.15,42]},/* raffiche lunghe, ma poi ci mette molto a raffreddarsi */
+al:{gun:[1,13,2.6,.05,3.9,3.2,160,.0018,.62],mis:[2,.95,42]}};/* tiratore: pochi colpi, precisi e pesanti */
 for(const k in ARM)Object.assign(PL[k],ARM[k]);
 const UP=[0,1,0],slope=(x,z,y)=>{const R=world.nrm&&world.nrm(x,z,y);if(R)return R[1]>.9998?UP:R;const e=.75,h=world.h,a=(h(x-e,z,y)-h(x+e,z,y))/(2*e),b=(h(x,z-e,y)-h(x,z+e,y))/(2*e),l=Math.hypot(a,1,b);return l<1.0002?UP:[a/l,1/l,b/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), G=9.81;

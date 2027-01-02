@@ -5,7 +5,7 @@ const KEY='rcps',VER=1,touch=(()=>{try{return matchMedia('(pointer:coarse)').mat
 const one=(d,...L)=>({d,ok:v=>L.includes(v)?v:undefined}),bool=d=>({d,ok:v=>typeof v==='boolean'?v:undefined}),num=(d,a,b)=>({d,ok:v=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b?v:undefined}),int=(d,a,b)=>({d,ok:v=>Number.isInteger(v)&&v>=a&&v<=b?v:undefined});
 /* nomi: via caratteri di controllo, invisibili e parentesi angolari */
 const name=s=>String(s??'').replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
-const code=c=>typeof c==='string'&&/^[A-Z][A-Za-z0-9]{1,20}$/.test(c)&&!/^(Escape|Tab|F\d+|Meta|Control|Alt)/.test(c),btn=i=>Number.isInteger(i)&&i>=0&&i<18&&i!==9&&i!==16;
+const code=c=>typeof c==='string'&&/^[A-Z][A-Za-z0-9]{1,20}$/.test(c)&&!/^(Escape|Tab|F(?!9$)\d+|Meta|Control|Alt)/.test(c),btn=i=>Number.isInteger(i)&&i>=0&&i<18&&i!==9&&i!==16;
 const table=(f,len)=>({d:null,ok:v=>{if(!v||typeof v!=='object'||Array.isArray(v))return undefined;const o={};let n=0;for(const k of Object.keys(v)){if(!/^[A-Za-z][A-Za-z0-9]{0,20}$/.test(k)||++n>len)continue;const q=f(v[k],k);if(q!==undefined)o[k]=q}return o}});
 const S={
  lang:one((()=>{try{return/^it\b/i.test(navigator.language)?'it':'en'}catch{return'en'}})(),'it','en'),
@@ -17,6 +17,7 @@ const S={
  sensR:num(1,.4,1.8),sensL:num(1,.4,1.8),dead:num(.1,.04,.3),
  sound:bool(true),volume:num(.7,0,1),engine:num(.7,0,1),
  keys:table(v=>v===null||code(v)?v:undefined,60),pads:table(v=>v===null||btn(v)?v:undefined,60),labels:table((v,k)=>code(k)&&typeof v==='string'?v.slice(0,6):undefined,60),
+ rumble:bool(true),dsense:bool(true),padV:int(0,0,9),nohud:bool(false),
  invert:{d:[false,false,false,false],ok:v=>Array.isArray(v)&&v.length===4&&v.every(x=>typeof x==='boolean')?[...v]:undefined},throttleStays:bool(false),
  name:{d:'',ok:v=>typeof v==='string'?name(v):undefined},first:bool(true),
  /* ultime regole scelte per una stanza */room:{d:null,ok:v=>{const i=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;return v&&typeof v==='object'&&['giorno','tramonto','sera'].includes(v.t)&&[0,2,4,6.5].includes(v.w)&&i(v.e,0,1)&&i(v.g,0,2)&&i(v.n,0,3)&&i(v.l,0,2)&&i(v.c,2,4)&&i(v.b,0,1)?{t:v.t,w:v.w,e:v.e,g:v.g,n:v.n,l:v.l,c:v.c,b:v.b}:undefined}},best:int(0,0,1e9)};

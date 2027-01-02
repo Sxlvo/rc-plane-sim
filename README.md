@@ -9,7 +9,7 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - English and Italian, chosen from your browser and switchable at any time
 - two flight models: Realistic (stalls and spins, gusts, thermals, torque, ground effect, bounces, a battery that fades) and Easy
 - explore freely: the plane only loses signal about 1.4 km out, and after landing it recharges, repairs and takes off again from where it is
-- guns, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
+- guns that overheat instead of running out, health and dogfights with friends, with a minimap and on-screen markers. Planes can also collide: a brush pushes both off course, a hard hit brings both down
 - a different set of weapons on every plane, from one to four homing missiles, reloaded only by shooting someone down. Missiles have a real turn limit, so a hard turn makes them miss, and you can also shoot them down with the gun (no aim assist there). No restarting while you are in combat or have a missile on your tail
 - crashes with real debris that bounces, burns, smokes and stays on the ground; fall in the lake and the plane sinks
 - a boost with a 2.5-second reserve that also eats battery: afterburners on the F22S, flaming exhausts on the propeller planes
@@ -32,45 +32,59 @@ A 3D radio-control plane simulator that runs in the browser. It started as a way
 - video recording at a steady 30 frames per second
 - online flying with friends, up to 4 pilots, through an encrypted relay that never shows anyone your IP address
 - settings kept in your browser, with export to and import from a file
-- on-screen sticks, keyboard, PS5 controller, or the real F22S transmitter with a USB receiver
+- a video mode (H) that hides everything on screen for clean clips
+- on-screen sticks, keyboard, PS5 controller with vibration and adaptive triggers, or the real F22S transmitter with a USB receiver
 - terrain eroded by 2 million water drops, a Rayleigh and Mie sky, and volumetric clouds you can fly through all over the map (none, few, medium or many, in Settings)
 
 ## Controls
 
 Press **Esc** at any time for the menu: planes, time and weather, multiplayer, lesson and settings.
 
-| Key | Action |
-| --- | --- |
-| W / S | throttle |
-| ↓ / ↑ | climb / dive |
-| ← / → | turn |
-| Enter | launch, take off again after landing, or try again |
-| F | fire the guns (hold) |
-| E | fire a missile once locked on, R3 on the controller |
-| Left Shift | boost (hold), L1 on the controller |
-| Space | stunt, then an arrow key |
-| C | camera |
-| + / − / Z | chase camera nearer, farther, reset (or drag and scroll) |
-| M | full map, touchpad on the controller |
-| N | minimap scale |
-| R | restart (not while in combat) |
-| Esc | menu |
+| Keyboard | Controller | Action |
+| --- | --- | --- |
+| W / S | left stick up / down | throttle |
+| A / D | left stick sideways | swing the nose |
+| arrows | right stick | climb, dive and turn |
+| Enter | ✕ on the ground | launch, take off again after landing, or try again |
+| Space | ✕ in flight | ACRO: then a direction for an automatic roll or loop. It works from 6G and 3D and returns to the same mode |
+| G | △ | 3D or 6G |
+| F | R2 | fire the guns (hold) |
+| E | L2 (or R3) | fire a missile once locked on |
+| Left Shift | L1 | boost (hold) |
+| C | R1 | camera |
+| M | touchpad | full map |
+| R | ○ | restart (not while in combat) |
+| I / K, J / L | D-pad | trim |
+| F9 | Create / Share | record a video |
+| H | | hide or show everything on screen (video mode) |
+| + / − / Z | | chase camera nearer, farther, reset (or drag and scroll) |
+| N | | minimap scale |
+| X | L3 | cut the throttle |
+| Esc | Options | menu |
 
-Every key and controller button can be changed under **Settings**, **Controls**, along with stick sensitivity and dead zone.
+□ is free on purpose. Every key and controller button can be changed under **Settings**, **Controls**, along with stick sensitivity and dead zone.
 
 ### Weapons
 
-| Plane | Gun | Rounds | Reload | Missiles | Lock-on |
+There is no ammunition to count: every shot heats the gun, and it cools by itself as soon as you stop. At 100% it locks until the heat drops to 30%.
+
+| Plane | Gun | Continuous fire | Cool-down | Missiles | Lock-on |
 | --- | --- | --- | --- | --- | --- |
-| F-22S | very fast, light rounds | 96 | 1.7 s | 4 | 0.75 s |
-| P-51D Mustang | heavy, deadly in short bursts | 56 | 2.7 s | 2 | 1.3 s |
-| Flying wing | light and fast | 64 | 1.5 s | 2 | 0.55 s |
-| Acro 50 | medium, small magazine | 36 | 1.4 s | 1 | 1 s |
-| Extra 300 | quick bursts | 42 | 1.3 s | 1 | 0.85 s |
-| Trainer 40 | balanced | 60 | 2 s | 2 | 1.05 s |
-| Cessna 172 | balanced, defensive | 72 | 2.2 s | 3 | 1.2 s |
-| Piper Cub | steady, huge magazine | 110 | 2.6 s | 2 | 1.15 s |
-| Glider S-18 | few, very accurate heavy rounds | 14 | 2.1 s | 2 | 0.95 s |
+| F-22S | very fast, light rounds | 6 s | 2.2 s | 4 | 0.75 s |
+| P-51D Mustang | heavy, deadly in short bursts | 6.6 s | 2.8 s | 2 | 1.3 s |
+| Flying wing | light and fast | 4.4 s | 2.7 s | 2 | 0.55 s |
+| Acro 50 | medium | 3.2 s | 2.9 s | 1 | 1 s |
+| Extra 300 | quick bursts | 2.9 s | 2.6 s | 1 | 0.85 s |
+| Trainer 40 | balanced | 4.8 s | 3.4 s | 2 | 1.05 s |
+| Cessna 172 | balanced, defensive | 5.2 s | 3.8 s | 3 | 1.2 s |
+| Piper Cub | steady, long bursts | 5.6 s | 4.6 s | 2 | 1.15 s |
+| Glider S-18 | few, very accurate heavy rounds | 3.9 s | 3.2 s | 2 | 0.95 s |
+
+### Vibration and adaptive triggers
+
+Any controller with two motors vibrates where the browser supports it: gunfire at the real rate of each plane, overheating, missiles, boost, the edge of a stall, landings and hits. It can be switched off in **Settings**, **Controls**.
+
+On a computer with Chrome or Edge, **Connect DualSense** in the same place talks to a PS5 controller by USB or Bluetooth through WebHID: R2 pulses with the gun and locks while it is overheated, L2 clicks when a missile can go, and the light bar is blue in 6G, purple in 3D, orange in ACRO, green on lock and flashing red with a missile on your tail or an empty battery. Other browsers simply do not offer it.
 
 ## Fly with a friend
 
@@ -97,6 +111,8 @@ There is no peer-to-peer connection and no WebRTC, so pilots never learn each ot
 | `config.js` | relay addresses |
 | `i18n.js` | every text, in English and Italian |
 | `store.js` | saved settings, validated when read |
+| `dualsense.js` | optional PS5 adaptive triggers and light bar over WebHID |
+| `suoni.js` | the recorded overheating sound (`audio/overheat.mp3`), generated |
 | `sim.js` | flight physics and plane data |
 | `instruments.js` | dials, on screen and in the cockpit |
 | `cockpit.js` | cockpit interiors |
@@ -108,7 +124,7 @@ There is no peer-to-peer connection and no WebRTC, so pilots never learn each ot
 | `cinema.js` | sky, terrain materials, air, clouds, motion blur |
 | `life.js` | people, trees, houses, stands |
 | `scene.js` | worlds, objects, effects, final image |
-| `audio.js` | sounds, generated on the fly |
+| `audio.js` | sounds, generated on the fly, apart from the overheating gun |
 | `relay.js` | small MQTT client over WSS |
 | `net.js` | rooms, encryption, packet checks |
 | `game.js` | controls, instructor, interface |
@@ -118,6 +134,8 @@ The page runs under a strict Content Security Policy: only its own scripts, styl
 There is no build step: serve the folder, for example with `python3 -m http.server`. Code comments are in Italian.
 
 Add `#perf` to the address to see what each effect costs the graphics card. The terrain generator is in `strumenti/`.
+
+The overheating sound is "minigun overheat" from the Freesound community, via Pixabay.
 
 Included: [three.js](https://threejs.org) r128 (MIT) in `lib/`, and the Barlow and Saira fonts (SIL Open Font License) in `fonts/`.
 

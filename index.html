@@ -5,11 +5,11 @@
 <title>RC Plane Sim</title>
 <meta name="description" content="Free 3D radio-control plane simulator in the browser: 9 planes including the Cessna 172, Piper Cub, Extra 300 and P-51 Mustang, a lively air show to fly over, working cockpits and online flying with friends. English and Italian.">
 <meta name="claude:search" content="3D radio-control plane simulator in English and Italian: F-22S foam jet, trainer, Cessna 172 Skyhawk, Piper J-3 Cub, Extra 300, P-51D Mustang, aerobatic plane, glider and flying wing. A lively air show with a village, a lake, a castle and drifting hot-air balloons, by day, at sunset and at night, working 3D cockpits, a guided flying lesson. Fly with on-screen sticks, keyboard, PS5 controller or the real F22S transmitter through a USB receiver.">
-<link rel="stylesheet" href="style.css?v=7650d7195f">
+<link rel="stylesheet" href="style.css?v=815ac4167d">
 </head><body><div id="app">
 <main id="view"><canvas id="gl"></canvas>
 <div id="hud" class="fly out" aria-hidden="true"><div id="pfd"><div id="gHdg"></div><div class="ds"><div id="gSpd" class="g"></div><div id="gAtt" class="g"></div><div id="gAlt" class="g"></div></div><div id="vS"></div></div>
-<div id="sys"><div class="sb" id="y_hp"><span data-i18n="hud.health"></span><i><u></u></i><b></b></div><div class="sb" id="y_bo"><span data-i18n="hud.boost"></span><i><u></u></i><b></b></div><div class="sb" id="y_th"><span data-i18n="hud.thr"></span><i><u></u></i><b></b></div><div class="sb" id="y_ba"><span data-i18n="hud.bat"></span><i><u></u></i><b></b></div><div class="arm w"><span><b id="hN"></b><em data-i18n="hud.rounds"></em></span><span id="hMs"></span></div></div>
+<div id="sys"><div class="sb" id="y_hp"><span data-i18n="hud.health"></span><i><u></u></i><b></b></div><div class="sb" id="y_bo"><span data-i18n="hud.boost"></span><i><u></u></i><b></b></div><div class="sb" id="y_th"><span data-i18n="hud.thr"></span><i><u></u></i><b></b></div><div class="sb" id="y_ba"><span data-i18n="hud.bat"></span><i><u></u></i><b></b></div><div class="arm w"><div class="sb" id="y_ht"><span id="hN"></span><i><u></u></i><b></b></div><span id="hMs"></span></div></div>
 <div id="inf"><b id="hM"></b><span id="hD"></span><span id="hP"></span></div></div>
 <div id="hurt"></div><div id="mk" class="fly"></div>
 <div id="ret" class="fly" hidden><svg viewBox="0 0 48 48"><g class="u"><path d="M24 7a17 17 0 0 1 12 5M41 24a17 17 0 0 1-5 12M24 41a17 17 0 0 1-12-5M7 24a17 17 0 0 1 5-12"/><path d="M24 1v8M24 39v8M1 24h8M39 24h8"/></g><g class="o"><path d="M24 7a17 17 0 0 1 12 5M41 24a17 17 0 0 1-5 12M24 41a17 17 0 0 1-12-5M7 24a17 17 0 0 1 5-12"/><path d="M24 1v8M24 39v8M1 24h8M39 24h8"/></g><circle class="u" cx="24" cy="24" r="1.6"/><circle class="d" cx="24" cy="24" r="1.7"/></svg></div>
@@ -29,6 +29,7 @@
 <div id="toast" class="fly" role="status" hidden><b id="tStep"></b><p id="msg"></p><button id="skip" data-i18n="btn.skip" hidden></button></div>
 <div id="low" class="fly"><button id="go" class="go"></button></div>
 <div id="big" role="dialog" aria-modal="true" data-i18n-aria="map.title" hidden><header><h2 data-i18n="map.title"></h2><button id="bY" data-i18n="map.me"></button><button id="bM" data-i18n-aria="map.out">−</button><button id="bP" data-i18n-aria="map.in">+</button><button id="bX" data-i18n-aria="map.close">✕</button></header><canvas id="bC"></canvas></div>
+<p id="hudN" role="status" hidden></p>
 <p id="no3d" data-i18n="app.no3d" hidden></p>
 </main>
 <section id="tx" class="fly" data-i18n-aria="tx.aria">
@@ -44,7 +45,7 @@
 <header><button id="pBack" data-i18n-aria="app.back">←</button><h1 id="pT"></h1></header>
 <div id="tabs" role="tablist" hidden><button role="tab" data-p="sim" data-i18n="set.sim"></button><button role="tab" data-p="controls" data-i18n="set.controls"></button><button role="tab" data-p="view" data-i18n="set.viewt"></button><button role="tab" data-p="graphics" data-i18n="set.graphics"></button><button role="tab" data-p="audio" data-i18n="set.audio"></button><button role="tab" data-p="general" data-i18n="set.general"></button></div>
 <div id="body">
-<section id="s-plane"><div class="list" id="cP"></div><div id="spec"><p id="plD"></p><div class="bars"><span data-i18n="plane.speed"></span><i><i id="bV"></i></i><span data-i18n="plane.agility"></span><i><i id="bG"></i></i><span data-i18n="plane.ease"></span><i><i id="bF"></i></i></div><dl><dt data-i18n="plane.span"></dt><dd id="plB"></dd><dt data-i18n="plane.mass"></dt><dd id="plM"></dd></dl><div class="wp"><h2 data-i18n="wp.t"></h2><p id="plW"></p><div class="bars"><span data-i18n="wp.dmg"></span><i><i id="wBD"></i></i><span data-i18n="wp.rate"></span><i><i id="wBC"></i></i><span data-i18n="wp.lock"></span><i><i id="wBL"></i></i></div><ul><li><b id="wA"></b><span data-i18n="wp.mag"></span></li><li><b id="wR"></b><span data-i18n="wp.rel"></span></li><li><b id="wM"></b><span data-i18n="wp.mis"></span></li><li><b id="wL"></b><span data-i18n="wp.lk"></span></li></ul></div></div></section>
+<section id="s-plane"><div class="list" id="cP"></div><div id="spec"><p id="plD"></p><div class="bars"><span data-i18n="plane.speed"></span><i><i id="bV"></i></i><span data-i18n="plane.agility"></span><i><i id="bG"></i></i><span data-i18n="plane.ease"></span><i><i id="bF"></i></i></div><dl><dt data-i18n="plane.span"></dt><dd id="plB"></dd><dt data-i18n="plane.mass"></dt><dd id="plM"></dd></dl><div class="wp"><h2 data-i18n="wp.t"></h2><p id="plW"></p><div class="bars"><span data-i18n="wp.dmg"></span><i><i id="wBD"></i></i><span data-i18n="wp.rate"></span><i><i id="wBC"></i></i><span data-i18n="wp.lock"></span><i><i id="wBL"></i></i></div><ul><li><b id="wA"></b><span data-i18n="wp.burst"></span></li><li><b id="wR"></b><span data-i18n="wp.cool"></span></li><li><b id="wM"></b><span data-i18n="wp.mis"></span></li><li><b id="wL"></b><span data-i18n="wp.lk"></span></li></ul></div></div></section>
 <section id="s-world"><div><h2 data-i18n="world.time"></h2><div class="seg" id="cT"></div></div><div><h2 data-i18n="world.wind"></h2><div class="seg" id="cW"></div></div></section>
 <section id="s-friends"><div id="nA" class="f"><label class="f"><span data-i18n="mp.name"></span><input class="in" id="nN" type="text" maxlength="14" autocomplete="nickname" data-i18n-ph="mp.pilot"></label>
 <div class="f"><h2 data-i18n="mp.join"></h2><div class="jo"><input class="in" id="nK" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-ph="mp.code" data-i18n-aria="mp.code.a"><button id="nJ" data-i18n="mp.joinb"></button></div></div></div>
@@ -54,7 +55,7 @@
 <p data-i18n="mp.privacy"></p></section>
 <section id="s-sim"><div><h2 data-i18n="world.start"></h2><div class="seg" id="cF"></div><p id="noG" class="nt" data-i18n="start.none" hidden></p></div><div><h2 data-i18n="set.model"></h2><div class="seg" id="cE"></div><p id="eE" class="nt"></p></div>
 <div class="set"><button class="sw" id="sco" aria-pressed="false"><span><span data-i18n="set.score"></span><small data-i18n="set.score.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="smk" aria-pressed="false"><span><span data-i18n="set.smoke"></span></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="crook" aria-pressed="false"><span><span data-i18n="set.crook"></span><small data-i18n="set.crook.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="ac" id="trim0"><span><span data-i18n="set.trim0"></span><small data-i18n="set.trim0.d"></small></span><b data-i18n="set.reset"></b></button><button class="ac" id="cold"><span><span data-i18n="set.cold"></span><small data-i18n="set.cold.d"></small></span><b data-i18n="set.cold.b"></b></button><button class="ac" id="quick"><span><span data-i18n="set.quick"></span><small data-i18n="set.quick.d"></small></span><b data-i18n="set.quick.b"></b></button></div><p id="quickS" class="ok" role="status" hidden></p></section>
-<section id="s-view"><div><h2 data-i18n="set.view"></h2><div class="seg" id="cC"></div></div><div><h2 data-i18n="set.chase"></h2><div class="set"><label><span data-i18n="set.cd"></span><input type="range" id="cdR" min="0" max="100"></label><label><span data-i18n="set.ce"></span><input type="range" id="ceR" min="0" max="100"></label><button class="ac" id="cz"><span><span data-i18n="set.cz"></span><small data-i18n="set.cz.d"></small></span><b data-i18n="set.reset"></b></button></div></div><div><h2 data-i18n="set.screen"></h2><div class="set"><button class="sw" id="hin" aria-pressed="false"><span><span data-i18n="set.hints"></span><small data-i18n="set.hints.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="sta" aria-pressed="false"><span><span data-i18n="set.stats"></span><small data-i18n="set.stats.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="full" aria-pressed="false"><span><span data-i18n="set.full"></span></span><i class="tg" aria-hidden="true"></i></button></div></div></section>
+<section id="s-view"><div><h2 data-i18n="set.view"></h2><div class="seg" id="cC"></div></div><div><h2 data-i18n="set.chase"></h2><div class="set"><label><span data-i18n="set.cd"></span><input type="range" id="cdR" min="0" max="100"></label><label><span data-i18n="set.ce"></span><input type="range" id="ceR" min="0" max="100"></label><button class="ac" id="cz"><span><span data-i18n="set.cz"></span><small data-i18n="set.cz.d"></small></span><b data-i18n="set.reset"></b></button></div></div><div><h2 data-i18n="set.screen"></h2><div class="set"><button class="sw" id="hin" aria-pressed="false"><span><span data-i18n="set.hints"></span><small data-i18n="set.hints.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="sta" aria-pressed="false"><span><span data-i18n="set.stats"></span><small data-i18n="set.stats.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="nhd" aria-pressed="false"><span><span data-i18n="set.nohud"></span><small data-i18n="set.nohud.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="sw" id="full" aria-pressed="false"><span><span data-i18n="set.full"></span></span><i class="tg" aria-hidden="true"></i></button></div></div></section>
 <section id="s-general"><div><h2 data-i18n="set.lang"></h2><div class="seg" id="cL"></div></div><div><h2 data-i18n="save.t"></h2><p data-i18n="save.d"></p><div class="set"><button class="ac" id="svN"><span><span data-i18n="save.now"></span><small data-i18n="save.now.d"></small></span><b data-i18n="save.now.b"></b></button><button class="ac" id="svO"><span><span data-i18n="save.out"></span><small data-i18n="save.out.d"></small></span><b data-i18n="save.out.b"></b></button><button class="ac" id="svI"><span><span data-i18n="save.in"></span><small data-i18n="save.in.d"></small></span><b data-i18n="save.in.b"></b></button></div><input type="file" id="svF" accept=".json,application/json" hidden><p id="svS" class="ok" role="status" hidden></p></div></section>
 <section id="s-controls">
 <div><h2 data-i18n="ctl.pad"></h2><p id="gpS" class="box" aria-live="polite"></p><svg viewBox="0 0 640 372" role="img" data-i18n-aria="ctl.map" id="padMap">
@@ -69,6 +70,7 @@
 <circle class="well" cx="250" cy="228" r="42"/><circle class="well" cx="390" cy="228" r="42"/><g id="mL"><circle data-k="10" cx="250" cy="228" r="30"/><circle data-k="ls" cx="250" cy="228" r="21"/><text x="250" y="233">L3</text></g><g id="mR"><circle data-k="11" cx="390" cy="228" r="30"/><circle data-k="rs" cx="390" cy="228" r="21"/><text x="390" y="233">R3</text></g>
 </svg><div class="set"><button class="sw" id="tst" aria-pressed="false"><span><span data-i18n="ctl.test"></span><small data-i18n="ctl.test.d"></small></span><i class="tg" aria-hidden="true"></i></button></div><p class="nt" data-i18n="ctl.sticks"></p></div>
 <div><h2 data-i18n="ctl.sens"></h2><p data-i18n="ctl.sens.d"></p><div class="set"><label><span data-i18n="ctl.sensR"></span><input type="range" id="snR" min="0" max="100"></label><label><span data-i18n="ctl.sensL"></span><input type="range" id="snL" min="0" max="100"></label><label><span data-i18n="ctl.dead"></span><input type="range" id="snD" min="0" max="100"></label><button class="sw" id="txb" aria-pressed="false"><span><span data-i18n="set.sticks"></span><small data-i18n="set.sticks.d"></small></span><i class="tg" aria-hidden="true"></i></button></div></div>
+<div><h2 data-i18n="ctl.feel"></h2><div class="set"><button class="sw" id="vib" aria-pressed="false"><span><span data-i18n="ctl.vib"></span><small data-i18n="ctl.vib.d"></small></span><i class="tg" aria-hidden="true"></i></button><button class="ac" id="dsB"><span><span data-i18n="ctl.ds"></span><small data-i18n="ctl.ds.w"></small></span><b data-i18n="ctl.ds.b"></b></button></div><p class="nt" id="dsS" role="status"></p></div>
 <div><h2 data-i18n="ctl.change"></h2><p data-i18n="ctl.change.d"></p><div class="kr khd"><span data-i18n="ctl.action"></span><span data-i18n="ctl.kb"></span><span data-i18n="ctl.gp"></span></div><div id="kbT"></div><p id="capS" role="status" hidden></p><button id="kbR" data-i18n="ctl.restore"></button></div>
 <div><h2 data-i18n="ctl.connect"></h2><p data-i18n="ctl.cable"></p><p data-i18n="ctl.bt"></p></div>
 <div><h2 data-i18n="ctl.real"></h2><p data-i18n="ctl.real.d"></p><p class="nt" data-i18n="ctl.rev"></p><div class="set"><label><span><span data-i18n="ctl.thr"></span></span><input type="checkbox" id="inv1"></label><label><span><span data-i18n="ctl.yaw"></span></span><input type="checkbox" id="inv0"></label><label><span><span data-i18n="ctl.pitch"></span></span><input type="checkbox" id="inv3"></label><label><span><span data-i18n="ctl.roll"></span></span><input type="checkbox" id="inv2"></label><label><span><span data-i18n="ctl.dir"></span><small data-i18n="ctl.dir.d"></small></span><input type="checkbox" id="dir"></label></div></div></section>
@@ -80,22 +82,24 @@
 <div id="load" data-i18n="app.loading"></div>
 </div>
 <script src="lib/three.min.js?v=9274bbcec8"></script>
-<script src="i18n.js?v=aa6c42b5b3"></script>
-<script src="store.js?v=5280993cd0"></script>
-<script src="sim.js?v=5f7ab47930"></script>
+<script src="i18n.js?v=f12b0399ba"></script>
+<script src="store.js?v=87fd4f0e9a"></script>
+<script src="dualsense.js?v=c0067c4c73"></script>
+<script src="suoni.js?v=2b3c7fb07d"></script>
+<script src="sim.js?v=749cd67504"></script>
 <script src="instruments.js?v=036df1ad39"></script>
-<script src="planes.js?v=d9b4320370"></script>
+<script src="planes.js?v=c17048e708"></script>
 <script src="terra.js?v=ed9cbfc7f2"></script>
 <script src="ferrovia.js?v=c35571abc6"></script>
 <script src="calcio.js?v=7ff042ad79"></script>
 <script src="cinema.js?v=5450b741a4"></script>
 <script src="life.js?v=47e2906197"></script>
-<script src="cockpit.js?v=9dc486a0bd"></script>
+<script src="cockpit.js?v=834ce4bc39"></script>
 <script src="monumenti.js?v=c6f7d69307"></script>
-<script src="scene.js?v=c71bfb41df"></script>
-<script src="audio.js?v=30a1e3cfd2"></script>
+<script src="scene.js?v=ce7206132a"></script>
+<script src="audio.js?v=55ae45738c"></script>
 <script src="config.js?v=6f1d2621f6"></script>
 <script src="relay.js?v=4f211da7b9"></script>
-<script src="net.js?v=ae6a1e6881"></script>
-<script src="game.js?v=58f283539a"></script>
+<script src="net.js?v=838e8e804e"></script>
+<script src="game.js?v=f1bfa4e5f3"></script>
 </body></html>
