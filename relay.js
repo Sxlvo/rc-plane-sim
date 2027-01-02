@@ -8,7 +8,7 @@ const packet=(type,...parts)=>{let n=0;for(const p of parts)n+=p.length;const L=
 /* on: {open(), message(argomento, byte), close()} */
 return function connect(url,topic,on){if(!/^wss:\/\//.test(url)&&!/^ws:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url))throw new Error('wss');
  let ws=null,buf=new Uint8Array(0),ready=false,done=false,ping=0;const end=()=>{if(done)return;done=true;clearInterval(ping);clearTimeout(slow);try{ws.close()}catch{}on.close()};
- ws=new WebSocket(url,'mqtt');ws.binaryType='arraybuffer';const slow=setTimeout(()=>{if(!ready)end()},7000);
+ ws=new WebSocket(url,'mqtt');ws.binaryType='arraybuffer';const slow=setTimeout(()=>{if(!ready)end()},5000);
  const send=p=>{if(ws.readyState===1&&ws.bufferedAmount<65536)ws.send(p)};
  ws.onopen=()=>send(packet(0x10,str('MQTT'),[4,2,0,40],str('r'+hex(10))));ws.onerror=ws.onclose=end;
  ws.onmessage=e=>{if(!(e.data instanceof ArrayBuffer)||done)return;const a=new Uint8Array(e.data);if(buf.length+a.length>65536)return end();if(buf.length){const j=new Uint8Array(buf.length+a.length);j.set(buf);j.set(a,buf.length);buf=j}else buf=a;
