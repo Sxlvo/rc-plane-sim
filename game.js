@@ -444,7 +444,7 @@ Object.assign(Net.on,{missile:(i,k,to,p,v,age)=>{const a=mateOf(i);if(!a||G.arms
  mres:(i,by,k,h)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k&&m.to===i),m=MS.L[j];if(h&&m){const p=mateOf(i)?.p||m.p;R3?.blast(p);fx('scoppio',side(p),camD(p));MS.L.splice(j,1)}else if(m){m.lost=true;m.pend=0}if(by!==Net.me)return;if(h){GN.hm=performance.now();fx('segno');award('pt.mis',60)}else flash(t('ms.miss',{n:nameOf(i)}))},
  /* qualcuno dichiara di aver distrutto un missile a colpi: vale se era a portata e se negli ultimi tre secondi il suo stato diceva che sparava.
     Lo sparo è segnato all'arrivo del pacchetto, non al fotogramma. Niente controllo di mira: un colpo vola più di un secondo, intanto chi spara può aver virato */
- mdown:(i,by,k)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k),m=MS.L[j],a=mateOf(i);if(!m||!a||!G.guns||performance.now()-(Net.pals.get(i)?.gun??-1e9)>3000||Math.hypot(a.p[0]-m.p[0],a.p[1]-m.p[1],a.p[2]-m.p[2])>230)return;if(m.to===Net.me)flash(t('ms.saved',{n:nameOf(i)}));else if(by===Net.me)flash(t('ms.shot',{n:nameOf(i)}));boomM(j)}});
+ mdown:(i,by,k)=>{const j=MS.L.findIndex(m=>m.by===by&&m.n===k),m=MS.L[j],a=mateOf(i);if(!m||!a||!G.guns||same(i,by)||performance.now()-(Net.pals.get(i)?.gun??-1e9)>3000||Math.hypot(a.p[0]-m.p[0],a.p[1]-m.p[1],a.p[2]-m.p[2])>230)return;if(m.to===Net.me)flash(t('ms.saved',{n:nameOf(i)}));else if(by===Net.me)flash(t('ms.shot',{n:nameOf(i)}));boomM(j)}});
 
 /* ---------- urti in volo fra piloti ----------
    Se ne accorge per primo uno dei due: calcola normale e impulso, applica la sua metà e manda l'altra all'amico.
@@ -549,7 +549,7 @@ const spin=(q,w,t)=>{const h=t/2,[x,y,z,W]=q,[a,b,c]=w;VQ[0]=x+h*(W*a+y*c-z*b);V
 const busy3=n=>{if(!$('load').hidden)ld0=n;return n-ld0<2500};
 /* i tempi del browser tremano di qualche decimo: si segue il ritmo dello schermo e si recupera piano la differenza */
 const clock=raw=>{if(!(raw>0))return 0;if(raw>100){drift=0;return 50}est+=(raw-est)*.04;let d=raw;if(Math.abs(raw-est)<est*.35){d=est+drift*.12;drift=cl(drift+raw-d,-8,8)}else drift=0;return Math.min(d,50)};
-const crash=n=>{G.over=true;G.ov=n;if(mt.ph==='on')G.dth++;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));if(Net.role&&G.guns&&!h.shot&&!h.air&&HL.l>0&&mateOf(HL.i)?.k===HL.k){h.by=nameOf(HL.i);Net.kill(HL.i,HL.w);feed(HL.i,Net.me,HL.w)}HL.l=0;
+const crash=n=>{G.over=true;G.ov=n;if(mt.ph==='on')G.dth++;const h=S.hit||{};/* urto forte: esplode */h.boom=h.boom||!h.shot&&h.sf!=='acqua'&&((h.vs||0)>4||(h.V??S.V)>(h.sf?11:8.5));if(Net.role&&G.guns&&!h.shot&&!h.air&&HL.l>0&&!ally(HL.i)&&mateOf(HL.i)?.k===HL.k){h.by=nameOf(HL.i);Net.kill(HL.i,HL.w);feed(HL.i,Net.me,HL.w)}HL.l=0;
  const big=h.shot||h.boom;R3?.debris(S);R3?.shake((big?1.1:.5)/(1+camD(S.p)*.3));fx(big?'esplosione':h.sf==='acqua'?'tonfo':'urto',side(),camD(S.p));rumble(1,big?.9:.5,big?480:300,3)};
 const strike=o=>{S.mode='crash';S.hit={...o,thr:S.pw,al:0,pitch:0,roll:0}};
 function frame(n){requestAnimationFrame(frame);const c0=performance.now(),raw=n-pt;pt=n;if(RP.on){replayT(n,raw);return}fps+=(1000/Math.max(raw,1)-fps)*.05;const dt=clock(raw)/1000;/* in pausa da soli si ferma anche il mondo: il treno non scappa da sotto l'aereo. In stanza l'ora è di tutti */if(G.pause&&!Net.role&&!pre()&&wT)Net.hold(wT);else wT=Net.clock();R3?.tick(wT);mtTick(n);
@@ -668,13 +668,13 @@ const mtReset=()=>{MT=Match.fresh();if(mt.mk&&Net.role==='host')Object.assign(MT
 /* qualcuno arriva: se è chi era uscito vale la sua riga nuova; entra nella squadra con meno piloti */
 function mtSeat(i,k){MT.G=MT.G.filter(r=>r[0]!==k);if(Net.role==='host')mtDo(m=>Match.deal(m,slots()))}
 /* qualcuno esce: quello che ha fatto resta nel conto della sua squadra. Se ne prende nota tutti, così il conto sopravvive anche a chi ospita */
-function mtGone(p){if(MT.s===1&&p.s&&p.s.mn===mnOf(MT)&&!MT.G.some(r=>r[0]===p.k)){if(MT.G.length>=Match.ROWS){const r=MT.G.shift();if(r[2]>=0)MT.B[r[2]]+=r[3]}MT.G.push([p.k,p.n,MT.f?MT.T[p.id]:-1,p.s.ko,p.s.de,p.s.pt])}MT.T[p.id]=-1}
+function mtGone(p){if(MT.s===1&&p.s&&p.s.mn===mnOf(MT)&&!MT.G.some(r=>r[0]===p.k)){if(MT.G.length>=Match.ROWS){const r=MT.G.shift();if(r[2]>=0){MT.B[r[2]]+=r[3];MT.P[r[2]]+=r[5]}}MT.G.push([p.k,p.n,MT.f?MT.T[p.id]:-1,p.s.ko,p.s.de,p.s.pt])}MT.T[p.id]=-1}
 /* una volta al secondo, anche con la scheda nascosta */
 function mtBeat(){if(Net.role!=='host')return;if(!mtEnd())Net.match(MT)}mtBeat.q=()=>{if(Net.role==='host'&&MT.s===1)mtEnd()};
 /* tempo scaduto: un attimo perché arrivino gli ultimi abbattimenti, poi il risultato ufficiale, uguale per tutti */
-function mtEnd(){if(MT.s!==1||Net.clock()<MT.e+Match.GRACE)return false;mtDo(m=>{const A=Match.all(m,mtRows()),q=Match.teams(m,A);m.R=Match.rank(A).slice(0,Match.ROWS);m.G=[];m.B=[0,0,0];for(const r of Match.teams(m,m.R))m.B[r.t]=q.find(z=>z.t===r.t).k-r.k;m.s=2});return true}
+function mtEnd(){if(MT.s!==1||Net.clock()<MT.e+Match.GRACE)return false;mtDo(m=>{const A=Match.all(m,mtRows()),q=Match.teams(m,A);m.R=Match.rank(A).slice(0,Match.ROWS);m.G=[];m.B=[0,0,0];m.P=[0,0,0];for(const r of Match.teams(m,m.R)){const z=q.find(z=>z.t===r.t);m.B[r.t]=z.k-r.k;m.P[r.t]=z.p-r.p}m.s=2});return true}
 const mtCan=()=>{const L=slots();return L.length>1&&(!MT.f||Match.size(MT,L).filter(Boolean).length>1)};
-const mtStart=()=>{if(Net.role!=='host'||MT.s===1||!mtCan())return;if(!G.arms)setR('g',2);mtDo(m=>{m.n=(m.n+1)%65536;m.s=1;m.a=Net.clock()+Match.LEAD;m.e=m.a+m.d*60;m.B=[0,0,0];m.G=[];m.R=[];Match.deal(m,slots())})};
+const mtStart=()=>{if(Net.role!=='host'||MT.s===1||!mtCan())return;if(!G.arms)setR('g',2);mtDo(m=>{m.n=(m.n+1)%65536;m.s=1;m.a=Net.clock()+Match.LEAD;m.e=m.a+m.d*60;m.B=[0,0,0];m.P=[0,0,0];m.G=[];m.R=[];Match.deal(m,slots())})};
 const mtStop=()=>{if(MT.s===1)mtDo(m=>{const c=Net.clock();m.a=Math.min(m.a,c);m.e=Math.max(m.a,Math.min(m.e,c))})};
 const mtOpt=(k,v)=>{if(guest())return only();if(MT.s===1&&k==='f')return;mtDo(m=>{m[k]=+v;if(k==='f'){if(m.s===2){m.s=0;m.R=[]}m.T.fill(-1);Match.deal(m,slots())}});Store.set('match',{f:MT.f,d:MT.d,z:MT.z})};
 /* ogni immagine: fase, conto alla rovescia e tempo che resta */
@@ -691,7 +691,7 @@ function mtRoom(){if(!$('nM'))return;const on=!!Net.role,host=Net.role==='host',
  $('mTw').hidden=!host||!MT.f||run;$('mGo').hidden=!host;$('mGo').textContent=t(run?'mt.stop':'mt.start');$('mGo').classList.toggle('go',!run);const c=run||mtCan();$('mGo').disabled=!c;$('mN').textContent=t(!host?run?'mt.n.run':'mt.n.guest':run?'mt.n.run':!c?MT.f&&Net.pals.size?'mt.n.teams':'mt.n.two':G.arms?'mt.n.host':'mt.n.arms')}
 const mtChips=()=>{if(!$('nM'))return;chips('mF',[[0,t('mt.f.0')],[2,t('mt.f.2')],[3,t('mt.f.3')]],v=>mtOpt('f',v));chips('mD',Match.DUR.map(k=>[k,t('mt.min',{n:k})]),v=>mtOpt('d',v));chips('mZ',[[1,t('mt.z.1')],[0,t('mt.z.0')]],v=>mtOpt('z',v));mtRoom()};
 if($('nM')){$('mB').onclick=()=>mtDo(m=>Match.level(m,slots()));$('mS').onclick=()=>mtDo(m=>Match.deal(m,slots(),Math.random));$('mGo').onclick=()=>MT.s===1?mtStop():mtStart();
- $('nP').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,k=+b.dataset.k;if(Net.role==='host'){const r=mtRows().find(q=>q[0]===(i===Net.me?Net.id:Net.pals.get(i)?.k));mtDo(m=>Match.move(m,i,k,r?.[3]||0))}else if(i===Net.me)Net.pick(k)}}
+ $('nP').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,k=+b.dataset.k;if(Net.role==='host'){const r=mtRows().find(q=>q[0]===(i===Net.me?Net.id:Net.pals.get(i)?.k));mtDo(m=>Match.move(m,i,k,r?.[3]||0,r?.[5]||0))}else if(i===Net.me)Net.pick(k)}}
 /* ---- risultato ---- */
 function mtRes(){if(MT.s!==2)return;const w=Match.winner(MT,MT.R),host=Net.role==='host',mvp=Match.rank(MT.R)[0];
  $('rsW').textContent=!MT.R.length||w.tie?t('mt.tie'):MT.f?t('mt.win.t',{n:t('team.'+w.t)}):w.r[0]===Net.id?t('mt.win.me'):t('mt.win.p',{n:w.r[1]});$('rsW').style.color=w.tie?'':MT.f?Match.TEAM[w.t]:'';
@@ -699,14 +699,14 @@ function mtRes(){if(MT.s!==2)return;const w=Match.winner(MT,MT.R),host=Net.role=
  const o=MT.f?w.q.map(q=>q.t):[-1],L=MT.f?o.flatMap(k=>Match.rank(MT.R.filter(r=>r[2]===k))).concat(MT.R.filter(r=>r[2]<0)):Match.rank(MT.R),id=k=>k===Net.id?Net.me:[...Net.pals.values()].find(p=>p.k===k)?.id,tr=(g,...k)=>el('tr',g?{class:g}:null,...k);
  $('rsT').replaceChildren(el('thead',null,tr('',el('th',null,t('mt.c.p')),el('th',null,t('board.kt')),el('th',null,t('mt.c.d')),el('th',null,t('hud.score')))),el('tbody',null,...L.map(r=>{const i=id(r[0]),d=el('i',{class:'dot'});d.style.background=r[2]>=0?Match.TEAM[r[2]]:i===undefined?'#8a97a1':Match.PAL[i%6];const n=el('td',null,d,el('b',null,r[0]===Net.id?r[1]+' ('+t('mp.you').toLowerCase()+')':r[1]));if(mvp&&r[0]===mvp[0]&&mvp[3]>0)n.append(el('mark',null,'MVP'));if(i===undefined)n.append(el('small',null,t('mt.left')));return tr(r[0]===Net.id?'me':'',n,el('td',null,String(r[3])),el('td',null,String(r[4])),el('td',null,fmt(r[5])))})));
  {const q=w.q;$('rsP').hidden=w.tie||!q||q.length<2||(MT.f?q[0].k!==q[1].k:q[0][3]!==q[1][3])}$('rsB').hidden=!host;$('rsN').hidden=host;$('rsA').disabled=!mtCan()}
-$('rsA').onclick=mtStart;$('rsF').onclick=()=>mtDo(m=>{m.s=0;m.R=[];m.G=[];m.B=[0,0,0]});
+$('rsA').onclick=mtStart;$('rsF').onclick=()=>mtDo(m=>{m.s=0;m.R=[];m.G=[];m.B=[0,0,0];m.P=[0,0,0]});
 /* messaggio di stato della stanza, rifatto se cambia la lingua */
 const nst=(m,bad)=>{const e=$('nS');if(!e)return;e.textContent=m;e.hidden=!m;e.classList.toggle('bad',!!bad)},nsk=(k,v,bad)=>{nst.redo=()=>nst(t(k,v),bad);nst.redo()};
 const nui=()=>{const on=!!Net.role;if($('nA')&&$('nA').hidden!==on)$('body').scrollTop=0;$('hFriendsV').textContent=on?Net.code:'';if(!$('nA'))return;$('nA').hidden=on;$('nB').hidden=!on;$('nH').hidden=on;roomUI();$('nC').textContent=Net.code;if(!on)$('nU').hidden=true;for(const b of document.querySelectorAll('#cT button,#cW button,#cE button'))b.style.opacity=guest()?.5:1;$('nP').replaceChildren(...(on?[[Net.me,t('mp.you')],...[...Net.pals].map(([i,p])=>[i,p.n])].map(([i,n])=>li(i,el('b',null,n),...picks(i,n))):[]));mtRoom();$('pFoot').hidden=!(scr==='plane'||scr==='result'||scr==='friends'&&on);board()};
 let wasG=false,lent=false;Object.assign(Net.on,{status:nsk,pals:nui,state:()=>{mtReset();nui();G.ko=0;SC.sum=SC.t;MS.fr=1;MS.n=mMax();MS.L.length=0;BT.clear();const g=Net.role==='guest';if(g&&!wasG||Net.role&&pre())restart();/* uscendo tornano le mie scelte, anche se nel frattempo la stanza era passata a me */if(Net.role)lent=true;else if(lent){lent=false;G.rn=-1;applyW({t:Store.get('time'),w:Store.get('wind'),e:Store.get('easy')?1:0,g:2,n:+Store.get('clouds'),l:2,c:6,b:1});G.rn=-1}wasG=g},hit:hurt,bump:bumped,
  /* la stanza passa di mano: mondo, punti e missili restano come sono */heir:(n,o)=>{wasG=Net.role==='guest';if(wasG)lent=true;if(Net.role==='host')mtDo(m=>Match.deal(m,slots()));nui();flash((o?t('mp.out',{n:o})+' ':'')+t(n?'mp.heir2':'mp.heir',{n}));fx('msg')},
  match:mtSet,seat:mtSeat,gone:mtGone,beat:mtBeat,pick:(i,w)=>{if(MT.s!==1&&w<MT.f)mtDo(m=>Match.move(m,i,w,0))},
- kill:(i,b,w)=>{if(b===i||mt.ph==='pre'||mt.ph==='over')return;feed(b,i,w);if(b===Net.me){G.ko++;killed(i,w)}},join:n=>{flash(t('mp.in',{n}));fx('msg')},left:n=>flash(t('mp.out',{n})),
+ kill:(i,b,w)=>{if(!G.guns||b===i||same(i,b)||mt.ph==='pre'||mt.ph==='over')return;feed(b,i,w);if(b===Net.me){G.ko++;killed(i,w)}},join:n=>{flash(t('mp.in',{n}));fx('msg')},left:n=>flash(t('mp.out',{n})),
  world:w=>{if(w)applyW(w)}});
 if($('nA')){const nn=()=>{const v=Store.set('name',Store.name($('nN').value))||'';$('nN').value=v;return v};$('nN').value=Store.get('name');
  $('nH').onclick=()=>{const w=roomW();mt.mk=1;Net.host(nn(),w);lent=true;applyW(w)};$('nJ').onclick=()=>Net.join($('nK').value,nn());$('nX').onclick=()=>{Net.quit('mp.s.left');history.replaceState(null,'',location.pathname+location.search)};$('nK').onkeydown=e=>{if(e.key==='Enter')$('nJ').click()};
