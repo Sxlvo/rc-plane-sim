@@ -13,7 +13,7 @@ const moov=a=>{const N=a.z.length,S=1000,ts=a.fps*S,d=N*S,ms=Math.round(N/a.fps*
  const stbl=box('stbl',full('stsd',0,0,u32(1),ent),full('stts',0,0,u32(1),u32(N),u32(S)),...(a.c.some(v=>v)?[full('ctts',1,0,u32(N),tab(a.c,v=>[...u32(1),...u32(Math.round(v*S)|0)],8))]:[]),full('stss',0,0,u32(a.k.length),tab(a.k,u32,4)),full('stsc',0,0,u32(1),u32(1),u32(1),u32(1)),full('stsz',0,0,u32(0),u32(N),tab(a.z,u32,4)),full('co64',0,0,u32(N),tab(a.o,u64,8)));
  return box('moov',full('mvhd',0,0,u32(0),u32(0),u32(1000),u32(ms),u32(65536),u16(256),new Uint8Array(10),MX,new Uint8Array(24),u32(2)),
   box('trak',full('tkhd',0,3,u32(0),u32(0),u32(1),u32(0),u32(ms),new Uint8Array(16),MX,u32(a.w*65536),u32(a.h*65536)),
-   box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(ts),u32(d),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),str('vide'),new Uint8Array(12),str('RC Plane Sim'),[0]),box('minf',full('vmhd',0,1,new Uint8Array(8)),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),stbl))))};
+   box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(ts),u32(d),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),str('vide'),new Uint8Array(12),str('Skyfair'),[0]),box('minf',full('vmhd',0,1,new Uint8Array(8)),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),stbl))))};
 /* scrive man mano: intestazione, fotogrammi uno dopo l'altro, in fondo l'indice. out: write(byte), patch(posizione, byte) */
 const muxer=(out,w,h,fps)=>{const z=[],o=[],k=[],tsL=[];let at=0,conf=null,name='avc1';const put=async b=>{const p=at;at+=b.length;await out.write(b);return p};
  return{async open(){await put(FTYP);await put(new Uint8Array([0,0,0,1,...str('mdat'),0,0,0,0,0,0,0,0]))},

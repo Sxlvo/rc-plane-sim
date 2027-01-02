@@ -1,4 +1,6 @@
-# RC Plane Sim
+# Skyfair
+
+![Skyfair](cover.jpg)
 
 A 3D radio-control plane simulator that runs in the browser. It started as a way to practise before the first flight of a real ParkTen F22S.
 
